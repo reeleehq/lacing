@@ -276,6 +276,12 @@ class MemoryStore:
             if ann.tier == tier_name:
                 yield ann
 
+    def find_by_parameters_digest(self, digest: str) -> Iterator[Annotation]:
+        """Every annotation produced under ``digest`` (lacing#111)."""
+        for ann in self.all():
+            if ann.provenance.parameters_digest == digest:
+                yield ann
+
     def at_tier(self, tier_name: str, query: TimeInterval) -> Iterator[Annotation]:
         """Yield annotations of one tier that intersect the query interval."""
         for ann in self.intersects(query):

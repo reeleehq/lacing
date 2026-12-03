@@ -134,6 +134,10 @@ class IntervalAnnotationStore(Protocol):
         """All annotations on ``tier_name``, regardless of interval."""
         ...
 
+    def find_by_parameters_digest(self, digest: str) -> Iterator[Annotation]:
+        """Every annotation whose ``provenance.parameters_digest`` is ``digest``."""
+        ...
+
     def at_tier(self, tier_name: str, query: TimeInterval) -> Iterator[Annotation]:
         """Annotations on ``tier_name`` that intersect ``query``."""
         ...

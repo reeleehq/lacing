@@ -148,13 +148,16 @@ class TestUpgradeOnOpen:
 
         with pytest.raises(SchemaMismatchError) as exc:
             SqliteStore(path)
-        assert "No registered migration reaches v2" in str(exc.value)
+        assert (
+            f"No registered migration reaches v{sqlite_module.SCHEMA_VERSION}"
+            in str(exc.value)
+        )
 
         assert _table_names(path) == tables_before
         assert _stamped_version(path) == 1
         _register_stamp_only_v1_to_v2()
         with SqliteStore(path, migrate=True) as store:
-            assert store.schema_version == 2
+            assert store.schema_version == sqlite_module.SCHEMA_VERSION
             assert sorted(store.all(), key=lambda a: str(a.id)) == sorted(
                 original, key=lambda a: str(a.id)
             )
@@ -213,13 +216,13 @@ class TestLadderMechanics:
     def test_a_missing_step_raises_naming_the_step(self, tmp_path, monkeypatch):
         path = tmp_path / "a.annot"
         _write_v1_file(path)
-        _register_v1_to_v2()  # 1 -> 2 exists, 2 -> 3 does not
-        _pretend_build_expects(monkeypatch, 3)
+        _register_v1_to_v2()  # 1 -> 2 and 2 -> 3 exist, 3 -> 4 does not
+        _pretend_build_expects(monkeypatch, 4)
 
-        with pytest.raises(StoreMigrationError, match=r"sqlite v2 -> v3"):
+        with pytest.raises(StoreMigrationError, match=r"sqlite v3 -> v4"):
             migrate_annot_file(path)
         # The chain stopped at the last completed step, resumably.
-        assert _stamped_version(path) == 2
+        assert _stamped_version(path) == 3
 
     def test_a_step_that_forgets_to_stamp_rolls_back_and_stays_repairable(
         self, tmp_path, monkeypatch
@@ -495,10 +498,10 @@ class TestD5Migration:
         with sqlite3.connect(path) as conn:
             conn.execute("UPDATE meta SET value = '1' WHERE key = 'schema_version'")
 
-        assert migrate_annot_file(path) == (1, 2)
+        assert migrate_annot_file(path) == (1, 3)  # v2 stamp-only, v3 columns
 
         with SqliteStore(path) as store:
-            assert store.schema_version == 2
+            assert store.schema_version == 3
             assert sorted(store.all(), key=lambda a: str(a.id)) == sorted(
                 original, key=lambda a: str(a.id)
             )

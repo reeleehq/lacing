@@ -1003,3 +1003,77 @@ class TestLock:
         with postgres_store.lock("k"):
             postgres_store.add(_ann(_ti(0, 2)))
         assert len(list(postgres_store.all())) == 1
+
+
+# ---------------------------------------------------------------------------
+# v4: optional provenance fields (lacing#111, #112, #105) + v3 -> v4 migration
+# ---------------------------------------------------------------------------
+
+
+def _v4_prov():
+    from lacing.digest import parameters_digest
+
+    asset = "b" * 64
+    return Provenance(
+        was_generated_by="user:test",
+        was_attributed_to="test",
+        generated_at_time=RationalTime(0),
+        parameters_digest=parameters_digest({"seed": 1}),
+        was_derived_from=[asset],
+        was_derived_from_roles={asset: "reference-image"},
+        made_at_time=RationalTime(7, 24000),
+    )
+
+
+class TestProvenanceV4:
+    def test_round_trip_and_find_by_parameters_digest(self, postgres_store):
+        hit = _ann(_ti(0, 10)).model_copy(update={"provenance": _v4_prov()})
+        miss = _ann(_ti(20, 30))
+        postgres_store.extend([hit, miss])
+        assert postgres_store[_ti(0, 10)] == [hit]
+        found = list(
+            postgres_store.find_by_parameters_digest(
+                hit.provenance.parameters_digest
+            )
+        )
+        assert found == [hit]
+        assert postgres_store[_ti(20, 30)][0].provenance.made_at_time is None
+
+    def test_v3_database_refused_then_migrated(self, postgresql):
+        info = postgresql.info
+        kw = {
+            "host": info.host,
+            "port": info.port,
+            "user": info.user,
+            "password": info.password or "",
+            "dbname": info.dbname,
+        }
+        old = _ann(_ti(0, 10))
+        with PostgresStore(kw, rate=24000, use_pool=False) as store:
+            store.add_tier(Tier("words"))
+            store.add(old)
+        with postgresql.cursor() as cur:  # downgrade to a genuine v3 layout
+            cur.execute("DROP INDEX idx_ann_tenant_parameters_digest")
+            for col in (
+                "prov_parameters_digest",
+                "prov_was_derived_from_roles",
+                "prov_made_at_value",
+                "prov_made_at_rate",
+            ):
+                cur.execute(f"ALTER TABLE annotations DROP COLUMN {col}")
+            cur.execute("UPDATE meta SET value = '3' WHERE key = 'schema_version'")
+        postgresql.commit()
+
+        with pytest.raises(PgSchemaMismatchError, match="migrate=True"):
+            PostgresStore(kw, rate=24000, use_pool=False)
+
+        with PostgresStore(
+            kw, rate=24000, use_pool=False, migrate=True, autocommit=False
+        ) as store:
+            assert store.schema_version == SCHEMA_VERSION == 4
+            assert store[_ti(0, 10)] == [old]
+            new = _ann(_ti(20, 30)).model_copy(update={"provenance": _v4_prov()})
+            store.add(new)
+            assert list(
+                store.find_by_parameters_digest(new.provenance.parameters_digest)
+            ) == [new]

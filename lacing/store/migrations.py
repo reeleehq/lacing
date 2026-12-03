@@ -48,8 +48,8 @@ Rules for step authors (sqlite):
   index with :func:`rebuild_annotations_rtree` afterwards.
 
 Backends own their runners (transaction idiom differs per driver):
-:func:`migrate_annot_file` here for SQLite ``.annot`` files; a Postgres
-runner joins it with the first registered ``"postgres"`` step. Migration is
+:func:`migrate_annot_file` here for SQLite ``.annot`` files; 
+:func:`migrate_postgres_connection` for Postgres. Migration is
 **opt-in** — ``SqliteStore(path, migrate=True)`` or ``lacing migrate <path>``
 — because silently rewriting a file on open is worse than refusing
 (lacing#15).
@@ -401,6 +401,55 @@ def migrate_sqlite_connection(conn: sqlite3.Connection, *, to_version: int) -> i
 
 
 # ---------------------------------------------------------------------------
+# Postgres runner
+# ---------------------------------------------------------------------------
+
+
+def _pg_read_version(conn, *, lock: bool = False) -> int:
+    row = conn.execute(
+        "SELECT value FROM meta WHERE key = 'schema_version'"
+        + (" FOR UPDATE" if lock else "")
+    ).fetchone()
+    if row is None:
+        raise StoreMigrationError("no schema_version row in meta")
+    return int(row[0])
+
+
+def _pg_run_step(
+    conn,
+    from_version: int,
+    to_version: int,
+    func: Callable[[Any], None],
+) -> int:
+    """One step in one transaction, the version re-read under a row lock."""
+    with conn.transaction():
+        found = _pg_read_version(conn, lock=True)
+        if found != from_version:
+            return found  # a concurrent migrator already advanced it
+        func(conn)
+        stamped = _pg_read_version(conn)
+        if stamped != to_version:
+            raise StoreMigrationError(
+                f"store migration {POSTGRES_KIND} v{from_version} -> "
+                f"v{to_version} completed without stamping meta.schema_version "
+                f"(found {stamped}); the step function must write it. Rolled back."
+            )
+    return to_version
+
+
+def migrate_postgres_connection(conn, *, to_version: int) -> int:
+    """Run the Postgres ladder on an open psycopg connection; returns the version
+    reached. Each step is one transaction, serialised on the ``meta`` row."""
+    return _run_steps(
+        conn,
+        store_kind=POSTGRES_KIND,
+        from_version=_pg_read_version(conn),
+        to_version=to_version,
+        run_step=_pg_run_step,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Registered steps
 # ---------------------------------------------------------------------------
 
@@ -417,3 +466,54 @@ def _sqlite_v1_to_v2(conn: sqlite3.Connection) -> None:
     runner's in-transaction verification covers the rest.
     """
     conn.execute("UPDATE meta SET value = '2' WHERE key = 'schema_version'")
+
+
+@register_store_migration(store_kind=SQLITE_KIND, from_version=2, to_version=3)
+def _sqlite_v2_to_v3(conn: sqlite3.Connection) -> None:
+    """v3 (lacing#111, #112, #105): optional provenance columns.
+
+    Adds ``prov_parameters_digest`` (+ index), ``prov_was_derived_from_roles``
+    and ``prov_made_at_value`` / ``prov_made_at_rate``, all nullable, so every
+    v2 row is valid v3 data with the new fields unset. Irreversible once
+    released: a pre-v3 build refuses the migrated file.
+    """
+    have = {row[1] for row in conn.execute("PRAGMA table_info(annotations)")}
+    for column, decl in _V3_PROVENANCE_COLUMNS:
+        if column in have:  # tolerate a file built by a current-DDL store
+            continue
+        conn.execute(f"ALTER TABLE annotations ADD COLUMN {column} {decl}")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_ann_parameters_digest "
+        "ON annotations(prov_parameters_digest)"
+    )
+    conn.execute("UPDATE meta SET value = '3' WHERE key = 'schema_version'")
+
+
+_V3_PROVENANCE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("prov_parameters_digest", "TEXT"),
+    ("prov_was_derived_from_roles", "TEXT"),
+    ("prov_made_at_value", "INTEGER"),
+    ("prov_made_at_rate", "INTEGER"),
+)
+
+
+@register_store_migration(store_kind=POSTGRES_KIND, from_version=3, to_version=4)
+def _postgres_v3_to_v4(conn) -> None:
+    """v4 (lacing#111, #112, #105): the same optional provenance columns as
+    SQLite v3. Nullable, so every v3 row is valid v4 data. Irreversible once
+    released: a pre-v4 build refuses the migrated database."""
+    for column, decl in _V4_POSTGRES_COLUMNS:
+        conn.execute(f"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS {column} {decl}")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest "
+        "ON annotations (owner_id, project_id, prov_parameters_digest)"
+    )
+    conn.execute("UPDATE meta SET value = '4' WHERE key = 'schema_version'")
+
+
+_V4_POSTGRES_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("prov_parameters_digest", "TEXT"),
+    ("prov_was_derived_from_roles", "JSONB"),
+    ("prov_made_at_value", "BIGINT"),
+    ("prov_made_at_rate", "INTEGER"),
+)

@@ -87,7 +87,7 @@ from lacing.tier import Tier, TierStereotype
 from lacing.time import LossyTimeConversionError, RationalTime, TimeInterval
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 """Current schema version stored in the ``meta`` table.
 
 v2 (Phase 4, reelee#177) added tenant columns (``owner_id`` / ``project_id``)
@@ -99,13 +99,18 @@ artifact ``asset_id`` strings alongside annotation UUIDs. Layout and rows
 unchanged — the bump makes pre-v3 builds (whose read path eagerly
 ``UUID()``-parses the column) refuse rather than crash mid-read.
 
+v4 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional ``Provenance`` fields:
+``prov_parameters_digest`` (indexed), ``prov_was_derived_from_roles``
+(JSONB), ``prov_made_at_value`` / ``prov_made_at_rate``. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a database, an older build refuses it ("newer than this build").
+
 The migration ladder (:mod:`lacing.store.migrations`,
-``store_kind="postgres"``) is deliberately **empty**: no Postgres database
-at any version ever held real data — the backend is config-selectable and
-was never enabled in any environment; production has always been the
-per-caller sqlite ``.annot`` layout (verified 2026-08-15, lacing#15).
-Dev databases at v1/v2 are recreated, not migrated. Register steps from
-v3 forward once a deployed Postgres exists."""
+``store_kind="postgres"``) starts at v3: no Postgres database at v1/v2 ever
+held real data (verified 2026-08-15, lacing#15), so those dev databases are
+recreated, not migrated. v3 -> v4 is opt-in: ``PostgresStore(..., migrate=True)``
+(or :func:`lacing.store.migrations.migrate_postgres_connection`)."""
 
 DEFAULT_OWNER_ID = "default"
 """Owner placeholder until the multi-tenant access layer (reelee#174) lands.
@@ -170,6 +175,10 @@ CREATE TABLE IF NOT EXISTS annotations (
     prov_generated_at_rate  INTEGER NOT NULL,
     prov_activity           TEXT NOT NULL,
     confidence              REAL,
+    prov_parameters_digest      TEXT,
+    prov_was_derived_from_roles JSONB,
+    prov_made_at_value          BIGINT,
+    prov_made_at_rate           INTEGER,
     FOREIGN KEY (owner_id, project_id, tier)
         REFERENCES tiers(owner_id, project_id, name) ON DELETE RESTRICT
 );
@@ -181,6 +190,13 @@ CREATE INDEX IF NOT EXISTS idx_ann_tenant_tier
     ON annotations (owner_id, project_id, tier);
 CREATE INDEX IF NOT EXISTS idx_ann_tenant_asset
     ON annotations (owner_id, project_id, asset_id);
+"""
+
+# Run AFTER the version gate / migration: on a v3 database the column this
+# index names does not exist until the v3 -> v4 step has run.
+_DDL_V4_INDEXES = """
+CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest
+    ON annotations (owner_id, project_id, prov_parameters_digest);
 """
 
 
@@ -319,6 +335,10 @@ class PostgresStore:
             (amortizes per-op connect cost; see :func:`get_pool`). Falls back to
             a dedicated connection when ``psycopg_pool`` is unavailable, when the
             connection is given as a dict, or when ``use_pool=False``.
+        migrate: Opt in to running registered store migrations (v3 -> v4) when
+            the database is older than this build; otherwise an older database
+            is refused with :class:`PgSchemaMismatchError`. Migrating is
+            irreversible: older builds then refuse the database.
     """
 
     def __init__(
@@ -330,6 +350,7 @@ class PostgresStore:
         project_id: str = DEFAULT_PROJECT_ID,
         autocommit: bool = True,
         use_pool: bool = True,
+        migrate: bool = False,
     ) -> None:
         psycopg, _sql, _range = _require_psycopg()
         self._psycopg = psycopg
@@ -363,7 +384,7 @@ class PostgresStore:
             self._conn = psycopg.connect(conninfo, autocommit=autocommit)
 
         try:
-            self._init_schema(rate)
+            self._init_schema(rate, migrate=migrate)
         except BaseException:
             # A refused open must hand its connection back (to the pool, when
             # pooled) instead of leaking it until GC.
@@ -372,7 +393,7 @@ class PostgresStore:
 
     # --- schema --------------------------------------------------------
 
-    def _init_schema(self, rate: int) -> None:
+    def _init_schema(self, rate: int, *, migrate: bool = False) -> None:
         with self._conn.cursor() as cur:
             cur.execute(_DDL)
             # Global schema version (shared across all tenants in the DB).
@@ -397,24 +418,47 @@ class PostgresStore:
                         )
                     from lacing.store.migrations import (
                         POSTGRES_KIND,
+                        StoreMigrationError,
+                        migrate_postgres_connection,
                         reachable_versions,
                     )
 
                     reachable = reachable_versions(POSTGRES_KIND, got_version)
-                    hint = (
-                        f" Registered migrations reach: "
-                        f"{', '.join(f'v{v}' for v in reachable)}."
-                        if reachable
-                        else (
-                            " No registered migration leaves that version — "
-                            "no Postgres deployment holds real data (see "
-                            "SCHEMA_VERSION); drop and recreate the database."
+                    if migrate and SCHEMA_VERSION in reachable:
+                        # Close the transaction the DDL above may have opened
+                        # (autocommit=False): each step must be its own
+                        # outermost transaction, not a savepoint inside it.
+                        if not self._conn.autocommit:
+                            self._conn.commit()
+                        try:
+                            migrate_postgres_connection(
+                                self._conn, to_version=SCHEMA_VERSION
+                            )
+                        except StoreMigrationError as exc:
+                            raise PgSchemaMismatchError(
+                                f"database has schema_version={got_version} and "
+                                f"migrating it to {SCHEMA_VERSION} failed: {exc}"
+                            ) from exc
+                        if not self._conn.autocommit:
+                            self._conn.commit()
+                    else:
+                        hint = (
+                            f" Registered migrations reach: "
+                            f"{', '.join(f'v{v}' for v in reachable)}; "
+                            "open with migrate=True to apply them."
+                            if reachable
+                            else (
+                                " No registered migration leaves that version — "
+                                "no Postgres deployment at v1/v2 holds real "
+                                "data (see SCHEMA_VERSION); drop and recreate "
+                                "the database."
+                            )
                         )
-                    )
-                    raise PgSchemaMismatchError(
-                        f"database has schema_version={got_version}, "
-                        f"this build expects {SCHEMA_VERSION}.{hint}"
-                    )
+                        raise PgSchemaMismatchError(
+                            f"database has schema_version={got_version}, "
+                            f"this build expects {SCHEMA_VERSION}.{hint}"
+                        )
+            cur.execute(_DDL_V4_INDEXES)
 
             # Per-(owner, project) rate.
             row = cur.execute(
@@ -924,6 +968,19 @@ class PostgresStore:
         for row in rows:
             yield self._row_to_annotation(dict(zip(cols, row)))
 
+    def find_by_parameters_digest(self, digest: str) -> Iterator[Annotation]:
+        """Every annotation of this project produced under ``digest`` (lacing#111)."""
+        scope, params = self._scope()
+        with self._conn.cursor() as cur:
+            rows = cur.execute(
+                f"SELECT * FROM annotations WHERE {scope} "
+                "AND prov_parameters_digest = %s",
+                (*params, digest),
+            ).fetchall()
+            cols = [d.name for d in cur.description] if cur.description else []
+        for row in rows:
+            yield self._row_to_annotation(dict(zip(cols, row)))
+
     def at_tier(self, tier_name: str, query: TimeInterval) -> Iterator[Annotation]:
         """Yield annotations of one tier that intersect the query interval."""
         for ann in self.intersects(query):
@@ -1052,6 +1109,10 @@ class PostgresStore:
             "prov_generated_at_rate",
             "prov_activity",
             "confidence",
+            "prov_parameters_digest",
+            "prov_was_derived_from_roles",
+            "prov_made_at_value",
+            "prov_made_at_rate",
         )
         # Re-quantize generated_at to project rate too if needed.
         gen_at = ann.provenance.generated_at_time
@@ -1062,6 +1123,7 @@ class PostgresStore:
                 # Provenance time is informational; fall back to storing as-is.
                 pass
 
+        made_at = ann.provenance.made_at_time
         values = (
             ann.id,
             self._owner_id,
@@ -1085,6 +1147,12 @@ class PostgresStore:
             gen_at.rate,
             ann.provenance.activity,
             ann.confidence,
+            ann.provenance.parameters_digest,
+            None
+            if ann.provenance.was_derived_from_roles is None
+            else self._psycopg.types.json.Jsonb(ann.provenance.was_derived_from_roles),
+            None if made_at is None else made_at.value,
+            None if made_at is None else made_at.rate,
         )
         return cols, values
 
@@ -1122,6 +1190,13 @@ class PostgresStore:
                 row["prov_generated_at_value"], row["prov_generated_at_rate"]
             ),
             activity=row["prov_activity"],
+            parameters_digest=row["prov_parameters_digest"],
+            was_derived_from_roles=row["prov_was_derived_from_roles"],
+            made_at_time=(
+                None
+                if row["prov_made_at_value"] is None
+                else RationalTime(row["prov_made_at_value"], row["prov_made_at_rate"])
+            ),
         )
 
         return Annotation(

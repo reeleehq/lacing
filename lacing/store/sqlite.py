@@ -61,7 +61,7 @@ from lacing.tier import Tier, TierStereotype
 from lacing.time import RationalTime, TimeInterval
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 """Current ``.annot`` schema version. Increment + register a migration
 (:func:`lacing.store.migrations.register_store_migration`, with
 ``store_kind="sqlite"``) when making a breaking change to the table
@@ -74,6 +74,15 @@ builds eagerly ``UUID()``-parse the column on read** and crash on the
 first asset id, so they must refuse v2 files instead of opening them and
 failing row-by-row. The v1→v2 migration step is accordingly stamp-only
 (see :mod:`lacing.store.migrations`).
+
+v3 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional ``Provenance`` fields:
+``prov_parameters_digest`` (indexed), ``prov_was_derived_from_roles`` (JSON
+object), ``prov_made_at_value`` / ``prov_made_at_rate``. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a file, an older build refuses it ("newer than this build"), and
+``Provenance`` is ``extra="forbid"``, so older readers cannot carry rows
+that use the fields either. The v2→v3 step is ``ALTER TABLE ADD COLUMN``.
 
 Operational caveat: the version gate runs at **open**. A pre-v2 build's
 already-open connection survives the stamp and keeps reading — safe until
@@ -121,11 +130,17 @@ CREATE TABLE IF NOT EXISTS annotations (
     prov_generated_at_rate  INTEGER NOT NULL,
     prov_activity           TEXT NOT NULL,
     confidence              REAL,
+    prov_parameters_digest      TEXT,
+    prov_was_derived_from_roles TEXT,
+    prov_made_at_value          INTEGER,
+    prov_made_at_rate           INTEGER,
     FOREIGN KEY (tier) REFERENCES tiers(name)
 );
 
 CREATE INDEX IF NOT EXISTS idx_ann_tier ON annotations(tier);
 CREATE INDEX IF NOT EXISTS idx_ann_asset ON annotations(asset_id);
+CREATE INDEX IF NOT EXISTS idx_ann_parameters_digest
+    ON annotations(prov_parameters_digest);
 
 CREATE VIRTUAL TABLE IF NOT EXISTS annotations_rtree USING rtree(
     rowid,
@@ -584,6 +599,13 @@ class SqliteStore:
         ):
             yield _row_to_annotation(row)
 
+    def find_by_parameters_digest(self, digest: str) -> Iterator[Annotation]:
+        """Every annotation produced under ``digest`` (indexed; lacing#111)."""
+        for row in self._fetchall(
+            "SELECT * FROM annotations WHERE prov_parameters_digest = ?", (digest,)
+        ):
+            yield _row_to_annotation(row)
+
     def at_tier(self, tier_name: str, query: TimeInterval) -> Iterator[Annotation]:
         """Yield annotations of one tier that intersect the query interval."""
         for ann in self.intersects(query):
@@ -702,6 +724,10 @@ _ANN_COLUMNS = (
     "prov_generated_at_rate",
     "prov_activity",
     "confidence",
+    "prov_parameters_digest",
+    "prov_was_derived_from_roles",
+    "prov_made_at_value",
+    "prov_made_at_rate",
 )
 
 
@@ -741,6 +767,7 @@ def _annotation_to_row(ann: Annotation) -> tuple[tuple[str, ...], tuple[Any, ...
         start_seconds = float(iv.start.to_fraction())
         end_seconds = float(iv.end.to_fraction())
 
+    made_at = ann.provenance.made_at_time
     values = (
         str(ann.id),
         ann.tier,
@@ -763,6 +790,12 @@ def _annotation_to_row(ann: Annotation) -> tuple[tuple[str, ...], tuple[Any, ...
         ann.provenance.generated_at_time.rate,
         ann.provenance.activity,
         ann.confidence,
+        ann.provenance.parameters_digest,
+        None
+        if ann.provenance.was_derived_from_roles is None
+        else json.dumps(ann.provenance.was_derived_from_roles),
+        None if made_at is None else made_at.value,
+        None if made_at is None else made_at.rate,
     )
     return _ANN_COLUMNS, values
 
@@ -806,6 +839,17 @@ def _row_to_annotation(row: sqlite3.Row) -> Annotation:
             row["prov_generated_at_value"], row["prov_generated_at_rate"]
         ),
         activity=row["prov_activity"],
+        parameters_digest=row["prov_parameters_digest"],
+        was_derived_from_roles=(
+            None
+            if row["prov_was_derived_from_roles"] is None
+            else json.loads(row["prov_was_derived_from_roles"])
+        ),
+        made_at_time=(
+            None
+            if row["prov_made_at_value"] is None
+            else RationalTime(row["prov_made_at_value"], row["prov_made_at_rate"])
+        ),
     )
 
     return Annotation(
