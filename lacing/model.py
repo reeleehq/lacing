@@ -223,8 +223,10 @@ class Provenance(SchemaModel):
     @model_validator(mode="after")
     def _roles_name_derived_refs(self) -> "Provenance":
         if self.was_derived_from_roles:
-            known = {str(ref) for ref in self.was_derived_from}
-            stray = sorted(set(self.was_derived_from_roles) - known)
+            known = {str(ref).lower() for ref in self.was_derived_from}
+            stray = sorted(
+                key for key in self.was_derived_from_roles if key.lower() not in known
+            )
             if stray:
                 raise ValueError(
                     "was_derived_from_roles keys must appear in "

@@ -425,6 +425,11 @@ class PostgresStore:
 
                     reachable = reachable_versions(POSTGRES_KIND, got_version)
                     if migrate and SCHEMA_VERSION in reachable:
+                        # Close the transaction the DDL above may have opened
+                        # (autocommit=False): each step must be its own
+                        # outermost transaction, not a savepoint inside it.
+                        if not self._conn.autocommit:
+                            self._conn.commit()
                         try:
                             migrate_postgres_connection(
                                 self._conn, to_version=SCHEMA_VERSION
@@ -434,6 +439,8 @@ class PostgresStore:
                                 f"database has schema_version={got_version} and "
                                 f"migrating it to {SCHEMA_VERSION} failed: {exc}"
                             ) from exc
+                        if not self._conn.autocommit:
+                            self._conn.commit()
                     else:
                         hint = (
                             f" Registered migrations reach: "

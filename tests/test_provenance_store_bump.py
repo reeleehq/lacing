@@ -147,3 +147,23 @@ def test_migrate_annot_file_v2_to_v3(tmp_path):
     _make_v2_file(path, [_ann(_prov())])
     assert migrate_annot_file(path) == (2, 3)
     assert migrate_annot_file(path) == (3, 3)
+
+
+def test_migrated_v2_table_matches_a_fresh_one(tmp_path):
+    fresh, old = tmp_path / "fresh.annot", tmp_path / "old.annot"
+    with SqliteStore(fresh):
+        pass
+    _make_v2_file(old, [])
+    migrate_annot_file(old)
+
+    def columns(path):
+        with sqlite3.connect(path) as conn:
+            return {r[1] for r in conn.execute("PRAGMA table_info(annotations)")}
+
+    assert columns(old) == columns(fresh)
+
+
+def test_roles_keys_match_refs_case_insensitively():
+    ref = uuid4()
+    p = _prov(was_derived_from=[ref], was_derived_from_roles={str(ref).upper(): "beat"})
+    assert p.was_derived_from_roles == {str(ref).upper(): "beat"}

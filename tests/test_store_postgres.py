@@ -1067,7 +1067,9 @@ class TestProvenanceV4:
         with pytest.raises(PgSchemaMismatchError, match="migrate=True"):
             PostgresStore(kw, rate=24000, use_pool=False)
 
-        with PostgresStore(kw, rate=24000, use_pool=False, migrate=True) as store:
+        with PostgresStore(
+            kw, rate=24000, use_pool=False, migrate=True, autocommit=False
+        ) as store:
             assert store.schema_version == SCHEMA_VERSION == 4
             assert store[_ti(0, 10)] == [old]
             new = _ann(_ti(20, 30)).model_copy(update={"provenance": _v4_prov()})
