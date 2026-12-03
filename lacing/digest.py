@@ -172,6 +172,8 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, keeps this module import-li
 
 
 __all__ = [
+    "parameters_digest",
+    "PARAMETERS_DIGEST_SCHEME",
     "annotation_value_digest",
     "annotation_body_digest",
     "value_digest_matches",
@@ -904,6 +906,30 @@ def _payload(annotation: "Annotation", fields: Sequence[str]) -> dict[str, Any]:
     reject_non_string_keys(annotation.body, "body")
     dumped = annotation.model_dump(mode="json")
     return {field: dumped[field] for field in fields}
+
+
+PARAMETERS_DIGEST_SCHEME = "lacing/parameters-digest/v1"
+"""Domain-separation tag of :func:`parameters_digest`."""
+
+
+def parameters_digest(params: Mapping[str, Any]) -> str:
+    """The 64-hex SHA-256 identifying one parameter set (lacing#111).
+
+    Canonical JSON (sorted keys, so dict order never matters), domain-separated
+    by :data:`PARAMETERS_DIGEST_SCHEME`. Record it as
+    ``Provenance.parameters_digest``; the parameters stay with the producer.
+
+    >>> parameters_digest({"a": 1, "b": 2}) == parameters_digest({"b": 2, "a": 1})
+    True
+    >>> parameters_digest({"a": 1}) == parameters_digest({"a": 2})
+    False
+    >>> len(parameters_digest({}))
+    64
+    """
+    if not isinstance(params, Mapping):
+        raise TypeError(f"params must be a Mapping, got {type(params).__name__}")
+    reject_non_string_keys(dict(params), "params")
+    return _digest_canonical(PARAMETERS_DIGEST_SCHEME, _canonical(dict(params)))
 
 
 def _canonical(value: Any) -> str:

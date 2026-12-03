@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from lacing.digest import reject_non_string_keys
 from lacing.generator_id import (
@@ -192,6 +192,45 @@ class Provenance(SchemaModel):
         )
         + ".",
     )
+    parameters_digest: AssetId | None = Field(
+        None,
+        description=(
+            "64-hex SHA-256 of the parameter set this was produced under "
+            "(``lacing.digest.parameters_digest``); the parameters themselves "
+            "stay with the producer. Optional (lacing#111, store schema "
+            "SQLite v3 / Postgres v4). Not part of the value digest."
+        ),
+    )
+    was_derived_from_roles: dict[str, str] | None = Field(
+        None,
+        description=(
+            "PROV-O qualification of ``was_derived_from``: maps a ref "
+            "(UUID or asset id, as written there) to the input role it "
+            "filled. Keys must appear in ``was_derived_from``. Optional "
+            "(lacing#112); ``was_derived_from`` keeps its bare-ref shape."
+        ),
+    )
+    made_at_time: RationalTime | None = Field(
+        None,
+        description=(
+            "When the annotation was first *made*, set by the producer "
+            "next to ``generated_at_time`` and never moved by an edit "
+            "(which re-stamps ``generated_at_time``). Optional "
+            "(lacing#105). Not part of the value digest."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _roles_name_derived_refs(self) -> "Provenance":
+        if self.was_derived_from_roles:
+            known = {str(ref) for ref in self.was_derived_from}
+            stray = sorted(set(self.was_derived_from_roles) - known)
+            if stray:
+                raise ValueError(
+                    "was_derived_from_roles keys must appear in "
+                    f"was_derived_from; not found: {stray}"
+                )
+        return self
 
     @field_validator("was_generated_by")
     @classmethod
