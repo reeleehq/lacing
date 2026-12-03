@@ -17,6 +17,7 @@ lacing.store.migrations
    .. autosummary::
    
       migrate_annot_file
+      migrate_postgres_connection
       migrate_sqlite_connection
       reachable_versions
       rebuild_annotations_rtree

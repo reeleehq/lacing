@@ -50,8 +50,8 @@ Rules for step authors (sqlite):
   index with [`rebuild_annotations_rtree()`](#lacing.store.migrations.rebuild_annotations_rtree) afterwards.
 
 Backends own their runners (transaction idiom differs per driver):
-[`migrate_annot_file()`](#lacing.store.migrations.migrate_annot_file) here for SQLite `.annot` files; a Postgres
-runner joins it with the first registered `"postgres"` step. Migration is
+[`migrate_annot_file()`](#lacing.store.migrations.migrate_annot_file) here for SQLite `.annot` files;
+[`migrate_postgres_connection()`](#lacing.store.migrations.migrate_postgres_connection) for Postgres. Migration is
 **opt-in** — `SqliteStore(path, migrate=True)` or `lacing migrate <path>`
 — because silently rewriting a file on open is worse than refusing
 (lacing#15).
@@ -65,12 +65,13 @@ runner joins it with the first registered `"postgres"` step. Migration is
 
 ### Functions
 
-| [`migrate_annot_file`](#lacing.store.migrations.migrate_annot_file)(path, \*[, to_version])      | Migrate a `.annot` file in place, returning `(from, to)` versions.      |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`migrate_sqlite_connection`](#lacing.store.migrations.migrate_sqlite_connection)(conn, \*, to_version) | Run the SQLite ladder on an already-open connection.                    |
-| [`reachable_versions`](#lacing.store.migrations.reachable_versions)(store_kind, from_version)    | Versions reachable from `from_version` by chaining registered steps.    |
-| [`rebuild_annotations_rtree`](#lacing.store.migrations.rebuild_annotations_rtree)(conn)                 | Rebuild the interval index from the `annotations` table, in place.      |
-| [`register_store_migration`](#lacing.store.migrations.register_store_migration)(\*, store_kind, ...)   | Register a forward store migration from `from_version` to `to_version`. |
+| [`migrate_annot_file`](#lacing.store.migrations.migrate_annot_file)(path, \*[, to_version])        | Migrate a `.annot` file in place, returning `(from, to)` versions.                  |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`migrate_postgres_connection`](#lacing.store.migrations.migrate_postgres_connection)(conn, \*, to_version) | Run the Postgres ladder on an open psycopg connection; returns the version reached. |
+| [`migrate_sqlite_connection`](#lacing.store.migrations.migrate_sqlite_connection)(conn, \*, to_version)   | Run the SQLite ladder on an already-open connection.                                |
+| [`reachable_versions`](#lacing.store.migrations.reachable_versions)(store_kind, from_version)      | Versions reachable from `from_version` by chaining registered steps.                |
+| [`rebuild_annotations_rtree`](#lacing.store.migrations.rebuild_annotations_rtree)(conn)                   | Rebuild the interval index from the `annotations` table, in place.                  |
+| [`register_store_migration`](#lacing.store.migrations.register_store_migration)(\*, store_kind, ...)     | Register a forward store migration from `from_version` to `to_version`.             |
 
 ### Exceptions
 
@@ -116,6 +117,14 @@ runner’s in-transaction guarantees.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### lacing.store.migrations.migrate_postgres_connection(conn, , to_version)
+
+Run the Postgres ladder on an open psycopg connection; returns the version
+reached. Each step is one transaction, serialised on the `meta` row.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### lacing.store.migrations.migrate_sqlite_connection(conn, , to_version)
 

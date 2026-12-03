@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../../../_static/documentation_options.js?v=06430935"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -801,7 +801,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.time</span><span class="w"> </span><span class="kn">import</span> <span class="n">LossyTimeConversionError</span><span class="p">,</span> <span class="n">RationalTime</span><span class="p">,</span> <span class="n">TimeInterval</span>
 
 
-<span class="n">SCHEMA_VERSION</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">SCHEMA_VERSION</span> <span class="o">=</span> <span class="mi">4</span>
 <span class="sd">"""Current schema version stored in the ``meta`` table.</span>
 
 <span class="sd">v2 (Phase 4, reelee#177) added tenant columns (``owner_id`` / ``project_id``)</span>
@@ -813,13 +813,18 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">unchanged — the bump makes pre-v3 builds (whose read path eagerly</span>
 <span class="sd">``UUID()``-parses the column) refuse rather than crash mid-read.</span>
 
+<span class="sd">v4 (lacing#111, #112, #105; one bump for all three): four optional, nullable</span>
+<span class="sd">columns decompose the new optional ``Provenance`` fields:</span>
+<span class="sd">``prov_parameters_digest`` (indexed), ``prov_was_derived_from_roles``</span>
+<span class="sd">(JSONB), ``prov_made_at_value`` / ``prov_made_at_rate``. Existing rows read</span>
+<span class="sd">back with the fields unset. **Irreversible after release:** once this build</span>
+<span class="sd">migrates a database, an older build refuses it ("newer than this build").</span>
+
 <span class="sd">The migration ladder (:mod:`lacing.store.migrations`,</span>
-<span class="sd">``store_kind="postgres"``) is deliberately **empty**: no Postgres database</span>
-<span class="sd">at any version ever held real data — the backend is config-selectable and</span>
-<span class="sd">was never enabled in any environment; production has always been the</span>
-<span class="sd">per-caller sqlite ``.annot`` layout (verified 2026-08-15, lacing#15).</span>
-<span class="sd">Dev databases at v1/v2 are recreated, not migrated. Register steps from</span>
-<span class="sd">v3 forward once a deployed Postgres exists."""</span>
+<span class="sd">``store_kind="postgres"``) starts at v3: no Postgres database at v1/v2 ever</span>
+<span class="sd">held real data (verified 2026-08-15, lacing#15), so those dev databases are</span>
+<span class="sd">recreated, not migrated. v3 -&gt; v4 is opt-in: ``PostgresStore(..., migrate=True)``</span>
+<span class="sd">(or :func:`lacing.store.migrations.migrate_postgres_connection`)."""</span>
 
 <span class="n">DEFAULT_OWNER_ID</span> <span class="o">=</span> <span class="s2">"default"</span>
 <span class="sd">"""Owner placeholder until the multi-tenant access layer (reelee#174) lands.</span>
@@ -884,6 +889,10 @@ window.runMermaid = runMermaid;</script>
 <span class="s2">    prov_generated_at_rate  INTEGER NOT NULL,</span>
 <span class="s2">    prov_activity           TEXT NOT NULL,</span>
 <span class="s2">    confidence              REAL,</span>
+<span class="s2">    prov_parameters_digest      TEXT,</span>
+<span class="s2">    prov_was_derived_from_roles JSONB,</span>
+<span class="s2">    prov_made_at_value          BIGINT,</span>
+<span class="s2">    prov_made_at_rate           INTEGER,</span>
 <span class="s2">    FOREIGN KEY (owner_id, project_id, tier)</span>
 <span class="s2">        REFERENCES tiers(owner_id, project_id, name) ON DELETE RESTRICT</span>
 <span class="s2">);</span>
@@ -895,6 +904,13 @@ window.runMermaid = runMermaid;</script>
 <span class="s2">    ON annotations (owner_id, project_id, tier);</span>
 <span class="s2">CREATE INDEX IF NOT EXISTS idx_ann_tenant_asset</span>
 <span class="s2">    ON annotations (owner_id, project_id, asset_id);</span>
+<span class="s2">"""</span>
+
+<span class="c1"># Run AFTER the version gate / migration: on a v3 database the column this</span>
+<span class="c1"># index names does not exist until the v3 -&gt; v4 step has run.</span>
+<span class="n">_DDL_V4_INDEXES</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest</span>
+<span class="s2">    ON annotations (owner_id, project_id, prov_parameters_digest);</span>
 <span class="s2">"""</span>
 
 
@@ -1050,6 +1066,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            (amortizes per-op connect cost; see :func:`get_pool`). Falls back to</span>
 <span class="sd">            a dedicated connection when ``psycopg_pool`` is unavailable, when the</span>
 <span class="sd">            connection is given as a dict, or when ``use_pool=False``.</span>
+<span class="sd">        migrate: Opt in to running registered store migrations (v3 -&gt; v4) when</span>
+<span class="sd">            the database is older than this build; otherwise an older database</span>
+<span class="sd">            is refused with :class:`PgSchemaMismatchError`. Migrating is</span>
+<span class="sd">            irreversible: older builds then refuse the database.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -1061,6 +1081,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">project_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_PROJECT_ID</span><span class="p">,</span>
         <span class="n">autocommit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">use_pool</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">migrate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">psycopg</span><span class="p">,</span> <span class="n">_sql</span><span class="p">,</span> <span class="n">_range</span> <span class="o">=</span> <span class="n">_require_psycopg</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span> <span class="o">=</span> <span class="n">psycopg</span>
@@ -1094,7 +1115,7 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">conninfo</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="n">autocommit</span><span class="p">)</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_init_schema</span><span class="p">(</span><span class="n">rate</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_init_schema</span><span class="p">(</span><span class="n">rate</span><span class="p">,</span> <span class="n">migrate</span><span class="o">=</span><span class="n">migrate</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
             <span class="c1"># A refused open must hand its connection back (to the pool, when</span>
             <span class="c1"># pooled) instead of leaking it until GC.</span>
@@ -1103,7 +1124,7 @@ window.runMermaid = runMermaid;</script>
 
     <span class="c1"># --- schema --------------------------------------------------------</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_init_schema</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rate</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_init_schema</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rate</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">migrate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
             <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">_DDL</span><span class="p">)</span>
             <span class="c1"># Global schema version (shared across all tenants in the DB).</span>
@@ -1128,24 +1149,47 @@ window.runMermaid = runMermaid;</script>
                         <span class="p">)</span>
                     <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.store.migrations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
                         <span class="n">POSTGRES_KIND</span><span class="p">,</span>
+                        <span class="n">StoreMigrationError</span><span class="p">,</span>
+                        <span class="n">migrate_postgres_connection</span><span class="p">,</span>
                         <span class="n">reachable_versions</span><span class="p">,</span>
                     <span class="p">)</span>
 
                     <span class="n">reachable</span> <span class="o">=</span> <span class="n">reachable_versions</span><span class="p">(</span><span class="n">POSTGRES_KIND</span><span class="p">,</span> <span class="n">got_version</span><span class="p">)</span>
-                    <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">" Registered migrations reach: "</span>
-                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'v</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s1">'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">reachable</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
-                        <span class="k">if</span> <span class="n">reachable</span>
-                        <span class="k">else</span> <span class="p">(</span>
-                            <span class="s2">" No registered migration leaves that version — "</span>
-                            <span class="s2">"no Postgres deployment holds real data (see "</span>
-                            <span class="s2">"SCHEMA_VERSION); drop and recreate the database."</span>
+                    <span class="k">if</span> <span class="n">migrate</span> <span class="ow">and</span> <span class="n">SCHEMA_VERSION</span> <span class="ow">in</span> <span class="n">reachable</span><span class="p">:</span>
+                        <span class="c1"># Close the transaction the DDL above may have opened</span>
+                        <span class="c1"># (autocommit=False): each step must be its own</span>
+                        <span class="c1"># outermost transaction, not a savepoint inside it.</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">autocommit</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+                        <span class="k">try</span><span class="p">:</span>
+                            <span class="n">migrate_postgres_connection</span><span class="p">(</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">,</span> <span class="n">to_version</span><span class="o">=</span><span class="n">SCHEMA_VERSION</span>
+                            <span class="p">)</span>
+                        <span class="k">except</span> <span class="n">StoreMigrationError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="n">PgSchemaMismatchError</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">"database has schema_version=</span><span class="si">{</span><span class="n">got_version</span><span class="si">}</span><span class="s2"> and "</span>
+                                <span class="sa">f</span><span class="s2">"migrating it to </span><span class="si">{</span><span class="n">SCHEMA_VERSION</span><span class="si">}</span><span class="s2"> failed: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+                            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">autocommit</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">" Registered migrations reach: "</span>
+                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'v</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s1">'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">reachable</span><span class="p">)</span><span class="si">}</span><span class="s2">; "</span>
+                            <span class="s2">"open with migrate=True to apply them."</span>
+                            <span class="k">if</span> <span class="n">reachable</span>
+                            <span class="k">else</span> <span class="p">(</span>
+                                <span class="s2">" No registered migration leaves that version — "</span>
+                                <span class="s2">"no Postgres deployment at v1/v2 holds real "</span>
+                                <span class="s2">"data (see SCHEMA_VERSION); drop and recreate "</span>
+                                <span class="s2">"the database."</span>
+                            <span class="p">)</span>
                         <span class="p">)</span>
-                    <span class="p">)</span>
-                    <span class="k">raise</span> <span class="n">PgSchemaMismatchError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"database has schema_version=</span><span class="si">{</span><span class="n">got_version</span><span class="si">}</span><span class="s2">, "</span>
-                        <span class="sa">f</span><span class="s2">"this build expects </span><span class="si">{</span><span class="n">SCHEMA_VERSION</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span>
-                    <span class="p">)</span>
+                        <span class="k">raise</span> <span class="n">PgSchemaMismatchError</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"database has schema_version=</span><span class="si">{</span><span class="n">got_version</span><span class="si">}</span><span class="s2">, "</span>
+                            <span class="sa">f</span><span class="s2">"this build expects </span><span class="si">{</span><span class="n">SCHEMA_VERSION</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="p">)</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">_DDL_V4_INDEXES</span><span class="p">)</span>
 
             <span class="c1"># Per-(owner, project) rate.</span>
             <span class="n">row</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
@@ -1721,6 +1765,22 @@ window.runMermaid = runMermaid;</script>
             <span class="k">yield</span> <span class="bp">self</span><span class="o">.</span><span class="n">_row_to_annotation</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">row</span><span class="p">)))</span></div>
 
 
+<div class="viewcode-block" id="PostgresStore.find_by_parameters_digest">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.postgres.html#lacing.store.PostgresStore.find_by_parameters_digest">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_by_parameters_digest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">digest</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Every annotation of this project produced under ``digest`` (lacing#111)."""</span>
+        <span class="n">scope</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scope</span><span class="p">()</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"SELECT * FROM annotations WHERE </span><span class="si">{</span><span class="n">scope</span><span class="si">}</span><span class="s2"> "</span>
+                <span class="s2">"AND prov_parameters_digest = </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="p">(</span><span class="o">*</span><span class="n">params</span><span class="p">,</span> <span class="n">digest</span><span class="p">),</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+            <span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="n">d</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">cur</span><span class="o">.</span><span class="n">description</span><span class="p">]</span> <span class="k">if</span> <span class="n">cur</span><span class="o">.</span><span class="n">description</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="bp">self</span><span class="o">.</span><span class="n">_row_to_annotation</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">row</span><span class="p">)))</span></div>
+
+
 <div class="viewcode-block" id="PostgresStore.at_tier">
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.postgres.html#lacing.store.PostgresStore.at_tier">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">at_tier</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tier_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="n">TimeInterval</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]:</span>
@@ -1855,6 +1915,10 @@ window.runMermaid = runMermaid;</script>
             <span class="s2">"prov_generated_at_rate"</span><span class="p">,</span>
             <span class="s2">"prov_activity"</span><span class="p">,</span>
             <span class="s2">"confidence"</span><span class="p">,</span>
+            <span class="s2">"prov_parameters_digest"</span><span class="p">,</span>
+            <span class="s2">"prov_was_derived_from_roles"</span><span class="p">,</span>
+            <span class="s2">"prov_made_at_value"</span><span class="p">,</span>
+            <span class="s2">"prov_made_at_rate"</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="c1"># Re-quantize generated_at to project rate too if needed.</span>
         <span class="n">gen_at</span> <span class="o">=</span> <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">generated_at_time</span>
@@ -1865,6 +1929,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="c1"># Provenance time is informational; fall back to storing as-is.</span>
                 <span class="k">pass</span>
 
+        <span class="n">made_at</span> <span class="o">=</span> <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">made_at_time</span>
         <span class="n">values</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">ann</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span>
@@ -1888,6 +1953,12 @@ window.runMermaid = runMermaid;</script>
             <span class="n">gen_at</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
             <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span>
             <span class="n">ann</span><span class="o">.</span><span class="n">confidence</span><span class="p">,</span>
+            <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">parameters_digest</span><span class="p">,</span>
+            <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">was_derived_from_roles</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">json</span><span class="o">.</span><span class="n">Jsonb</span><span class="p">(</span><span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">was_derived_from_roles</span><span class="p">),</span>
+            <span class="kc">None</span> <span class="k">if</span> <span class="n">made_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">made_at</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+            <span class="kc">None</span> <span class="k">if</span> <span class="n">made_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">made_at</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span>
 
@@ -1925,6 +1996,13 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">row</span><span class="p">[</span><span class="s2">"prov_generated_at_value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_generated_at_rate"</span><span class="p">]</span>
             <span class="p">),</span>
             <span class="n">activity</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_activity"</span><span class="p">],</span>
+            <span class="n">parameters_digest</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_parameters_digest"</span><span class="p">],</span>
+            <span class="n">was_derived_from_roles</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_was_derived_from_roles"</span><span class="p">],</span>
+            <span class="n">made_at_time</span><span class="o">=</span><span class="p">(</span>
+                <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_value"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="k">else</span> <span class="n">RationalTime</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_rate"</span><span class="p">])</span>
+            <span class="p">),</span>
         <span class="p">)</span>
 
         <span class="k">return</span> <span class="n">Annotation</span><span class="p">(</span>

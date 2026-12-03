@@ -51,7 +51,7 @@ See `lacing-architecture` (Phase 1) and BACK-DOC §3.1 for the why.
 | [`SchemaMismatchError`](#lacing.store.sqlite.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.   |
 |------------------------------------------------------------------------|--------------------------------------------------------------------|
 
-### lacing.store.sqlite.SCHEMA_VERSION *= 2*
+### lacing.store.sqlite.SCHEMA_VERSION *= 3*
 
 Current `.annot` schema version. Increment + register a migration
 ([`lacing.store.migrations.register_store_migration()`](lacing.store.migrations.html.md#lacing.store.migrations.register_store_migration), with
@@ -65,6 +65,15 @@ builds eagerly `UUID()`-parse the column on read\*\* and crash on the
 first asset id, so they must refuse v2 files instead of opening them and
 failing row-by-row. The v1→v2 migration step is accordingly stamp-only
 (see [`lacing.store.migrations`](lacing.store.migrations.html.md#module-lacing.store.migrations)).
+
+v3 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional `Provenance` fields:
+`prov_parameters_digest` (indexed), `prov_was_derived_from_roles` (JSON
+object), `prov_made_at_value` / `prov_made_at_rate`. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a file, an older build refuses it (“newer than this build”), and
+`Provenance` is `extra="forbid"`, so older readers cannot carry rows
+that use the fields either. The v2→v3 step is `ALTER TABLE ADD COLUMN`.
 
 Operational caveat: the version gate runs at **open**. A pre-v2 build’s
 already-open connection survives the stamp and keeps reading — safe until
@@ -167,6 +176,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 

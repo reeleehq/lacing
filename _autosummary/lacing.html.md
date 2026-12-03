@@ -1049,6 +1049,13 @@ Add many; equivalent to repeated `.add` but adapters can optimize.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation whose `provenance.parameters_digest` is `digest`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Allen `f`: later start, same end.
@@ -1295,6 +1302,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
@@ -1490,7 +1504,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a registered processor’s invocation fails.
 
-### *class* lacing.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create')
+### *class* lacing.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create', parameters_digest=None, was_derived_from_roles=None, made_at_time=None)
 
 Bases: `SchemaModel`
 
@@ -1930,6 +1944,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 

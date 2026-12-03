@@ -116,6 +116,13 @@ Add many; equivalent to repeated `.add` but adapters can optimize.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation whose `provenance.parameters_digest` is `digest`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Allen `f`: later start, same end.
@@ -354,6 +361,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
@@ -437,7 +451,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True)
+### *class* lacing.store.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -466,6 +480,10 @@ scoping is transparent.
     (amortizes per-op connect cost; see [`get_pool()`](#lacing.store.get_pool)). Falls back to
     a dedicated connection when `psycopg_pool` is unavailable, when the
     connection is given as a dict, or when `use_pool=False`.
+  * **migrate** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Opt in to running registered store migrations (v3 -> v4) when
+    the database is older than this build; otherwise an older database
+    is refused with [`PgSchemaMismatchError`](#lacing.store.PgSchemaMismatchError). Migrating is
+    irreversible: older builds then refuse the database.
 
 #### add(annotation)
 
@@ -542,6 +560,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation of this project produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -770,6 +795,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 

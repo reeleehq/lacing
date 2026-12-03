@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -614,7 +614,7 @@ needed for development).</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="lacing.store.postgres.PostgresStore">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.store.postgres.</span></span><span class="sig-name descname"><span class="pre">PostgresStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">connection_string</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">autocommit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_pool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/postgres.html#PostgresStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.postgres.PostgresStore" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.store.postgres.</span></span><span class="sig-name descname"><span class="pre">PostgresStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">connection_string</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">autocommit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_pool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">migrate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/postgres.html#PostgresStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.postgres.PostgresStore" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>PostgreSQL-backed <code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore</span></code>, scoped to one tenant.</p>
 <p>A store instance is bound to one <code class="docutils literal notranslate"><span class="pre">(owner_id,</span> <span class="pre">project_id)</span></code> pair; multiple
@@ -641,6 +641,10 @@ borrow a connection from a process-wide pool keyed by the conninfo
 (amortizes per-op connect cost; see <a class="reference internal" href="#lacing.store.postgres.get_pool" title="lacing.store.postgres.get_pool"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_pool()</span></code></a>). Falls back to
 a dedicated connection when <code class="docutils literal notranslate"><span class="pre">psycopg_pool</span></code> is unavailable, when the
 connection is given as a dict, or when <code class="docutils literal notranslate"><span class="pre">use_pool=False</span></code>.</p></li>
+<li><p><strong>migrate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Opt in to running registered store migrations (v3 -&gt; v4) when
+the database is older than this build; otherwise an older database
+is refused with <a class="reference internal" href="#lacing.store.postgres.PgSchemaMismatchError" title="lacing.store.postgres.PgSchemaMismatchError"><code class="xref py py-class docutils literal notranslate"><span class="pre">PgSchemaMismatchError</span></code></a>. Migrating is
+irreversible: older builds then refuse the database.</p></li>
 </ul>
 </dd>
 </dl>
@@ -759,6 +763,17 @@ Cannot be toggled after the tier has annotations.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.store.postgres.PostgresStore.find_by_parameters_digest">
+<span class="sig-name descname"><span class="pre">find_by_parameters_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">digest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/postgres.html#PostgresStore.find_by_parameters_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.postgres.PostgresStore.find_by_parameters_digest" title="Link to this definition">#</a></dt>
+<dd><p>Every annotation of this project produced under <code class="docutils literal notranslate"><span class="pre">digest</span></code> (lacing#111).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="lacing.model.html#lacing.model.Annotation" title="lacing.model.Annotation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Annotation</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -962,7 +977,7 @@ which commit twice. Raises <code class="docutils literal notranslate"><span clas
 
 <dl class="py data">
 <dt class="sig sig-object py" id="lacing.store.postgres.SCHEMA_VERSION">
-<span class="sig-prename descclassname"><span class="pre">lacing.store.postgres.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#lacing.store.postgres.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">lacing.store.postgres.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></span><a class="headerlink" href="#lacing.store.postgres.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
 <dd><p>Current schema version stored in the <code class="docutils literal notranslate"><span class="pre">meta</span></code> table.</p>
 <p>v2 (Phase 4, reelee#177) added tenant columns (<code class="docutils literal notranslate"><span class="pre">owner_id</span></code> / <code class="docutils literal notranslate"><span class="pre">project_id</span></code>)
 to <code class="docutils literal notranslate"><span class="pre">tiers</span></code> and <code class="docutils literal notranslate"><span class="pre">annotations</span></code>, and a per-<code class="docutils literal notranslate"><span class="pre">(owner,</span> <span class="pre">project)</span></code> <code class="docutils literal notranslate"><span class="pre">projects</span></code>
@@ -971,13 +986,17 @@ table holding the rate (was a single <code class="docutils literal notranslate">
 artifact <code class="docutils literal notranslate"><span class="pre">asset_id</span></code> strings alongside annotation UUIDs. Layout and rows
 unchanged — the bump makes pre-v3 builds (whose read path eagerly
 <code class="docutils literal notranslate"><span class="pre">UUID()</span></code>-parses the column) refuse rather than crash mid-read.</p>
+<p>v4 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional <code class="docutils literal notranslate"><span class="pre">Provenance</span></code> fields:
+<code class="docutils literal notranslate"><span class="pre">prov_parameters_digest</span></code> (indexed), <code class="docutils literal notranslate"><span class="pre">prov_was_derived_from_roles</span></code>
+(JSONB), <code class="docutils literal notranslate"><span class="pre">prov_made_at_value</span></code> / <code class="docutils literal notranslate"><span class="pre">prov_made_at_rate</span></code>. Existing rows read
+back with the fields unset. <strong>Irreversible after release:</strong> once this build
+migrates a database, an older build refuses it (“newer than this build”).</p>
 <p>The migration ladder (<a class="reference internal" href="lacing.store.migrations.html#module-lacing.store.migrations" title="lacing.store.migrations"><code class="xref py py-mod docutils literal notranslate"><span class="pre">lacing.store.migrations</span></code></a>,
-<code class="docutils literal notranslate"><span class="pre">store_kind=&quot;postgres&quot;</span></code>) is deliberately <strong>empty</strong>: no Postgres database
-at any version ever held real data — the backend is config-selectable and
-was never enabled in any environment; production has always been the
-per-caller sqlite <code class="docutils literal notranslate"><span class="pre">.annot</span></code> layout (verified 2026-08-15, lacing#15).
-Dev databases at v1/v2 are recreated, not migrated. Register steps from
-v3 forward once a deployed Postgres exists.</p>
+<code class="docutils literal notranslate"><span class="pre">store_kind=&quot;postgres&quot;</span></code>) starts at v3: no Postgres database at v1/v2 ever
+held real data (verified 2026-08-15, lacing#15), so those dev databases are
+recreated, not migrated. v3 -&gt; v4 is opt-in: <code class="docutils literal notranslate"><span class="pre">PostgresStore(...,</span> <span class="pre">migrate=True)</span></code>
+(or <a class="reference internal" href="lacing.store.migrations.html#lacing.store.migrations.migrate_postgres_connection" title="lacing.store.migrations.migrate_postgres_connection"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.store.migrations.migrate_postgres_connection()</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -1104,6 +1123,7 @@ first creation (e.g. <code class="docutils literal notranslate"><span class="pre
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.during"><code class="docutils literal notranslate"><span class="pre">PostgresStore.during()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.equals"><code class="docutils literal notranslate"><span class="pre">PostgresStore.equals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.extend"><code class="docutils literal notranslate"><span class="pre">PostgresStore.extend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.find_by_parameters_digest"><code class="docutils literal notranslate"><span class="pre">PostgresStore.find_by_parameters_digest()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.finishes"><code class="docutils literal notranslate"><span class="pre">PostgresStore.finishes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.get_meta"><code class="docutils literal notranslate"><span class="pre">PostgresStore.get_meta()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.get_tier"><code class="docutils literal notranslate"><span class="pre">PostgresStore.get_tier()</span></code></a></li>

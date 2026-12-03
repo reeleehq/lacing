@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -509,8 +509,8 @@ commit is the compensating guarantee.</p></li>
 index with <a class="reference internal" href="#lacing.store.migrations.rebuild_annotations_rtree" title="lacing.store.migrations.rebuild_annotations_rtree"><code class="xref py py-func docutils literal notranslate"><span class="pre">rebuild_annotations_rtree()</span></code></a> afterwards.</p></li>
 </ul>
 <p>Backends own their runners (transaction idiom differs per driver):
-<a class="reference internal" href="#lacing.store.migrations.migrate_annot_file" title="lacing.store.migrations.migrate_annot_file"><code class="xref py py-func docutils literal notranslate"><span class="pre">migrate_annot_file()</span></code></a> here for SQLite <code class="docutils literal notranslate"><span class="pre">.annot</span></code> files; a Postgres
-runner joins it with the first registered <code class="docutils literal notranslate"><span class="pre">&quot;postgres&quot;</span></code> step. Migration is
+<a class="reference internal" href="#lacing.store.migrations.migrate_annot_file" title="lacing.store.migrations.migrate_annot_file"><code class="xref py py-func docutils literal notranslate"><span class="pre">migrate_annot_file()</span></code></a> here for SQLite <code class="docutils literal notranslate"><span class="pre">.annot</span></code> files;
+<a class="reference internal" href="#lacing.store.migrations.migrate_postgres_connection" title="lacing.store.migrations.migrate_postgres_connection"><code class="xref py py-func docutils literal notranslate"><span class="pre">migrate_postgres_connection()</span></code></a> for Postgres. Migration is
 <strong>opt-in</strong> — <code class="docutils literal notranslate"><span class="pre">SqliteStore(path,</span> <span class="pre">migrate=True)</span></code> or <code class="docutils literal notranslate"><span class="pre">lacing</span> <span class="pre">migrate</span> <span class="pre">&lt;path&gt;</span></code>
 — because silently rewriting a file on open is worse than refusing
 (lacing#15).</p>
@@ -535,16 +535,19 @@ runner joins it with the first registered <code class="docutils literal notransl
 <tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.migrations.migrate_annot_file" title="lacing.store.migrations.migrate_annot_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_annot_file</span></code></a>(path, *[, to_version])</p></td>
 <td><p>Migrate a <code class="docutils literal notranslate"><span class="pre">.annot</span></code> file in place, returning <code class="docutils literal notranslate"><span class="pre">(from,</span> <span class="pre">to)</span></code> versions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.migrations.migrate_sqlite_connection" title="lacing.store.migrations.migrate_sqlite_connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_sqlite_connection</span></code></a>(conn, *, to_version)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.migrations.migrate_postgres_connection" title="lacing.store.migrations.migrate_postgres_connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_postgres_connection</span></code></a>(conn, *, to_version)</p></td>
+<td><p>Run the Postgres ladder on an open psycopg connection; returns the version reached.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.migrations.migrate_sqlite_connection" title="lacing.store.migrations.migrate_sqlite_connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_sqlite_connection</span></code></a>(conn, *, to_version)</p></td>
 <td><p>Run the SQLite ladder on an already-open connection.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.migrations.reachable_versions" title="lacing.store.migrations.reachable_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reachable_versions</span></code></a>(store_kind, from_version)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.migrations.reachable_versions" title="lacing.store.migrations.reachable_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reachable_versions</span></code></a>(store_kind, from_version)</p></td>
 <td><p>Versions reachable from <code class="docutils literal notranslate"><span class="pre">from_version</span></code> by chaining registered steps.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.migrations.rebuild_annotations_rtree" title="lacing.store.migrations.rebuild_annotations_rtree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rebuild_annotations_rtree</span></code></a>(conn)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.migrations.rebuild_annotations_rtree" title="lacing.store.migrations.rebuild_annotations_rtree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rebuild_annotations_rtree</span></code></a>(conn)</p></td>
 <td><p>Rebuild the interval index from the <code class="docutils literal notranslate"><span class="pre">annotations</span></code> table, in place.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.migrations.register_store_migration" title="lacing.store.migrations.register_store_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_store_migration</span></code></a>(*, store_kind, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.migrations.register_store_migration" title="lacing.store.migrations.register_store_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_store_migration</span></code></a>(*, store_kind, ...)</p></td>
 <td><p>Register a forward store migration from <code class="docutils literal notranslate"><span class="pre">from_version</span></code> to <code class="docutils literal notranslate"><span class="pre">to_version</span></code>.</p></td>
 </tr>
 </tbody>
@@ -603,6 +606,18 @@ runner’s in-transaction guarantees.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.store.migrations.migrate_postgres_connection">
+<span class="sig-prename descclassname"><span class="pre">lacing.store.migrations.</span></span><span class="sig-name descname"><span class="pre">migrate_postgres_connection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">conn</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_version</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/migrations.html#migrate_postgres_connection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.migrations.migrate_postgres_connection" title="Link to this definition">#</a></dt>
+<dd><p>Run the Postgres ladder on an open psycopg connection; returns the version
+reached. Each step is one transaction, serialised on the <code class="docutils literal notranslate"><span class="pre">meta</span></code> row.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -723,6 +738,7 @@ previous entry.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.SQLITE_MIGRATION_BUSY_TIMEOUT_MS"><code class="docutils literal notranslate"><span class="pre">SQLITE_MIGRATION_BUSY_TIMEOUT_MS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.StoreMigrationError"><code class="docutils literal notranslate"><span class="pre">StoreMigrationError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.migrate_annot_file"><code class="docutils literal notranslate"><span class="pre">migrate_annot_file()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.migrate_postgres_connection"><code class="docutils literal notranslate"><span class="pre">migrate_postgres_connection()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.migrate_sqlite_connection"><code class="docutils literal notranslate"><span class="pre">migrate_sqlite_connection()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.reachable_versions"><code class="docutils literal notranslate"><span class="pre">reachable_versions()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.migrations.rebuild_annotations_rtree"><code class="docutils literal notranslate"><span class="pre">rebuild_annotations_rtree()</span></code></a></li>

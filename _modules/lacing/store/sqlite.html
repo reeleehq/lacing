@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../../../_static/documentation_options.js?v=06430935"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -775,7 +775,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.time</span><span class="w"> </span><span class="kn">import</span> <span class="n">RationalTime</span><span class="p">,</span> <span class="n">TimeInterval</span>
 
 
-<span class="n">SCHEMA_VERSION</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">SCHEMA_VERSION</span> <span class="o">=</span> <span class="mi">3</span>
 <span class="sd">"""Current ``.annot`` schema version. Increment + register a migration</span>
 <span class="sd">(:func:`lacing.store.migrations.register_store_migration`, with</span>
 <span class="sd">``store_kind="sqlite"``) when making a breaking change to the table</span>
@@ -788,6 +788,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">first asset id, so they must refuse v2 files instead of opening them and</span>
 <span class="sd">failing row-by-row. The v1→v2 migration step is accordingly stamp-only</span>
 <span class="sd">(see :mod:`lacing.store.migrations`).</span>
+
+<span class="sd">v3 (lacing#111, #112, #105; one bump for all three): four optional, nullable</span>
+<span class="sd">columns decompose the new optional ``Provenance`` fields:</span>
+<span class="sd">``prov_parameters_digest`` (indexed), ``prov_was_derived_from_roles`` (JSON</span>
+<span class="sd">object), ``prov_made_at_value`` / ``prov_made_at_rate``. Existing rows read</span>
+<span class="sd">back with the fields unset. **Irreversible after release:** once this build</span>
+<span class="sd">migrates a file, an older build refuses it ("newer than this build"), and</span>
+<span class="sd">``Provenance`` is ``extra="forbid"``, so older readers cannot carry rows</span>
+<span class="sd">that use the fields either. The v2→v3 step is ``ALTER TABLE ADD COLUMN``.</span>
 
 <span class="sd">Operational caveat: the version gate runs at **open**. A pre-v2 build's</span>
 <span class="sd">already-open connection survives the stamp and keeps reading — safe until</span>
@@ -835,11 +844,17 @@ window.runMermaid = runMermaid;</script>
 <span class="s2">    prov_generated_at_rate  INTEGER NOT NULL,</span>
 <span class="s2">    prov_activity           TEXT NOT NULL,</span>
 <span class="s2">    confidence              REAL,</span>
+<span class="s2">    prov_parameters_digest      TEXT,</span>
+<span class="s2">    prov_was_derived_from_roles TEXT,</span>
+<span class="s2">    prov_made_at_value          INTEGER,</span>
+<span class="s2">    prov_made_at_rate           INTEGER,</span>
 <span class="s2">    FOREIGN KEY (tier) REFERENCES tiers(name)</span>
 <span class="s2">);</span>
 
 <span class="s2">CREATE INDEX IF NOT EXISTS idx_ann_tier ON annotations(tier);</span>
 <span class="s2">CREATE INDEX IF NOT EXISTS idx_ann_asset ON annotations(asset_id);</span>
+<span class="s2">CREATE INDEX IF NOT EXISTS idx_ann_parameters_digest</span>
+<span class="s2">    ON annotations(prov_parameters_digest);</span>
 
 <span class="s2">CREATE VIRTUAL TABLE IF NOT EXISTS annotations_rtree USING rtree(</span>
 <span class="s2">    rowid,</span>
@@ -1363,6 +1378,16 @@ window.runMermaid = runMermaid;</script>
             <span class="k">yield</span> <span class="n">_row_to_annotation</span><span class="p">(</span><span class="n">row</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="SqliteStore.find_by_parameters_digest">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.sqlite.html#lacing.SqliteStore.find_by_parameters_digest">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_by_parameters_digest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">digest</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Every annotation produced under ``digest`` (indexed; lacing#111)."""</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetchall</span><span class="p">(</span>
+            <span class="s2">"SELECT * FROM annotations WHERE prov_parameters_digest = ?"</span><span class="p">,</span> <span class="p">(</span><span class="n">digest</span><span class="p">,)</span>
+        <span class="p">):</span>
+            <span class="k">yield</span> <span class="n">_row_to_annotation</span><span class="p">(</span><span class="n">row</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="SqliteStore.at_tier">
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.sqlite.html#lacing.SqliteStore.at_tier">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">at_tier</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tier_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="n">TimeInterval</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]:</span>
@@ -1488,6 +1513,10 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"prov_generated_at_rate"</span><span class="p">,</span>
     <span class="s2">"prov_activity"</span><span class="p">,</span>
     <span class="s2">"confidence"</span><span class="p">,</span>
+    <span class="s2">"prov_parameters_digest"</span><span class="p">,</span>
+    <span class="s2">"prov_was_derived_from_roles"</span><span class="p">,</span>
+    <span class="s2">"prov_made_at_value"</span><span class="p">,</span>
+    <span class="s2">"prov_made_at_rate"</span><span class="p">,</span>
 <span class="p">)</span>
 
 
@@ -1527,6 +1556,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">start_seconds</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">iv</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">to_fraction</span><span class="p">())</span>
         <span class="n">end_seconds</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">iv</span><span class="o">.</span><span class="n">end</span><span class="o">.</span><span class="n">to_fraction</span><span class="p">())</span>
 
+    <span class="n">made_at</span> <span class="o">=</span> <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">made_at_time</span>
     <span class="n">values</span> <span class="o">=</span> <span class="p">(</span>
         <span class="nb">str</span><span class="p">(</span><span class="n">ann</span><span class="o">.</span><span class="n">id</span><span class="p">),</span>
         <span class="n">ann</span><span class="o">.</span><span class="n">tier</span><span class="p">,</span>
@@ -1549,6 +1579,12 @@ window.runMermaid = runMermaid;</script>
         <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">generated_at_time</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
         <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span>
         <span class="n">ann</span><span class="o">.</span><span class="n">confidence</span><span class="p">,</span>
+        <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">parameters_digest</span><span class="p">,</span>
+        <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">was_derived_from_roles</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">ann</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">was_derived_from_roles</span><span class="p">),</span>
+        <span class="kc">None</span> <span class="k">if</span> <span class="n">made_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">made_at</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="kc">None</span> <span class="k">if</span> <span class="n">made_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">made_at</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">_ANN_COLUMNS</span><span class="p">,</span> <span class="n">values</span>
 
@@ -1592,6 +1628,17 @@ window.runMermaid = runMermaid;</script>
             <span class="n">row</span><span class="p">[</span><span class="s2">"prov_generated_at_value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_generated_at_rate"</span><span class="p">]</span>
         <span class="p">),</span>
         <span class="n">activity</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_activity"</span><span class="p">],</span>
+        <span class="n">parameters_digest</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_parameters_digest"</span><span class="p">],</span>
+        <span class="n">was_derived_from_roles</span><span class="o">=</span><span class="p">(</span>
+            <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_was_derived_from_roles"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_was_derived_from_roles"</span><span class="p">])</span>
+        <span class="p">),</span>
+        <span class="n">made_at_time</span><span class="o">=</span><span class="p">(</span>
+            <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_value"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">RationalTime</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prov_made_at_rate"</span><span class="p">])</span>
+        <span class="p">),</span>
     <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">Annotation</span><span class="p">(</span>

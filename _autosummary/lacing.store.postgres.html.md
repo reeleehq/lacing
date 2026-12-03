@@ -102,7 +102,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.postgres.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True)
+### *class* lacing.store.postgres.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -131,6 +131,10 @@ scoping is transparent.
     (amortizes per-op connect cost; see [`get_pool()`](#lacing.store.postgres.get_pool)). Falls back to
     a dedicated connection when `psycopg_pool` is unavailable, when the
     connection is given as a dict, or when `use_pool=False`.
+  * **migrate** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Opt in to running registered store migrations (v3 -> v4) when
+    the database is older than this build; otherwise an older database
+    is refused with [`PgSchemaMismatchError`](#lacing.store.postgres.PgSchemaMismatchError). Migrating is
+    irreversible: older builds then refuse the database.
 
 #### add(annotation)
 
@@ -207,6 +211,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation of this project produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -340,7 +351,7 @@ Bases: [`LossyTimeConversionError`](lacing.time.html.md#lacing.time.LossyTimeCon
 
 Raised when an annotation’s interval cannot be represented at the project rate.
 
-### lacing.store.postgres.SCHEMA_VERSION *= 3*
+### lacing.store.postgres.SCHEMA_VERSION *= 4*
 
 Current schema version stored in the `meta` table.
 
@@ -353,13 +364,18 @@ artifact `asset_id` strings alongside annotation UUIDs. Layout and rows
 unchanged — the bump makes pre-v3 builds (whose read path eagerly
 `UUID()`-parses the column) refuse rather than crash mid-read.
 
+v4 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional `Provenance` fields:
+`prov_parameters_digest` (indexed), `prov_was_derived_from_roles`
+(JSONB), `prov_made_at_value` / `prov_made_at_rate`. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a database, an older build refuses it (“newer than this build”).
+
 The migration ladder ([`lacing.store.migrations`](lacing.store.migrations.html.md#module-lacing.store.migrations),
-`store_kind="postgres"`) is deliberately **empty**: no Postgres database
-at any version ever held real data — the backend is config-selectable and
-was never enabled in any environment; production has always been the
-per-caller sqlite `.annot` layout (verified 2026-08-15, lacing#15).
-Dev databases at v1/v2 are recreated, not migrated. Register steps from
-v3 forward once a deployed Postgres exists.
+`store_kind="postgres"`) starts at v3: no Postgres database at v1/v2 ever
+held real data (verified 2026-08-15, lacing#15), so those dev databases are
+recreated, not migrated. v3 -> v4 is opt-in: `PostgresStore(..., migrate=True)`
+(or [`lacing.store.migrations.migrate_postgres_connection()`](lacing.store.migrations.html.md#lacing.store.migrations.migrate_postgres_connection)).
 
 ### *exception* lacing.store.postgres.TierOverlapError
 

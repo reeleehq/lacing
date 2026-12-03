@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -636,28 +636,34 @@ consumers.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.BODY_DIGEST_SCHEME" title="lacing.digest.BODY_DIGEST_SCHEME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BODY_DIGEST_SCHEME</span></code></a></p></td>
 <td><p>Domain-separation tag mixed into <a class="reference internal" href="#lacing.digest.annotation_body_digest" title="lacing.digest.annotation_body_digest"><code class="xref py py-func docutils literal notranslate"><span class="pre">annotation_body_digest()</span></code></a>.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.PARAMETERS_DIGEST_SCHEME" title="lacing.digest.PARAMETERS_DIGEST_SCHEME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PARAMETERS_DIGEST_SCHEME</span></code></a></p></td>
+<td><p>Domain-separation tag of <a class="reference internal" href="#lacing.digest.parameters_digest" title="lacing.digest.parameters_digest"><code class="xref py py-func docutils literal notranslate"><span class="pre">parameters_digest()</span></code></a>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.annotation_value_digest" title="lacing.digest.annotation_value_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_value_digest</span></code></a>(annotation, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.parameters_digest" title="lacing.digest.parameters_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parameters_digest</span></code></a>(params)</p></td>
+<td><p>The 64-hex SHA-256 identifying one parameter set (lacing#111).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.annotation_value_digest" title="lacing.digest.annotation_value_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_value_digest</span></code></a>(annotation, *[, ...])</p></td>
 <td><p>Return the SHA-256 hex digest of <code class="docutils literal notranslate"><span class="pre">annotation</span></code>'s value.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.annotation_body_digest" title="lacing.digest.annotation_body_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_body_digest</span></code></a>(annotation)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.annotation_body_digest" title="lacing.digest.annotation_body_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_body_digest</span></code></a>(annotation)</p></td>
 <td><p>Return the SHA-256 hex digest of <code class="docutils literal notranslate"><span class="pre">{body,</span> <span class="pre">body_schema_uri}</span></code> only.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.value_digest_matches" title="lacing.digest.value_digest_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_digest_matches</span></code></a>(annotation, recorded, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.value_digest_matches" title="lacing.digest.value_digest_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_digest_matches</span></code></a>(annotation, recorded, *)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">recorded</span></code>, a value digest a trace stored under <code class="docutils literal notranslate"><span class="pre">scheme</span></code>, still describes <code class="docutils literal notranslate"><span class="pre">annotation</span></code>'s value.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.accepted_value_digests" title="lacing.digest.accepted_value_digests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">accepted_value_digests</span></code></a>(annotation, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.accepted_value_digests" title="lacing.digest.accepted_value_digests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">accepted_value_digests</span></code></a>(annotation, *[, ...])</p></td>
 <td><p>Every digest <a class="reference internal" href="#lacing.digest.value_digest_matches" title="lacing.digest.value_digest_matches"><code class="xref py py-func docutils literal notranslate"><span class="pre">value_digest_matches()</span></code></a> accepts for <code class="docutils literal notranslate"><span class="pre">annotation</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.registered_prefills" title="lacing.digest.registered_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_prefills</span></code></a>(uri)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.registered_prefills" title="lacing.digest.registered_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_prefills</span></code></a>(uri)</p></td>
 <td><p>The <a class="reference internal" href="lacing.html#lacing.Derived" title="lacing.Derived"><code class="xref py py-class docutils literal notranslate"><span class="pre">lacing.Derived</span></code></a> paths of the body schema registered at <code class="docutils literal notranslate"><span class="pre">uri</span></code>, each mapped to its pre-fill value (<a class="reference internal" href="lacing.html#lacing.derived_prefills" title="lacing.derived_prefills"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.derived_prefills()</span></code></a>): the default <code class="docutils literal notranslate"><span class="pre">resolve_derived</span></code> of <a class="reference internal" href="#lacing.digest.annotation_value_digest" title="lacing.digest.annotation_value_digest"><code class="xref py py-func docutils literal notranslate"><span class="pre">annotation_value_digest()</span></code></a> and <a class="reference internal" href="#lacing.digest.value_digest_matches" title="lacing.digest.value_digest_matches"><code class="xref py py-func docutils literal notranslate"><span class="pre">value_digest_matches()</span></code></a> (lacing#109).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.digest.registered_derived_paths" title="lacing.digest.registered_derived_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_derived_paths</span></code></a>(uri)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.digest.registered_derived_paths" title="lacing.digest.registered_derived_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_derived_paths</span></code></a>(uri)</p></td>
 <td><p>The <a class="reference internal" href="lacing.html#lacing.Derived" title="lacing.Derived"><code class="xref py py-class docutils literal notranslate"><span class="pre">lacing.Derived</span></code></a> paths of the body schema registered at <code class="docutils literal notranslate"><span class="pre">uri</span></code>: the paths-only form of <a class="reference internal" href="#lacing.digest.registered_prefills" title="lacing.digest.registered_prefills"><code class="xref py py-func docutils literal notranslate"><span class="pre">registered_prefills()</span></code></a>.</p></td>
 </tr>
 </tbody>
@@ -752,6 +758,12 @@ identically, which is a wrong cache <strong>hit</strong>.</p>
 producer-side fix. This error lives here rather than in <code class="docutils literal notranslate"><span class="pre">lacing.model</span></code>
 because this module is deliberately import-light (stdlib only, pinned by
 test) and the model can import from it, not vice versa.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="lacing.digest.PARAMETERS_DIGEST_SCHEME">
+<span class="sig-prename descclassname"><span class="pre">lacing.digest.</span></span><span class="sig-name descname"><span class="pre">PARAMETERS_DIGEST_SCHEME</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'lacing/parameters-digest/v1'</span></span><a class="headerlink" href="#lacing.digest.PARAMETERS_DIGEST_SCHEME" title="Link to this definition">#</a></dt>
+<dd><p>Domain-separation tag of <a class="reference internal" href="#lacing.digest.parameters_digest" title="lacing.digest.parameters_digest"><code class="xref py py-func docutils literal notranslate"><span class="pre">parameters_digest()</span></code></a>.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -940,6 +952,28 @@ jobs, and neither substitutes for the other.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="lacing.digest.parameters_digest">
+<span class="sig-prename descclassname"><span class="pre">lacing.digest.</span></span><span class="sig-name descname"><span class="pre">parameters_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/digest.html#parameters_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.digest.parameters_digest" title="Link to this definition">#</a></dt>
+<dd><p>The 64-hex SHA-256 identifying one parameter set (lacing#111).</p>
+<p>Canonical JSON (sorted keys, so dict order never matters), domain-separated
+by <a class="reference internal" href="#lacing.digest.PARAMETERS_DIGEST_SCHEME" title="lacing.digest.PARAMETERS_DIGEST_SCHEME"><code class="xref py py-data docutils literal notranslate"><span class="pre">PARAMETERS_DIGEST_SCHEME</span></code></a>. Record it as
+<code class="docutils literal notranslate"><span class="pre">Provenance.parameters_digest</span></code>; the parameters stay with the producer.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">parameters_digest</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})</span> <span class="o">==</span> <span class="n">parameters_digest</span><span class="p">({</span><span class="s2">"b"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parameters_digest</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span> <span class="o">==</span> <span class="n">parameters_digest</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})</span>
+<span class="go">False</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">parameters_digest</span><span class="p">({}))</span>
+<span class="go">64</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="lacing.digest.registered_derived_paths">
 <span class="sig-prename descclassname"><span class="pre">lacing.digest.</span></span><span class="sig-name descname"><span class="pre">registered_derived_paths</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">uri</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/digest.html#registered_derived_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.digest.registered_derived_paths" title="Link to this definition">#</a></dt>
 <dd><p>The <a class="reference internal" href="lacing.html#lacing.Derived" title="lacing.Derived"><code class="xref py py-class docutils literal notranslate"><span class="pre">lacing.Derived</span></code></a> paths of the body schema registered at <code class="docutils literal notranslate"><span class="pre">uri</span></code>:
@@ -1110,12 +1144,14 @@ and the derived field is filled:</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.MAX_MIXED_BYTES"><code class="docutils literal notranslate"><span class="pre">MAX_MIXED_BYTES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.MAX_MIXED_FILLS"><code class="docutils literal notranslate"><span class="pre">MAX_MIXED_FILLS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.NonStringBodyKeyError"><code class="docutils literal notranslate"><span class="pre">NonStringBodyKeyError</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.PARAMETERS_DIGEST_SCHEME"><code class="docutils literal notranslate"><span class="pre">PARAMETERS_DIGEST_SCHEME</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.VALUE_DIGEST_SCHEME"><code class="docutils literal notranslate"><span class="pre">VALUE_DIGEST_SCHEME</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.VALUE_DIGEST_SCHEMES"><code class="docutils literal notranslate"><span class="pre">VALUE_DIGEST_SCHEMES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.VALUE_FIELDS"><code class="docutils literal notranslate"><span class="pre">VALUE_FIELDS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.accepted_value_digests"><code class="docutils literal notranslate"><span class="pre">accepted_value_digests()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.annotation_body_digest"><code class="docutils literal notranslate"><span class="pre">annotation_body_digest()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.annotation_value_digest"><code class="docutils literal notranslate"><span class="pre">annotation_value_digest()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.parameters_digest"><code class="docutils literal notranslate"><span class="pre">parameters_digest()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.registered_derived_paths"><code class="docutils literal notranslate"><span class="pre">registered_derived_paths()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.registered_prefills"><code class="docutils literal notranslate"><span class="pre">registered_prefills()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.digest.value_digest_matches"><code class="docutils literal notranslate"><span class="pre">value_digest_matches()</span></code></a></li>

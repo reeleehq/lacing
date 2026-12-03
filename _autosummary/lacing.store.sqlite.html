@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -533,7 +533,7 @@ unless asked to migrate (<code class="docutils literal notranslate"><span class=
 </div>
 <dl class="py data">
 <dt class="sig sig-object py" id="lacing.store.sqlite.SCHEMA_VERSION">
-<span class="sig-prename descclassname"><span class="pre">lacing.store.sqlite.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#lacing.store.sqlite.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">lacing.store.sqlite.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#lacing.store.sqlite.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
 <dd><p>Current <code class="docutils literal notranslate"><span class="pre">.annot</span></code> schema version. Increment + register a migration
 (<a class="reference internal" href="lacing.store.migrations.html#lacing.store.migrations.register_store_migration" title="lacing.store.migrations.register_store_migration"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.store.migrations.register_store_migration()</span></code></a>, with
 <code class="docutils literal notranslate"><span class="pre">store_kind=&quot;sqlite&quot;</span></code>) when making a breaking change to the table
@@ -545,6 +545,14 @@ builds eagerly <code class="docutils literal notranslate"><span class="pre">UUID
 first asset id, so they must refuse v2 files instead of opening them and
 failing row-by-row. The v1→v2 migration step is accordingly stamp-only
 (see <a class="reference internal" href="lacing.store.migrations.html#module-lacing.store.migrations" title="lacing.store.migrations"><code class="xref py py-mod docutils literal notranslate"><span class="pre">lacing.store.migrations</span></code></a>).</p>
+<p>v3 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional <code class="docutils literal notranslate"><span class="pre">Provenance</span></code> fields:
+<code class="docutils literal notranslate"><span class="pre">prov_parameters_digest</span></code> (indexed), <code class="docutils literal notranslate"><span class="pre">prov_was_derived_from_roles</span></code> (JSON
+object), <code class="docutils literal notranslate"><span class="pre">prov_made_at_value</span></code> / <code class="docutils literal notranslate"><span class="pre">prov_made_at_rate</span></code>. Existing rows read
+back with the fields unset. <strong>Irreversible after release:</strong> once this build
+migrates a file, an older build refuses it (“newer than this build”), and
+<code class="docutils literal notranslate"><span class="pre">Provenance</span></code> is <code class="docutils literal notranslate"><span class="pre">extra=&quot;forbid&quot;</span></code>, so older readers cannot carry rows
+that use the fields either. The v2→v3 step is <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span> <span class="pre">ADD</span> <span class="pre">COLUMN</span></code>.</p>
 <p>Operational caveat: the version gate runs at <strong>open</strong>. A pre-v2 build’s
 already-open connection survives the stamp and keeps reading — safe until
 some v2 writer mints an asset-id ref, at which point it fails as a raw
@@ -688,6 +696,17 @@ chains the ladder’s <code class="docutils literal notranslate"><span class="pr
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.store.sqlite.SqliteStore.find_by_parameters_digest">
+<span class="sig-name descname"><span class="pre">find_by_parameters_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">digest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.find_by_parameters_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.sqlite.SqliteStore.find_by_parameters_digest" title="Link to this definition">#</a></dt>
+<dd><p>Every annotation produced under <code class="docutils literal notranslate"><span class="pre">digest</span></code> (indexed; lacing#111).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="lacing.model.html#lacing.model.Annotation" title="lacing.model.Annotation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Annotation</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -938,6 +957,7 @@ new one, never neither (lacing#66).</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.during"><code class="docutils literal notranslate"><span class="pre">SqliteStore.during()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.equals"><code class="docutils literal notranslate"><span class="pre">SqliteStore.equals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.extend"><code class="docutils literal notranslate"><span class="pre">SqliteStore.extend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.find_by_parameters_digest"><code class="docutils literal notranslate"><span class="pre">SqliteStore.find_by_parameters_digest()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.finishes"><code class="docutils literal notranslate"><span class="pre">SqliteStore.finishes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.get_meta"><code class="docutils literal notranslate"><span class="pre">SqliteStore.get_meta()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.get_tier"><code class="docutils literal notranslate"><span class="pre">SqliteStore.get_tier()</span></code></a></li>

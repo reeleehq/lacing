@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -585,6 +585,17 @@ with method bodies — structural typing is enough.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="lacing.store.memory.MemoryStore.find_by_parameters_digest">
+<span class="sig-name descname"><span class="pre">find_by_parameters_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">digest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/memory.html#MemoryStore.find_by_parameters_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.memory.MemoryStore.find_by_parameters_digest" title="Link to this definition">#</a></dt>
+<dd><p>Every annotation produced under <code class="docutils literal notranslate"><span class="pre">digest</span></code> (lacing#111).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="lacing.model.html#lacing.model.Annotation" title="lacing.model.Annotation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Annotation</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="lacing.store.memory.MemoryStore.finishes">
 <span class="sig-name descname"><span class="pre">finishes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/memory.html#MemoryStore.finishes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.memory.MemoryStore.finishes" title="Link to this definition">#</a></dt>
 <dd><p>Yield annotations that finish with the query interval but start later (Allen <code class="docutils literal notranslate"><span class="pre">finishes</span></code>).</p>
@@ -766,6 +777,7 @@ with method bodies — structural typing is enough.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.during"><code class="docutils literal notranslate"><span class="pre">MemoryStore.during()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.equals"><code class="docutils literal notranslate"><span class="pre">MemoryStore.equals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.extend"><code class="docutils literal notranslate"><span class="pre">MemoryStore.extend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.find_by_parameters_digest"><code class="docutils literal notranslate"><span class="pre">MemoryStore.find_by_parameters_digest()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.finishes"><code class="docutils literal notranslate"><span class="pre">MemoryStore.finishes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.get_tier"><code class="docutils literal notranslate"><span class="pre">MemoryStore.get_tier()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.memory.MemoryStore.intersects"><code class="docutils literal notranslate"><span class="pre">MemoryStore.intersects()</span></code></a></li>

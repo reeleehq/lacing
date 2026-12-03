@@ -1,4 +1,4 @@
-> built 2026-11-26 14:22 UTC from 71a1175 (main) · lacing 0.0.125. Details: build_info.json
+> built 2026-12-03 10:09 UTC from 8150274 (main) · lacing 0.0.126. Details: build_info.json
 
 # index.html.md
 
@@ -4592,24 +4592,26 @@ consumers.
 
 ### Module Attributes
 
-| [`VALUE_FIELDS`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_FIELDS)         | Annotation fields that constitute its *value*.                                                                                                                                                                                                                                                                                                                                                           |
-|-----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`BODY_FIELDS`](_autosummary/lacing.digest.html.md#lacing.digest.BODY_FIELDS)          | The narrower payload for [`annotation_body_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest).                                                                                                                                                                                                                                                                                                      |
-| [`VALUE_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_DIGEST_SCHEME)  | Domain-separation tag mixed into [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) by default.                                                                                                                                                                                                                                                                                  |
-| [`VALUE_DIGEST_SCHEMES`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_DIGEST_SCHEMES) | Every scheme [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) can compute, oldest first.                                                                                                                                                                                                                                                                                       |
-| [`MAX_MIXED_BYTES`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_BYTES)      | Default budget of canonical JSON bytes [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) hashes over mixed-state bodies (lacing#161, lacing#181), beside [`MAX_MIXED_FILLS`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_FILLS): a miss stops once the candidates it hashed add up to this (at least one is tried), so a small body gets the whole count and a large one a bounded cost. |
-| [`MAX_MIXED_FILLS`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_FILLS)      | Default budget of mixed-state bodies [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) tries (lacing#152, lacing#157): a body whose derived fields were filled one occurrence at a time was recorded with each occurrence in its own state (as now, absent, `null`, at its pre-fill value), and every combination is a candidate.                                                  |
-| [`BODY_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.BODY_DIGEST_SCHEME)   | Domain-separation tag mixed into [`annotation_body_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest).                                                                                                                                                                                                                                                                                              |
+| [`VALUE_FIELDS`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_FIELDS)             | Annotation fields that constitute its *value*.                                                                                                                                                                                                                                                                                                                                                           |
+|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`BODY_FIELDS`](_autosummary/lacing.digest.html.md#lacing.digest.BODY_FIELDS)              | The narrower payload for [`annotation_body_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest).                                                                                                                                                                                                                                                                                                      |
+| [`VALUE_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_DIGEST_SCHEME)      | Domain-separation tag mixed into [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) by default.                                                                                                                                                                                                                                                                                  |
+| [`VALUE_DIGEST_SCHEMES`](_autosummary/lacing.digest.html.md#lacing.digest.VALUE_DIGEST_SCHEMES)     | Every scheme [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) can compute, oldest first.                                                                                                                                                                                                                                                                                       |
+| [`MAX_MIXED_BYTES`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_BYTES)          | Default budget of canonical JSON bytes [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) hashes over mixed-state bodies (lacing#161, lacing#181), beside [`MAX_MIXED_FILLS`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_FILLS): a miss stops once the candidates it hashed add up to this (at least one is tried), so a small body gets the whole count and a large one a bounded cost. |
+| [`MAX_MIXED_FILLS`](_autosummary/lacing.digest.html.md#lacing.digest.MAX_MIXED_FILLS)          | Default budget of mixed-state bodies [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) tries (lacing#152, lacing#157): a body whose derived fields were filled one occurrence at a time was recorded with each occurrence in its own state (as now, absent, `null`, at its pre-fill value), and every combination is a candidate.                                                  |
+| [`BODY_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.BODY_DIGEST_SCHEME)       | Domain-separation tag mixed into [`annotation_body_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest).                                                                                                                                                                                                                                                                                              |
+| [`PARAMETERS_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.PARAMETERS_DIGEST_SCHEME) | Domain-separation tag of [`parameters_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.parameters_digest).                                                                                                                                                                                                                                                                                                           |
 
 ### Functions
 
-| [`annotation_value_digest`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest)(annotation, \*[, ...])   | Return the SHA-256 hex digest of `annotation`'s value.                                                                                                                                                                                                                                                                                                                                                                                                                         |
-|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`annotation_body_digest`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest)(annotation)               | Return the SHA-256 hex digest of `{body, body_schema_uri}` only.                                                                                                                                                                                                                                                                                                                                                                                                               |
-| [`value_digest_matches`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches)(annotation, recorded, \*)   | Whether `recorded`, a value digest a trace stored under `scheme`, still describes `annotation`'s value.                                                                                                                                                                                                                                                                                                                                                                        |
-| [`accepted_value_digests`](_autosummary/lacing.digest.html.md#lacing.digest.accepted_value_digests)(annotation, \*[, ...])    | Every digest [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) accepts for `annotation`.                                                                                                                                                                                                                                                                                                                                                                 |
-| [`registered_prefills`](_autosummary/lacing.digest.html.md#lacing.digest.registered_prefills)(uri)                         | The [`lacing.Derived`](_autosummary/lacing.html.md#lacing.Derived) paths of the body schema registered at `uri`, each mapped to its pre-fill value ([`lacing.derived_prefills()`](_autosummary/lacing.html.md#lacing.derived_prefills)): the default `resolve_derived` of [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) and [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) (lacing#109). |
-| [`registered_derived_paths`](_autosummary/lacing.digest.html.md#lacing.digest.registered_derived_paths)(uri)                    | The [`lacing.Derived`](_autosummary/lacing.html.md#lacing.Derived) paths of the body schema registered at `uri`: the paths-only form of [`registered_prefills()`](_autosummary/lacing.digest.html.md#lacing.digest.registered_prefills).                                                                                                                                                                                                                                                |
+| [`parameters_digest`](_autosummary/lacing.digest.html.md#lacing.digest.parameters_digest)(params)                      | The 64-hex SHA-256 identifying one parameter set (lacing#111).                                                                                                                                                                                                                                                                                                                                                                                                                 |
+|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`annotation_value_digest`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest)(annotation, \*[, ...]) | Return the SHA-256 hex digest of `annotation`'s value.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| [`annotation_body_digest`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_body_digest)(annotation)             | Return the SHA-256 hex digest of `{body, body_schema_uri}` only.                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [`value_digest_matches`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches)(annotation, recorded, \*) | Whether `recorded`, a value digest a trace stored under `scheme`, still describes `annotation`'s value.                                                                                                                                                                                                                                                                                                                                                                        |
+| [`accepted_value_digests`](_autosummary/lacing.digest.html.md#lacing.digest.accepted_value_digests)(annotation, \*[, ...])  | Every digest [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) accepts for `annotation`.                                                                                                                                                                                                                                                                                                                                                                 |
+| [`registered_prefills`](_autosummary/lacing.digest.html.md#lacing.digest.registered_prefills)(uri)                       | The [`lacing.Derived`](_autosummary/lacing.html.md#lacing.Derived) paths of the body schema registered at `uri`, each mapped to its pre-fill value ([`lacing.derived_prefills()`](_autosummary/lacing.html.md#lacing.derived_prefills)): the default `resolve_derived` of [`annotation_value_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.annotation_value_digest) and [`value_digest_matches()`](_autosummary/lacing.digest.html.md#lacing.digest.value_digest_matches) (lacing#109). |
+| [`registered_derived_paths`](_autosummary/lacing.digest.html.md#lacing.digest.registered_derived_paths)(uri)                  | The [`lacing.Derived`](_autosummary/lacing.html.md#lacing.Derived) paths of the body schema registered at `uri`: the paths-only form of [`registered_prefills()`](_autosummary/lacing.digest.html.md#lacing.digest.registered_prefills).                                                                                                                                                                                                                                                |
 
 ### Exceptions
 
@@ -4694,6 +4696,10 @@ Since lacing#24 the *envelope* refuses such a body at validation — the
 producer-side fix. This error lives here rather than in `lacing.model`
 because this module is deliberately import-light (stdlib only, pinned by
 test) and the model can import from it, not vice versa.
+
+### lacing.digest.PARAMETERS_DIGEST_SCHEME *= 'lacing/parameters-digest/v1'*
+
+Domain-separation tag of [`parameters_digest()`](_autosummary/lacing.digest.html.md#lacing.digest.parameters_digest).
 
 ### lacing.digest.VALUE_DIGEST_SCHEME *= 'lacing/annotation-value-digest/v2'*
 
@@ -4874,6 +4880,26 @@ A changed body does not:
 ...     annotation_value_digest(a)
 ... )
 False
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### lacing.digest.parameters_digest(params)
+
+The 64-hex SHA-256 identifying one parameter set (lacing#111).
+
+Canonical JSON (sorted keys, so dict order never matters), domain-separated
+by [`PARAMETERS_DIGEST_SCHEME`](_autosummary/lacing.digest.html.md#lacing.digest.PARAMETERS_DIGEST_SCHEME). Record it as
+`Provenance.parameters_digest`; the parameters stay with the producer.
+
+```pycon
+>>> parameters_digest({"a": 1, "b": 2}) == parameters_digest({"b": 2, "a": 1})
+True
+>>> parameters_digest({"a": 1}) == parameters_digest({"a": 2})
+False
+>>> len(parameters_digest({}))
+64
 ```
 
 * **Return type:**
@@ -6345,6 +6371,13 @@ Add many; equivalent to repeated `.add` but adapters can optimize.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation whose `provenance.parameters_digest` is `digest`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Allen `f`: later start, same end.
@@ -6591,6 +6624,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
@@ -6786,7 +6826,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a registered processor’s invocation fails.
 
-### *class* lacing.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create')
+### *class* lacing.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create', parameters_digest=None, was_derived_from_roles=None, made_at_time=None)
 
 Bases: `SchemaModel`
 
@@ -7226,6 +7266,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -9056,7 +9103,7 @@ The documented values of `Provenance.activity`, each with its meaning.
 Not enforced: `activity` stays a plain `str`, since tightening it to a
 `Literal` would reject persisted data nobody has surveyed (lacing#17).
 
-### *class* lacing.model.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create')
+### *class* lacing.model.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create', parameters_digest=None, was_derived_from_roles=None, made_at_time=None)
 
 Bases: `SchemaModel`
 
@@ -10355,6 +10402,13 @@ Add many; equivalent to repeated `.add` but adapters can optimize.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation whose `provenance.parameters_digest` is `digest`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Allen `f`: later start, same end.
@@ -10568,6 +10622,13 @@ Add many; equivalent to repeated `.add` but adapters can optimize.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation whose `provenance.parameters_digest` is `digest`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -10807,6 +10868,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
@@ -10890,7 +10958,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True)
+### *class* lacing.store.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -10919,6 +10987,10 @@ scoping is transparent.
     (amortizes per-op connect cost; see [`get_pool()`](_autosummary/lacing.store.html.md#lacing.store.get_pool)). Falls back to
     a dedicated connection when `psycopg_pool` is unavailable, when the
     connection is given as a dict, or when `use_pool=False`.
+  * **migrate** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Opt in to running registered store migrations (v3 -> v4) when
+    the database is older than this build; otherwise an older database
+    is refused with [`PgSchemaMismatchError`](_autosummary/lacing.store.html.md#lacing.store.PgSchemaMismatchError). Migrating is
+    irreversible: older builds then refuse the database.
 
 #### add(annotation)
 
@@ -10995,6 +11067,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation of this project produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -11223,6 +11302,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -11863,6 +11949,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
@@ -11995,8 +12088,8 @@ Rules for step authors (sqlite):
   index with [`rebuild_annotations_rtree()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.rebuild_annotations_rtree) afterwards.
 
 Backends own their runners (transaction idiom differs per driver):
-[`migrate_annot_file()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_annot_file) here for SQLite `.annot` files; a Postgres
-runner joins it with the first registered `"postgres"` step. Migration is
+[`migrate_annot_file()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_annot_file) here for SQLite `.annot` files;
+[`migrate_postgres_connection()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_postgres_connection) for Postgres. Migration is
 **opt-in** — `SqliteStore(path, migrate=True)` or `lacing migrate <path>`
 — because silently rewriting a file on open is worse than refusing
 (lacing#15).
@@ -12010,12 +12103,13 @@ runner joins it with the first registered `"postgres"` step. Migration is
 
 ### Functions
 
-| [`migrate_annot_file`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_annot_file)(path, \*[, to_version])      | Migrate a `.annot` file in place, returning `(from, to)` versions.      |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`migrate_sqlite_connection`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_sqlite_connection)(conn, \*, to_version) | Run the SQLite ladder on an already-open connection.                    |
-| [`reachable_versions`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.reachable_versions)(store_kind, from_version)    | Versions reachable from `from_version` by chaining registered steps.    |
-| [`rebuild_annotations_rtree`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.rebuild_annotations_rtree)(conn)                 | Rebuild the interval index from the `annotations` table, in place.      |
-| [`register_store_migration`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.register_store_migration)(\*, store_kind, ...)   | Register a forward store migration from `from_version` to `to_version`. |
+| [`migrate_annot_file`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_annot_file)(path, \*[, to_version])        | Migrate a `.annot` file in place, returning `(from, to)` versions.                  |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`migrate_postgres_connection`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_postgres_connection)(conn, \*, to_version) | Run the Postgres ladder on an open psycopg connection; returns the version reached. |
+| [`migrate_sqlite_connection`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_sqlite_connection)(conn, \*, to_version)   | Run the SQLite ladder on an already-open connection.                                |
+| [`reachable_versions`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.reachable_versions)(store_kind, from_version)      | Versions reachable from `from_version` by chaining registered steps.                |
+| [`rebuild_annotations_rtree`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.rebuild_annotations_rtree)(conn)                   | Rebuild the interval index from the `annotations` table, in place.                  |
+| [`register_store_migration`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.register_store_migration)(\*, store_kind, ...)     | Register a forward store migration from `from_version` to `to_version`.             |
 
 ### Exceptions
 
@@ -12061,6 +12155,14 @@ runner’s in-transaction guarantees.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### lacing.store.migrations.migrate_postgres_connection(conn, , to_version)
+
+Run the Postgres ladder on an open psycopg connection; returns the version
+reached. Each step is one transaction, serialised on the `meta` row.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### lacing.store.migrations.migrate_sqlite_connection(conn, , to_version)
 
@@ -12221,7 +12323,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.postgres.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True)
+### *class* lacing.store.postgres.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -12250,6 +12352,10 @@ scoping is transparent.
     (amortizes per-op connect cost; see [`get_pool()`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.get_pool)). Falls back to
     a dedicated connection when `psycopg_pool` is unavailable, when the
     connection is given as a dict, or when `use_pool=False`.
+  * **migrate** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Opt in to running registered store migrations (v3 -> v4) when
+    the database is older than this build; otherwise an older database
+    is refused with [`PgSchemaMismatchError`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.PgSchemaMismatchError). Migrating is
+    irreversible: older builds then refuse the database.
 
 #### add(annotation)
 
@@ -12326,6 +12432,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation of this project produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -12459,7 +12572,7 @@ Bases: [`LossyTimeConversionError`](_autosummary/lacing.time.html.md#lacing.time
 
 Raised when an annotation’s interval cannot be represented at the project rate.
 
-### lacing.store.postgres.SCHEMA_VERSION *= 3*
+### lacing.store.postgres.SCHEMA_VERSION *= 4*
 
 Current schema version stored in the `meta` table.
 
@@ -12472,13 +12585,18 @@ artifact `asset_id` strings alongside annotation UUIDs. Layout and rows
 unchanged — the bump makes pre-v3 builds (whose read path eagerly
 `UUID()`-parses the column) refuse rather than crash mid-read.
 
+v4 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional `Provenance` fields:
+`prov_parameters_digest` (indexed), `prov_was_derived_from_roles`
+(JSONB), `prov_made_at_value` / `prov_made_at_rate`. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a database, an older build refuses it (“newer than this build”).
+
 The migration ladder ([`lacing.store.migrations`](_autosummary/lacing.store.migrations.html.md#module-lacing.store.migrations),
-`store_kind="postgres"`) is deliberately **empty**: no Postgres database
-at any version ever held real data — the backend is config-selectable and
-was never enabled in any environment; production has always been the
-per-caller sqlite `.annot` layout (verified 2026-08-15, lacing#15).
-Dev databases at v1/v2 are recreated, not migrated. Register steps from
-v3 forward once a deployed Postgres exists.
+`store_kind="postgres"`) starts at v3: no Postgres database at v1/v2 ever
+held real data (verified 2026-08-15, lacing#15), so those dev databases are
+recreated, not migrated. v3 -> v4 is opt-in: `PostgresStore(..., migrate=True)`
+(or [`lacing.store.migrations.migrate_postgres_connection()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.migrate_postgres_connection)).
 
 ### *exception* lacing.store.postgres.TierOverlapError
 
@@ -12576,7 +12694,7 @@ See `lacing-architecture` (Phase 1) and BACK-DOC §3.1 for the why.
 | [`SchemaMismatchError`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.   |
 |------------------------------------------------------------------------|--------------------------------------------------------------------|
 
-### lacing.store.sqlite.SCHEMA_VERSION *= 2*
+### lacing.store.sqlite.SCHEMA_VERSION *= 3*
 
 Current `.annot` schema version. Increment + register a migration
 ([`lacing.store.migrations.register_store_migration()`](_autosummary/lacing.store.migrations.html.md#lacing.store.migrations.register_store_migration), with
@@ -12590,6 +12708,15 @@ builds eagerly `UUID()`-parse the column on read\*\* and crash on the
 first asset id, so they must refuse v2 files instead of opening them and
 failing row-by-row. The v1→v2 migration step is accordingly stamp-only
 (see [`lacing.store.migrations`](_autosummary/lacing.store.migrations.html.md#module-lacing.store.migrations)).
+
+v3 (lacing#111, #112, #105; one bump for all three): four optional, nullable
+columns decompose the new optional `Provenance` fields:
+`prov_parameters_digest` (indexed), `prov_was_derived_from_roles` (JSON
+object), `prov_made_at_value` / `prov_made_at_rate`. Existing rows read
+back with the fields unset. **Irreversible after release:** once this build
+migrates a file, an older build refuses it (“newer than this build”), and
+`Provenance` is `extra="forbid"`, so older readers cannot carry rows
+that use the fields either. The v2→v3 step is `ALTER TABLE ADD COLUMN`.
 
 Operational caveat: the version gate runs at **open**. A pre-v2 build’s
 already-open connection survives the stamp and keeps reading — safe until
@@ -12692,6 +12819,13 @@ Add several annotations at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (indexed; lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 #### finishes(query)
 
@@ -13959,7 +14093,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-11-26 14:22 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/71a1175d92a9eb8a89e07f351e55ae1fb883cfa9"><code>71a1175</code></a> on branch <code>main</code>, for **lacing 0.0.125** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:09 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/8150274437e620fe867267328a6d728b6bc453c4"><code>8150274</code></a> on branch <code>main</code>, for **lacing 0.0.126** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13968,7 +14102,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/71a1175d92a9eb8a89e07f351e55ae1fb883cfa9"><code>71a1175d92a9eb8a89e07f351e55ae1fb883cfa9</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/8150274437e620fe867267328a6d728b6bc453c4"><code>8150274437e620fe867267328a6d728b6bc453c4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -13979,9 +14113,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/45837860167">45837860167</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47082848819">47082848819</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>71a1175d92a9eb8a89e07f351e55ae1fb883cfa9</code> (in the history of the built commit) |
+| Event commit | <code>8150274437e620fe867267328a6d728b6bc453c4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14006,13 +14140,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.125/">0.0.125</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.126/">0.0.126</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 71a1175d92a9eb8a89e07f351e55ae1fb883cfa9
+git checkout 8150274437e620fe867267328a6d728b6bc453c4
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

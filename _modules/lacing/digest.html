@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../../_static/documentation_options.js?v=06430935"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -886,6 +886,8 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"parameters_digest"</span><span class="p">,</span>
+    <span class="s2">"PARAMETERS_DIGEST_SCHEME"</span><span class="p">,</span>
     <span class="s2">"annotation_value_digest"</span><span class="p">,</span>
     <span class="s2">"annotation_body_digest"</span><span class="p">,</span>
     <span class="s2">"value_digest_matches"</span><span class="p">,</span>
@@ -1639,6 +1641,33 @@ window.runMermaid = runMermaid;</script>
     <span class="n">reject_non_string_keys</span><span class="p">(</span><span class="n">annotation</span><span class="o">.</span><span class="n">body</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">)</span>
     <span class="n">dumped</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span><span class="n">field</span><span class="p">:</span> <span class="n">dumped</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">}</span>
+
+
+<span class="n">PARAMETERS_DIGEST_SCHEME</span> <span class="o">=</span> <span class="s2">"lacing/parameters-digest/v1"</span>
+<span class="sd">"""Domain-separation tag of :func:`parameters_digest`."""</span>
+
+
+<div class="viewcode-block" id="parameters_digest">
+<a class="viewcode-back" href="../../_autosummary/lacing.digest.html#lacing.parameters_digest">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parameters_digest</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The 64-hex SHA-256 identifying one parameter set (lacing#111).</span>
+
+<span class="sd">    Canonical JSON (sorted keys, so dict order never matters), domain-separated</span>
+<span class="sd">    by :data:`PARAMETERS_DIGEST_SCHEME`. Record it as</span>
+<span class="sd">    ``Provenance.parameters_digest``; the parameters stay with the producer.</span>
+
+<span class="sd">    &gt;&gt;&gt; parameters_digest({"a": 1, "b": 2}) == parameters_digest({"b": 2, "a": 1})</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; parameters_digest({"a": 1}) == parameters_digest({"a": 2})</span>
+<span class="sd">    False</span>
+<span class="sd">    &gt;&gt;&gt; len(parameters_digest({}))</span>
+<span class="sd">    64</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"params must be a Mapping, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">params</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">reject_non_string_keys</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">params</span><span class="p">),</span> <span class="s2">"params"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_digest_canonical</span><span class="p">(</span><span class="n">PARAMETERS_DIGEST_SCHEME</span><span class="p">,</span> <span class="n">_canonical</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">params</span><span class="p">)))</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_canonical</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

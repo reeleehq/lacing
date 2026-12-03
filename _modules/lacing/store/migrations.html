@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../../../_static/documentation_options.js?v=06430935"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -762,8 +762,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  index with :func:`rebuild_annotations_rtree` afterwards.</span>
 
 <span class="sd">Backends own their runners (transaction idiom differs per driver):</span>
-<span class="sd">:func:`migrate_annot_file` here for SQLite ``.annot`` files; a Postgres</span>
-<span class="sd">runner joins it with the first registered ``"postgres"`` step. Migration is</span>
+<span class="sd">:func:`migrate_annot_file` here for SQLite ``.annot`` files; </span>
+<span class="sd">:func:`migrate_postgres_connection` for Postgres. Migration is</span>
 <span class="sd">**opt-in** — ``SqliteStore(path, migrate=True)`` or ``lacing migrate &lt;path&gt;``</span>
 <span class="sd">— because silently rewriting a file on open is worse than refusing</span>
 <span class="sd">(lacing#15).</span>
@@ -1133,6 +1133,58 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Postgres runner</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pg_read_version</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">lock</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="s2">"SELECT value FROM meta WHERE key = 'schema_version'"</span>
+        <span class="o">+</span> <span class="p">(</span><span class="s2">" FOR UPDATE"</span> <span class="k">if</span> <span class="n">lock</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">StoreMigrationError</span><span class="p">(</span><span class="s2">"no schema_version row in meta"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pg_run_step</span><span class="p">(</span>
+    <span class="n">conn</span><span class="p">,</span>
+    <span class="n">from_version</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">to_version</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="kc">None</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One step in one transaction, the version re-read under a row lock."""</span>
+    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">_pg_read_version</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="n">lock</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">found</span> <span class="o">!=</span> <span class="n">from_version</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">found</span>  <span class="c1"># a concurrent migrator already advanced it</span>
+        <span class="n">func</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+        <span class="n">stamped</span> <span class="o">=</span> <span class="n">_pg_read_version</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">stamped</span> <span class="o">!=</span> <span class="n">to_version</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">StoreMigrationError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"store migration </span><span class="si">{</span><span class="n">POSTGRES_KIND</span><span class="si">}</span><span class="s2"> v</span><span class="si">{</span><span class="n">from_version</span><span class="si">}</span><span class="s2"> -&gt; "</span>
+                <span class="sa">f</span><span class="s2">"v</span><span class="si">{</span><span class="n">to_version</span><span class="si">}</span><span class="s2"> completed without stamping meta.schema_version "</span>
+                <span class="sa">f</span><span class="s2">"(found </span><span class="si">{</span><span class="n">stamped</span><span class="si">}</span><span class="s2">); the step function must write it. Rolled back."</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">to_version</span>
+
+
+<div class="viewcode-block" id="migrate_postgres_connection">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.migrations.html#lacing.migrate_postgres_connection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">migrate_postgres_connection</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">to_version</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run the Postgres ladder on an open psycopg connection; returns the version</span>
+<span class="sd">    reached. Each step is one transaction, serialised on the ``meta`` row."""</span>
+    <span class="k">return</span> <span class="n">_run_steps</span><span class="p">(</span>
+        <span class="n">conn</span><span class="p">,</span>
+        <span class="n">store_kind</span><span class="o">=</span><span class="n">POSTGRES_KIND</span><span class="p">,</span>
+        <span class="n">from_version</span><span class="o">=</span><span class="n">_pg_read_version</span><span class="p">(</span><span class="n">conn</span><span class="p">),</span>
+        <span class="n">to_version</span><span class="o">=</span><span class="n">to_version</span><span class="p">,</span>
+        <span class="n">run_step</span><span class="o">=</span><span class="n">_pg_run_step</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># Registered steps</span>
 <span class="c1"># ---------------------------------------------------------------------------</span>
 
@@ -1149,6 +1201,57 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    runner's in-transaction verification covers the rest.</span>
 <span class="sd">    """</span>
     <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"UPDATE meta SET value = '2' WHERE key = 'schema_version'"</span><span class="p">)</span>
+
+
+<span class="nd">@register_store_migration</span><span class="p">(</span><span class="n">store_kind</span><span class="o">=</span><span class="n">SQLITE_KIND</span><span class="p">,</span> <span class="n">from_version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">to_version</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sqlite_v2_to_v3</span><span class="p">(</span><span class="n">conn</span><span class="p">:</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">Connection</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""v3 (lacing#111, #112, #105): optional provenance columns.</span>
+
+<span class="sd">    Adds ``prov_parameters_digest`` (+ index), ``prov_was_derived_from_roles``</span>
+<span class="sd">    and ``prov_made_at_value`` / ``prov_made_at_rate``, all nullable, so every</span>
+<span class="sd">    v2 row is valid v3 data with the new fields unset. Irreversible once</span>
+<span class="sd">    released: a pre-v3 build refuses the migrated file.</span>
+<span class="sd">    """</span>
+    <span class="n">have</span> <span class="o">=</span> <span class="p">{</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"PRAGMA table_info(annotations)"</span><span class="p">)}</span>
+    <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">decl</span> <span class="ow">in</span> <span class="n">_V3_PROVENANCE_COLUMNS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">have</span><span class="p">:</span>  <span class="c1"># tolerate a file built by a current-DDL store</span>
+            <span class="k">continue</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ALTER TABLE annotations ADD COLUMN </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">decl</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="s2">"CREATE INDEX IF NOT EXISTS idx_ann_parameters_digest "</span>
+        <span class="s2">"ON annotations(prov_parameters_digest)"</span>
+    <span class="p">)</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"UPDATE meta SET value = '3' WHERE key = 'schema_version'"</span><span class="p">)</span>
+
+
+<span class="n">_V3_PROVENANCE_COLUMNS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"prov_parameters_digest"</span><span class="p">,</span> <span class="s2">"TEXT"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_was_derived_from_roles"</span><span class="p">,</span> <span class="s2">"TEXT"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_made_at_value"</span><span class="p">,</span> <span class="s2">"INTEGER"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_made_at_rate"</span><span class="p">,</span> <span class="s2">"INTEGER"</span><span class="p">),</span>
+<span class="p">)</span>
+
+
+<span class="nd">@register_store_migration</span><span class="p">(</span><span class="n">store_kind</span><span class="o">=</span><span class="n">POSTGRES_KIND</span><span class="p">,</span> <span class="n">from_version</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">to_version</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_postgres_v3_to_v4</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""v4 (lacing#111, #112, #105): the same optional provenance columns as</span>
+<span class="sd">    SQLite v3. Nullable, so every v3 row is valid v4 data. Irreversible once</span>
+<span class="sd">    released: a pre-v4 build refuses the migrated database."""</span>
+    <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">decl</span> <span class="ow">in</span> <span class="n">_V4_POSTGRES_COLUMNS</span><span class="p">:</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">decl</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="s2">"CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest "</span>
+        <span class="s2">"ON annotations (owner_id, project_id, prov_parameters_digest)"</span>
+    <span class="p">)</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"UPDATE meta SET value = '4' WHERE key = 'schema_version'"</span><span class="p">)</span>
+
+
+<span class="n">_V4_POSTGRES_COLUMNS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"prov_parameters_digest"</span><span class="p">,</span> <span class="s2">"TEXT"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_was_derived_from_roles"</span><span class="p">,</span> <span class="s2">"JSONB"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_made_at_value"</span><span class="p">,</span> <span class="s2">"BIGINT"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"prov_made_at_rate"</span><span class="p">,</span> <span class="s2">"INTEGER"</span><span class="p">),</span>
+<span class="p">)</span>
 </pre></div>
 
                 </article>

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=31bb835f"></script>
+    <script src="../_static/documentation_options.js?v=06430935"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.125" />
+  <meta name="docsearch:version" content="0.0.126" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -592,6 +592,17 @@ implement the full interface.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="lacing.store.base.IntervalAnnotationStore.find_by_parameters_digest">
+<span class="sig-name descname"><span class="pre">find_by_parameters_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">digest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/base.html#IntervalAnnotationStore.find_by_parameters_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.base.IntervalAnnotationStore.find_by_parameters_digest" title="Link to this definition">#</a></dt>
+<dd><p>Every annotation whose <code class="docutils literal notranslate"><span class="pre">provenance.parameters_digest</span></code> is <code class="docutils literal notranslate"><span class="pre">digest</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="lacing.model.html#lacing.model.Annotation" title="lacing.model.Annotation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Annotation</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="lacing.store.base.IntervalAnnotationStore.finishes">
 <span class="sig-name descname"><span class="pre">finishes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/base.html#IntervalAnnotationStore.finishes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.base.IntervalAnnotationStore.finishes" title="Link to this definition">#</a></dt>
 <dd><p>Allen <code class="docutils literal notranslate"><span class="pre">f</span></code>: later start, same end.</p>
@@ -786,6 +797,7 @@ for a new one.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.during"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.during()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.equals"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.equals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.extend"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.extend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.find_by_parameters_digest"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.find_by_parameters_digest()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.finishes"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.finishes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.get_tier"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.get_tier()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.IntervalAnnotationStore.intersects"><code class="docutils literal notranslate"><span class="pre">IntervalAnnotationStore.intersects()</span></code></a></li>

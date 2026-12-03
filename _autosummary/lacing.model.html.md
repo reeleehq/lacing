@@ -96,7 +96,7 @@ The documented values of `Provenance.activity`, each with its meaning.
 Not enforced: `activity` stays a plain `str`, since tightening it to a
 `Literal` would reject persisted data nobody has surveyed (lacing#17).
 
-### *class* lacing.model.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create')
+### *class* lacing.model.Provenance(\*, was_generated_by, was_attributed_to, was_derived_from=<factory>, generated_at_time, activity='create', parameters_digest=None, was_derived_from_roles=None, made_at_time=None)
 
 Bases: `SchemaModel`
 

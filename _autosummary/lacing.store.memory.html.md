@@ -85,6 +85,13 @@ Add several annotations at once.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### find_by_parameters_digest(digest)
+
+Every annotation produced under `digest` (lacing#111).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
 #### finishes(query)
 
 Yield annotations that finish with the query interval but start later (Allen `finishes`).
