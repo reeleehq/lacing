@@ -48,7 +48,7 @@ Rules for step authors (sqlite):
   index with :func:`rebuild_annotations_rtree` afterwards.
 
 Backends own their runners (transaction idiom differs per driver):
-:func:`migrate_annot_file` here for SQLite ``.annot`` files; 
+:func:`migrate_annot_file` here for SQLite ``.annot`` files;
 :func:`migrate_postgres_connection` for Postgres. Migration is
 **opt-in** — ``SqliteStore(path, migrate=True)`` or ``lacing migrate <path>``
 — because silently rewriting a file on open is worse than refusing
@@ -503,7 +503,9 @@ def _postgres_v3_to_v4(conn) -> None:
     SQLite v3. Nullable, so every v3 row is valid v4 data. Irreversible once
     released: a pre-v4 build refuses the migrated database."""
     for column, decl in _V4_POSTGRES_COLUMNS:
-        conn.execute(f"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS {column} {decl}")
+        conn.execute(
+            f"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS {column} {decl}"
+        )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest "
         "ON annotations (owner_id, project_id, prov_parameters_digest)"
