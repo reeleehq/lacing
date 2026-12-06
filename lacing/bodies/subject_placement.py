@@ -61,10 +61,16 @@ class RegionV1(SchemaModel):
 
     model_config = {"frozen": True, "extra": "forbid"}
 
-    x: float = Field(..., ge=0.0, le=1.0, description="Left edge, 0..1 of the frame width.")
-    y: float = Field(..., ge=0.0, le=1.0, description="Top edge, 0..1 of the frame height.")
+    x: float = Field(
+        ..., ge=0.0, le=1.0, description="Left edge, 0..1 of the frame width."
+    )
+    y: float = Field(
+        ..., ge=0.0, le=1.0, description="Top edge, 0..1 of the frame height."
+    )
     w: float = Field(..., gt=0.0, le=1.0, description="Width, 0..1 of the frame width.")
-    h: float = Field(..., gt=0.0, le=1.0, description="Height, 0..1 of the frame height.")
+    h: float = Field(
+        ..., gt=0.0, le=1.0, description="Height, 0..1 of the frame height."
+    )
 
     @model_validator(mode="after")
     def _inside_the_frame(self) -> "RegionV1":
@@ -96,7 +102,8 @@ class PlacementV1(SchemaModel):
         ),
     )
     region: Optional[RegionV1] = Field(
-        None, description="Where the subject is in the frame. None: in the shot, place unstated."
+        None,
+        description="Where the subject is in the frame. None: in the shot, place unstated.",
     )
     depth_order: Optional[int] = Field(
         None,
@@ -106,7 +113,7 @@ class PlacementV1(SchemaModel):
     role: Optional[str] = Field(
         None,
         min_length=1,
-        description="Free role in the shot (\"speaker\", \"foreground\", ...). None: unstated.",
+        description='Free role in the shot ("speaker", "foreground", ...). None: unstated.',
     )
 
 
