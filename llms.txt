@@ -36,6 +36,7 @@
 - [lacing.bodies.review](_autosummary/lacing.bodies.review.html.md): Body schema for review notes — the edit-loop’s communication channel.
 - [lacing.bodies.review_candidate](_autosummary/lacing.bodies.review_candidate.html.md): Body schema for review &#42;candidates&#42; — “this needs a human’s eyes”.
 - [lacing.bodies.song_section](_autosummary/lacing.bodies.song_section.html.md): Body schema for a section of a song (intro, verse, chorus) on a sections tier.
+- [lacing.bodies.subject_placement](_autosummary/lacing.bodies.subject_placement.html.md): Body schema for &#42;subject placement&#42; — who is in a shot, and where.
 - [lacing.bodies.word](_autosummary/lacing.bodies.word.html.md): Body schema for word-level annotations (e.g., transcription, forced alignment).
 - [lacing.cli](_autosummary/lacing.cli.html.md): Command-line interface for lacing.
 - [lacing.derived](_autosummary/lacing.derived.html.md): Which body fields are &#42;derived&#42; from another field of the same object.
@@ -70,7 +71,7 @@
 - [lacing.tracks.subtitle](_autosummary/lacing.tracks.subtitle.html.md): Subtitle / lyric / caption tracks — the (sections, lines, words) trio.
 - [lacing.worker](_autosummary/lacing.worker.html.md): Optional Arq integration — queue processors through Redis.
 - [For AI agents](ai-agents.html.md): &#96;lacing&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 16:52 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 19:32 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
 
 ## Optional
 

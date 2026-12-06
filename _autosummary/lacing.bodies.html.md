@@ -23,4 +23,5 @@ Importing this package registers every built-in body schema.
 | [`review`](lacing.bodies.review.html.md#module-lacing.bodies.review)                             | Body schema for review notes — the edit-loop's communication channel.           |
 | [`review_candidate`](lacing.bodies.review_candidate.html.md#module-lacing.bodies.review_candidate)         | Body schema for review *candidates* — "this needs a human's eyes".              |
 | [`song_section`](lacing.bodies.song_section.html.md#module-lacing.bodies.song_section)                 | Body schema for a section of a song (intro, verse, chorus) on a sections tier.  |
+| [`subject_placement`](lacing.bodies.subject_placement.html.md#module-lacing.bodies.subject_placement)       | Body schema for *subject placement* — who is in a shot, and where.              |
 | [`word`](lacing.bodies.word.html.md#module-lacing.bodies.word)                                 | Body schema for word-level annotations (e.g., transcription, forced alignment). |

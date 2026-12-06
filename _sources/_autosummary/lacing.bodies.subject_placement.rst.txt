@@ -1,0 +1,14 @@
+lacing.bodies.subject\_placement
+================================
+
+.. automodule:: lacing.bodies.subject_placement
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      PlacementV1
+      RegionV1
+      SubjectPlacementBodyV1
+   

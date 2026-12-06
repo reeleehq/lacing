@@ -19,4 +19,5 @@ lacing.bodies
    review
    review_candidate
    song_section
+   subject_placement
    word

@@ -1,4 +1,4 @@
-> built 2026-12-06 16:52 UTC from 1449b14 (main) · lacing 0.0.128. Details: build_info.json
+> built 2026-12-06 19:32 UTC from f6e769c (main) · lacing 0.0.129. Details: build_info.json
 
 # index.html.md
 
@@ -290,7 +290,7 @@ from lacing.schema import export_json_schemas
 export_json_schemas("./schema/")  # writes <name>/v<N>.json + index.json
 ```
 
-Built-in body schemas live under `lacing/bodies/` (`word`, `named-entity`). They register themselves on import.
+Built-in body schemas live under `lacing/bodies/` (`word`, `named-entity`, `reference-lock`, and `subject-placement`: who is in a shot and where, beside the single-subject lock). They register themselves on import.
 
 ### Run the HTTP server
 
@@ -3750,6 +3750,7 @@ Importing this package registers every built-in body schema.
 | [`review`](_autosummary/lacing.bodies.review.html.md#module-lacing.bodies.review)                             | Body schema for review notes — the edit-loop's communication channel.           |
 | [`review_candidate`](_autosummary/lacing.bodies.review_candidate.html.md#module-lacing.bodies.review_candidate)         | Body schema for review *candidates* — "this needs a human's eyes".              |
 | [`song_section`](_autosummary/lacing.bodies.song_section.html.md#module-lacing.bodies.song_section)                 | Body schema for a section of a song (intro, verse, chorus) on a sections tier.  |
+| [`subject_placement`](_autosummary/lacing.bodies.subject_placement.html.md#module-lacing.bodies.subject_placement)       | Body schema for *subject placement* — who is in a shot, and where.              |
 | [`word`](_autosummary/lacing.bodies.word.html.md#module-lacing.bodies.word)                                 | Body schema for word-level annotations (e.g., transcription, forced alignment). |
 
 
@@ -4086,6 +4087,108 @@ A labelled section of a song, with optional descriptors.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {'extra': 'allow', 'frozen': True}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+# _autosummary/lacing.bodies.subject_placement.html.md
+
+# lacing.bodies.subject_placement
+
+Body schema for *subject placement* — who is in a shot, and where.
+
+URI: `annot://schema/subject-placement/v1`
+
+A shot with two locked characters in frame has two independent
+`reference-lock/v1` annotations and nothing that says which reference
+conditions which figure, or where each figure is. A **subject placement** is
+that relation, one per shot (or panel):
+
+- `shot_ref` names the annotation (the shot / panel) the subjects are placed in;
+- `placements` has one entry per subject: its `subject_kind` and `subject_id`
+  (as in the lock), optionally the `lock_id` of the reference-lock annotation
+  that anchors it in this shot, optionally a `region` (a box in normalised
+  frame coordinates, 0..1, origin top left), a `depth_order` (0 is nearest the
+  camera) and a free `role` (`"speaker"`, `"foreground"`, …).
+
+A placement without a region still says “this subject is in this shot”, which
+is what a reference-capable image model needs to pick the right references;
+a region lets a model that takes per-region conditioning (masks, boxes) use it.
+
+The lock stays single-subject and unchanged (no migration): the lock answers
+“what is canonical for X”, the placement “who is where in this shot”, which
+changes per shot while the lock does not. This is a wire contract with no
+consumer in this repository yet; the first is reelee’s verifier
+(reeleehq/reelee#173).
+
+Reference: lacing #193; sibling of [`lacing.bodies.reference_lock`](_autosummary/lacing.bodies.reference_lock.html.md#module-lacing.bodies.reference_lock).
+
+```pycon
+>>> body = SubjectPlacementBodyV1(
+...     shot_ref="shot:12",
+...     placements=(
+...         PlacementV1(subject_kind="character", subject_id="char:alex",
+...                     region=RegionV1(x=0.1, y=0.2, w=0.3, h=0.6), depth_order=0),
+...         PlacementV1(subject_kind="character", subject_id="char:sam"),
+...     ),
+... )
+>>> [p.subject_id for p in body.placements], body.placement_of("char:alex").depth_order
+(['char:alex', 'char:sam'], 0)
+```
+
+### Classes
+
+| [`PlacementV1`](_autosummary/lacing.bodies.subject_placement.html.md#lacing.bodies.subject_placement.PlacementV1)(\*, subject_kind, subject_id[, ...])   | One subject in the shot.                                                                                                                                                                                                                              |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`RegionV1`](_autosummary/lacing.bodies.subject_placement.html.md#lacing.bodies.subject_placement.RegionV1)(\*, x, y, w, h)                           | A box in normalised frame coordinates: `x`, `y` the top left corner, `w`, `h` its size, all in 0..1 of the frame, inside the frame (`x + w` and `y + h` at most 1, a rule JSON Schema cannot express: a mirror in another language checks it itself). |
+| [`SubjectPlacementBodyV1`](_autosummary/lacing.bodies.subject_placement.html.md#lacing.bodies.subject_placement.SubjectPlacementBodyV1)(\*, shot_ref, placements)   | Body of a subject-placement annotation: the subjects of `shot_ref` and where they are.                                                                                                                                                                |
+
+### *class* lacing.bodies.subject_placement.PlacementV1(, subject_kind, subject_id, lock_id=None, region=None, depth_order=None, role=None)
+
+Bases: `SchemaModel`
+
+One subject in the shot.
+
+#### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {'extra': 'forbid', 'frozen': True}*
+
+Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+### *class* lacing.bodies.subject_placement.RegionV1(, x, y, w, h)
+
+Bases: `SchemaModel`
+
+A box in normalised frame coordinates: `x`, `y` the top left corner, `w`,
+`h` its size, all in 0..1 of the frame, inside the frame (`x + w` and `y + h` at
+most 1, a rule JSON Schema cannot express: a mirror in another language checks it itself).
+
+#### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {'extra': 'forbid', 'frozen': True}*
+
+Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+### *class* lacing.bodies.subject_placement.SubjectPlacementBodyV1(, shot_ref, placements)
+
+Bases: `SchemaModel`
+
+Body of a subject-placement annotation: the subjects of `shot_ref` and where they are.
+
+#### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {'extra': 'forbid', 'frozen': True}*
+
+Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### placement_of(subject_id, , subject_kind=None)
+
+The placement of `subject_id` (of `subject_kind`, when given), or `None`
+when it is not in the shot; `ValueError` when the id is placed under more than
+one kind and no `subject_kind` says which.
+
+```pycon
+>>> b = SubjectPlacementBodyV1(shot_ref="s", placements=(
+...     PlacementV1(subject_kind="character", subject_id="x"),
+...     PlacementV1(subject_kind="prop", subject_id="x")))
+>>> b.placement_of("x", subject_kind="prop").subject_kind
+'prop'
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PlacementV1`](_autosummary/lacing.bodies.subject_placement.html.md#lacing.bodies.subject_placement.PlacementV1)]
 
 
 # _autosummary/lacing.bodies.word.html.md
@@ -14155,16 +14258,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-06 16:52 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/1449b14f4d905729eb7631f522525c8c16c40a9a"><code>1449b14</code></a> on branch <code>main</code>, for **lacing 0.0.128** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 19:32 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/f6e769c259d47808ed46cc4a263abc50199b3074"><code>f6e769c</code></a> on branch <code>main</code>, for **lacing 0.0.129** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.129) is behind the latest release on PyPI (0.0.130): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/1449b14f4d905729eb7631f522525c8c16c40a9a"><code>1449b14f4d905729eb7631f522525c8c16c40a9a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/f6e769c259d47808ed46cc4a263abc50199b3074"><code>f6e769c259d47808ed46cc4a263abc50199b3074</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14175,9 +14280,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47675378565">47675378565</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47691739366">47691739366</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>1449b14f4d905729eb7631f522525c8c16c40a9a</code> (in the history of the built commit) |
+| Event commit | <code>f6e769c259d47808ed46cc4a263abc50199b3074</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14202,13 +14307,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.128/">0.0.128</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.130/">0.0.130</a>, newer than the documented version (0.0.129).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 1449b14f4d905729eb7631f522525c8c16c40a9a
+git checkout f6e769c259d47808ed46cc4a263abc50199b3074
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

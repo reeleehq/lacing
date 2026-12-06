@@ -34,6 +34,7 @@
 - [lacing.bodies.review](lacing.bodies.review.html.md): Body schema for review notes — the edit-loop’s communication channel.
 - [lacing.bodies.review_candidate](lacing.bodies.review_candidate.html.md): Body schema for review &#42;candidates&#42; — “this needs a human’s eyes”.
 - [lacing.bodies.song_section](lacing.bodies.song_section.html.md): Body schema for a section of a song (intro, verse, chorus) on a sections tier.
+- [lacing.bodies.subject_placement](lacing.bodies.subject_placement.html.md): Body schema for &#42;subject placement&#42; — who is in a shot, and where.
 - [lacing.bodies.word](lacing.bodies.word.html.md): Body schema for word-level annotations (e.g., transcription, forced alignment).
 - [lacing.cli](lacing.cli.html.md): Command-line interface for lacing.
 - [lacing.derived](lacing.derived.html.md): Which body fields are &#42;derived&#42; from another field of the same object.

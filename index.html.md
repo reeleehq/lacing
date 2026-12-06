@@ -286,7 +286,7 @@ from lacing.schema import export_json_schemas
 export_json_schemas("./schema/")  # writes <name>/v<N>.json + index.json
 ```
 
-Built-in body schemas live under `lacing/bodies/` (`word`, `named-entity`). They register themselves on import.
+Built-in body schemas live under `lacing/bodies/` (`word`, `named-entity`, `reference-lock`, and `subject-placement`: who is in a shot and where, beside the single-subject lock). They register themselves on import.
 
 ### Run the HTTP server
 
