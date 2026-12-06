@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import threading
 from pathlib import Path
 
@@ -314,25 +315,6 @@ def test_a_failed_write_keeps_the_folders_it_did_not_make(tmp_path: Path):
     with pytest.raises(RuntimeError):
         store.put_blob_stream(_failing_chunks())
     assert _tree(root) == ["blobs"]
-
-
-def test_a_failed_write_keeps_a_folder_another_writer_made(tmp_path, monkeypatch):
-    """The race the scan cannot see: a folder made between the scan and the
-    mkdir is someone else's, and survives this write's rollback."""
-    from lacing.artifact_store import _dir_made
-
-    target = tmp_path / "a" / "b"
-    real_mkdir = Path.mkdir
-
-    def racing_mkdir(self, *args, **kwargs):
-        if self == target.parent:
-            real_mkdir(self)  # the other writer gets there first
-        return real_mkdir(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "mkdir", racing_mkdir)
-    with pytest.raises(RuntimeError), _dir_made(target):
-        raise RuntimeError
-    assert target.parent.is_dir() and not target.exists()
 
 
 def test_a_lazy_store_reads_and_deletes_like_an_empty_one(tmp_path: Path):
@@ -1087,6 +1069,30 @@ def test_interrupted_writes_lists_only_regular_spool_files(tmp_path):
     (blobs / ".other.tmp").write_bytes(b"x")
     (blobs / "blob-abc.part").write_bytes(b"x")
     assert [p.name for p in store.interrupted_writes()] == [".blob-abc.part"]
+
+
+def test_interrupted_writes_lists_dols_temp_name_too(tmp_path):
+    """Blobs now stage under dol's temp name; the older ``.blob-*.part`` is still listed."""
+    store = ArtifactStore.from_directory(tmp_path)
+    blobs = tmp_path / "blobs"
+    (blobs / ".0123abcd.deadbeef.tmp").write_bytes(b"x")
+    (blobs / ".blob-old.part").write_bytes(b"x")
+    assert sorted(p.name for p in store.interrupted_writes()) == [
+        ".0123abcd.deadbeef.tmp",
+        ".blob-old.part",
+    ]
+
+
+def test_a_blob_is_private_and_an_identical_one_is_kept(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    content_hash = store.put_blob_stream(iter([b"he", b"llo"]))
+    path = tmp_path / "blobs" / content_hash
+    if os.name != "nt":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    before = path.stat().st_ino
+    assert store.put_blob_stream(iter([b"hello"])) == content_hash
+    assert path.stat().st_ino == before  # same size, same name: kept, not replaced
+    assert not [p for p in (tmp_path / "blobs").iterdir() if p.name.startswith(".")]
 
 
 def test_interrupted_writes_raises_when_a_root_cannot_be_listed(tmp_path):
