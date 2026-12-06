@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=06430935"></script>
+    <script src="../../_static/documentation_options.js?v=a23b8d2c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.126" />
+  <meta name="docsearch:version" content="0.0.127" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -773,7 +773,6 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">stat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">MutableMapping</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -782,7 +781,13 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">TypeAdapter</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">Files</span><span class="p">,</span> <span class="n">filt_iter</span><span class="p">,</span> <span class="n">mk_dirs_if_missing</span><span class="p">,</span> <span class="n">wrap_kvs</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dol.atomic</span><span class="w"> </span><span class="kn">import</span> <span class="n">atomic_write</span><span class="p">,</span> <span class="n">interrupted_writes</span> <span class="k">as</span> <span class="n">dol_interrupted_writes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">dir_made</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dol.atomic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">TEMP_NAME_PATTERN</span><span class="p">,</span>
+    <span class="n">atomic_write</span><span class="p">,</span>
+    <span class="n">interrupted_writes</span> <span class="k">as</span> <span class="n">dol_interrupted_writes</span><span class="p">,</span>
+    <span class="n">write_content_addressed</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.artifact</span><span class="w"> </span><span class="kn">import</span> <span class="n">Artifact</span><span class="p">,</span> <span class="n">hash_bytes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.artifact_ref</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArtifactRef</span>
@@ -2330,7 +2335,7 @@ window.runMermaid = runMermaid;</script>
         <span class="c1"># dol's Files does not create parent directories; ``target`` is already</span>
         <span class="c1"># resolved inside rootdir, so creating its parents cannot escape.</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="k">with</span> <span class="n">_dir_made</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">):</span>
+            <span class="k">with</span> <span class="n">dir_made</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">):</span>
                 <span class="c1"># Old record or new one, never a truncated one (lacing#118).</span>
                 <span class="n">atomic_write</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
@@ -2385,80 +2390,43 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">artifact_id</span><span class="si">}</span><span class="s2">.json"</span>
 
 
-<span class="nd">@contextmanager</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_dir_made</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Make ``directory`` (and its missing ancestors) for the write in the</span>
-<span class="sd">    ``with`` body; if the body, or the making, raises, remove again the ones</span>
-<span class="sd">    this call made that are still empty, deepest first, so a failed write</span>
-<span class="sd">    leaves no stray folder behind (lacing#155). A folder another writer made</span>
-<span class="sd">    meanwhile is not this call's, and stays."""</span>
-    <span class="n">missing</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="o">*</span><span class="n">directory</span><span class="o">.</span><span class="n">parents</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">level</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-            <span class="k">break</span>
-        <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">level</span><span class="p">)</span>
-    <span class="n">created</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">missing</span><span class="p">):</span>  <span class="c1"># top-down</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">level</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
-            <span class="k">except</span> <span class="ne">FileExistsError</span><span class="p">:</span>
-                <span class="k">continue</span>  <span class="c1"># made by another writer since the scan</span>
-            <span class="n">created</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">level</span><span class="p">)</span>
-        <span class="k">yield</span>
-    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">made</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">created</span><span class="p">):</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">made</span><span class="o">.</span><span class="n">rmdir</span><span class="p">()</span>
-            <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-                <span class="k">continue</span>  <span class="c1"># no longer empty</span>
-        <span class="k">raise</span>
-
-
 <span class="n">_SPOOL_PREFIX</span><span class="p">,</span> <span class="n">_SPOOL_SUFFIX</span> <span class="o">=</span> <span class="s2">".blob-"</span><span class="p">,</span> <span class="s2">".part"</span>
-<span class="sd">"""How :func:`_spool_chunks_to_dir` names its staging file, and so what</span>
-<span class="sd">:meth:`ArtifactStore.interrupted_writes` lists. The leading ``.`` is</span>
-<span class="sd">load-bearing: hidden entries are what keep spool files out of</span>
+<span class="sd">"""How lacing named its blob staging file before it moved to</span>
+<span class="sd">``dol.write_content_addressed``. A kill during an older version's write leaves such a</span>
+<span class="sd">file, so :meth:`ArtifactStore.interrupted_writes` still lists it. The leading ``.`` is</span>
+<span class="sd">load-bearing: hidden entries are what keep staging files out of</span>
 <span class="sd">:meth:`ArtifactStore.iter_blobs` (and ``dol.Files``' listing)."""</span>
 
 
 <span class="n">_SPOOL_NAME_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-    <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">_SPOOL_PREFIX</span><span class="p">)</span> <span class="o">+</span> <span class="s2">".+"</span> <span class="o">+</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">_SPOOL_SUFFIX</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span>
+    <span class="s2">"(?:"</span>
+    <span class="o">+</span> <span class="n">TEMP_NAME_PATTERN</span><span class="o">.</span><span class="n">pattern</span>
+    <span class="o">+</span> <span class="s2">")|(?:"</span>
+    <span class="o">+</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">_SPOOL_PREFIX</span><span class="p">)</span>
+    <span class="o">+</span> <span class="s2">".+"</span>
+    <span class="o">+</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">_SPOOL_SUFFIX</span><span class="p">)</span>
+    <span class="o">+</span> <span class="s2">")"</span><span class="p">,</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="sd">"""The full name of a :func:`_spool_chunks_to_dir` staging file, for</span>
-<span class="sd">``dol.interrupted_writes``: ``mkstemp``'s random middle is never empty, so</span>
-<span class="sd">neither is ``.+``."""</span>
+<span class="sd">"""The full name of a blob staging file, for ``dol.interrupted_writes``: dol's own</span>
+<span class="sd">temp name (what ``write_content_addressed`` stages under) or the older</span>
+<span class="sd">``.blob-*.part`` spool."""</span>
+
+<span class="n">_BLOB_MODE</span> <span class="o">=</span> <span class="mo">0o600</span>
+<span class="sd">"""Blobs are private to their owner; dol's default would follow the umask."""</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_spool_chunks_to_dir</span><span class="p">(</span><span class="n">chunks</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">bytes</span><span class="p">],</span> <span class="n">rootdir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Hash-while-spooling to a same-directory tempfile, then atomic rename.</span>
+<span class="w">    </span><span class="sd">"""Write ``chunks`` into ``rootdir`` under their sha256, atomically; return the hash.</span>
 
-<span class="sd">    The same-directory part is load-bearing twice: ``os.replace`` is only</span>
-<span class="sd">    atomic within a filesystem, and a content-addressed name must not exist</span>
-<span class="sd">    until the content behind it is complete — a reader that finds the hash</span>
-<span class="sd">    finds the whole blob, never a prefix of it (lacing#25).</span>
+<span class="sd">    ``dol.write_content_addressed`` hashes while it stages the bytes in a same-folder</span>
+<span class="sd">    temp and renames it to the hash name, so a reader that finds the hash finds the</span>
+<span class="sd">    whole blob, never a prefix of it (lacing#25); a blob already there with the same</span>
+<span class="sd">    size is kept, not rewritten. ``dir_made`` creates ``rootdir`` for the write and</span>
+<span class="sd">    removes what it made if the write fails (lacing#155).</span>
 <span class="sd">    """</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
-
-    <span class="n">hasher</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
-    <span class="k">with</span> <span class="n">_dir_made</span><span class="p">(</span><span class="n">rootdir</span><span class="p">):</span>
-        <span class="n">fd</span><span class="p">,</span> <span class="n">tmp_path</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkstemp</span><span class="p">(</span>
-            <span class="nb">dir</span><span class="o">=</span><span class="n">rootdir</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="n">_SPOOL_PREFIX</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="n">_SPOOL_SUFFIX</span>
-        <span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">with</span> <span class="n">os</span><span class="o">.</span><span class="n">fdopen</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">spool</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">:</span>
-                    <span class="n">hasher</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-                    <span class="n">spool</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-            <span class="n">content_hash</span> <span class="o">=</span> <span class="n">hasher</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
-            <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">,</span> <span class="n">rootdir</span> <span class="o">/</span> <span class="n">content_hash</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-                <span class="k">pass</span>
-            <span class="k">raise</span>
-    <span class="k">return</span> <span class="n">content_hash</span>
+    <span class="k">with</span> <span class="n">dir_made</span><span class="p">(</span><span class="n">rootdir</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">write_content_addressed</span><span class="p">(</span><span class="n">rootdir</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">perms</span><span class="o">=</span><span class="n">_BLOB_MODE</span><span class="p">)</span>
 </pre></div>
 
                 </article>

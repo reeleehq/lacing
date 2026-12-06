@@ -1,4 +1,4 @@
-> built 2026-12-03 10:09 UTC from 8150274 (main) · lacing 0.0.126. Details: build_info.json
+> built 2026-12-06 12:56 UTC from cb5e325 (main) · lacing 0.0.127. Details: build_info.json
 
 # index.html.md
 
@@ -14093,16 +14093,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-03 10:09 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/8150274437e620fe867267328a6d728b6bc453c4"><code>8150274</code></a> on branch <code>main</code>, for **lacing 0.0.126** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 12:56 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/cb5e325b181223005239776d42727917699d08ae"><code>cb5e325</code></a> on branch <code>main</code>, for **lacing 0.0.127** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.127) is behind the latest release on PyPI (0.0.128): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/8150274437e620fe867267328a6d728b6bc453c4"><code>8150274437e620fe867267328a6d728b6bc453c4</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/cb5e325b181223005239776d42727917699d08ae"><code>cb5e325b181223005239776d42727917699d08ae</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14113,15 +14115,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47082848819">47082848819</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47651779026">47651779026</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8150274437e620fe867267328a6d728b6bc453c4</code> (in the history of the built commit) |
+| Event commit | <code>cb5e325b181223005239776d42727917699d08ae</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -14140,14 +14142,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.126/">0.0.126</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.128/">0.0.128</a>, newer than the documented version (0.0.127).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 8150274437e620fe867267328a6d728b6bc453c4
-pip install "epythet==0.2.25"
+git checkout cb5e325b181223005239776d42727917699d08ae
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

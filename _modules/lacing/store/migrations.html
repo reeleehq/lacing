@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=06430935"></script>
+    <script src="../../../_static/documentation_options.js?v=a23b8d2c"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.126" />
+  <meta name="docsearch:version" content="0.0.127" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -762,7 +762,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  index with :func:`rebuild_annotations_rtree` afterwards.</span>
 
 <span class="sd">Backends own their runners (transaction idiom differs per driver):</span>
-<span class="sd">:func:`migrate_annot_file` here for SQLite ``.annot`` files; </span>
+<span class="sd">:func:`migrate_annot_file` here for SQLite ``.annot`` files;</span>
 <span class="sd">:func:`migrate_postgres_connection` for Postgres. Migration is</span>
 <span class="sd">**opt-in** — ``SqliteStore(path, migrate=True)`` or ``lacing migrate &lt;path&gt;``</span>
 <span class="sd">— because silently rewriting a file on open is worse than refusing</span>
@@ -1238,7 +1238,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    SQLite v3. Nullable, so every v3 row is valid v4 data. Irreversible once</span>
 <span class="sd">    released: a pre-v4 build refuses the migrated database."""</span>
     <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">decl</span> <span class="ow">in</span> <span class="n">_V4_POSTGRES_COLUMNS</span><span class="p">:</span>
-        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">decl</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"ALTER TABLE annotations ADD COLUMN IF NOT EXISTS </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">decl</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
         <span class="s2">"CREATE INDEX IF NOT EXISTS idx_ann_tenant_parameters_digest "</span>
         <span class="s2">"ON annotations (owner_id, project_id, prov_parameters_digest)"</span>
