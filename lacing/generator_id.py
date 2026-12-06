@@ -53,7 +53,9 @@ __all__ = [
     "VERSIONED_PREFIXES",
     "GeneratorId",
     "GeneratorIdWarning",
+    "MODEL_PREFIXES",
     "parse_generator_id",
+    "generated_by_model",
     "generator_id_findings",
     "warn_if_malformed",
 ]
@@ -80,6 +82,10 @@ GENERATOR_PREFIXES: Mapping[str, str] = {
 
 VERSIONED_PREFIXES: frozenset[str] = frozenset({"agent"})
 """Prefixes whose convention asks for an ``@<version>``."""
+
+MODEL_PREFIXES: frozenset[str] = frozenset({"agent"})
+"""Prefixes whose generator is a model or service, so the output is AI-generated
+for a disclosure (``user:`` is a person, ``adapter:`` a format converter)."""
 
 _SHAPE = re.compile(
     r"(?P<prefix>[a-z][a-z0-9-]*):(?P<name>[^@\s]+)(?:@(?P<version>[^@\s]+))?"
@@ -154,6 +160,22 @@ def parse_generator_id(value: str) -> GeneratorId | None:
     """
     match = _SHAPE.fullmatch(value)
     return GeneratorId(**match.groupdict()) if match else None
+
+
+def generated_by_model(
+    was_generated_by: str, *, prefixes: Collection[str] = MODEL_PREFIXES
+) -> bool:
+    """Whether ``was_generated_by`` names a model or service: the AI disclosure a
+    generated artifact owes, derived from provenance rather than stored beside it
+    (lacing#98, #61). ``False`` for a value that is not of the generator-id shape.
+
+    >>> generated_by_model("agent:stable-audio-open@sha256:9f2c")
+    True
+    >>> generated_by_model("user:thor"), generated_by_model("thor")
+    (False, False)
+    """
+    parsed = parse_generator_id(was_generated_by)
+    return parsed is not None and parsed.prefix in prefixes
 
 
 def generator_id_findings(
