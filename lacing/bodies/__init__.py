@@ -20,6 +20,7 @@ from lacing.bodies import (  # noqa: F401  registers
     review,
     review_candidate,
     song_section,
+    subject_placement,
     word,
 )
 
@@ -33,5 +34,6 @@ __all__ = [
     "review",
     "review_candidate",
     "song_section",
+    "subject_placement",
     "word",
 ]

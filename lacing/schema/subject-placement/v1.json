@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "PlacementV1": {
+      "additionalProperties": false,
+      "description": "One subject in the shot.",
+      "properties": {
+        "subject_kind": {
+          "description": "What the subject is \u2014 as in ``reference-lock/v1``.",
+          "enum": [
+            "character",
+            "location",
+            "style",
+            "prop",
+            "other"
+          ],
+          "title": "Subject Kind",
+          "type": "string"
+        },
+        "subject_id": {
+          "description": "Id of the subject \u2014 the lock's ``subject_id``.",
+          "minLength": 1,
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "lock_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Id of the ``reference-lock/v1`` annotation that anchors this subject in this shot (which reference conditions this figure). None: not stated.",
+          "title": "Lock Id"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegionV1"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the subject is in the frame. None: in the shot, place unstated."
+        },
+        "depth_order": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0 is nearest the camera, larger is farther; ties are allowed. None: unstated.",
+          "title": "Depth Order"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free role in the shot (\"speaker\", \"foreground\", ...). None: unstated.",
+          "title": "Role"
+        }
+      },
+      "required": [
+        "subject_kind",
+        "subject_id"
+      ],
+      "title": "PlacementV1",
+      "type": "object"
+    },
+    "RegionV1": {
+      "additionalProperties": false,
+      "description": "A box in normalised frame coordinates: ``x``, ``y`` the top left corner, ``w``,\n``h`` its size, all in 0..1 of the frame, inside the frame.",
+      "properties": {
+        "x": {
+          "description": "Left edge, 0..1 of the frame width.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "description": "Top edge, 0..1 of the frame height.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "description": "Width, 0..1 of the frame width.",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "description": "Height, 0..1 of the frame height.",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "RegionV1",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Body of a subject-placement annotation: the subjects of ``shot_ref`` and where they are.",
+  "properties": {
+    "shot_ref": {
+      "description": "The annotation (shot or panel) these subjects are placed in.",
+      "minLength": 1,
+      "title": "Shot Ref",
+      "type": "string"
+    },
+    "placements": {
+      "description": "One entry per subject in the shot; a subject appears once.",
+      "items": {
+        "$ref": "#/$defs/PlacementV1"
+      },
+      "minItems": 1,
+      "title": "Placements",
+      "type": "array"
+    }
+  },
+  "required": [
+    "shot_ref",
+    "placements"
+  ],
+  "title": "SubjectPlacementBodyV1",
+  "type": "object"
+}
