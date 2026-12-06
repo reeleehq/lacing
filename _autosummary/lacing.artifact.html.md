@@ -230,6 +230,17 @@ Semantics worth the trap they avoid:
   a third-party image carries no `Rights` of its own; its obligations
   travel through `provenance.was_derived_from` and are rolled up by the
   consumer. `rights is None` on a derivative is *not* a clearance.
+- **A generated artifact can still owe its generator’s terms** (lacing#61,
+  decided in lacing#98): record them as a `Rights` with
+  `provider=<generator>`, `license=<its terms code>` and
+  `license_url=<the terms>` (a Stability Community licence’s revenue cap is a
+  [`Restriction`](#lacing.artifact.Restriction); an output whose terms depend on the account’s plan tier
+  > names the tier in `license`). `rights is None` then narrows to “we made it
+  > and nothing is owed”. There is no separate field for the AI disclosure: it is
+  > derived from `provenance.was_generated_by` by
+
+  [`lacing.generated_by_model()`](lacing.html.md#lacing.generated_by_model), so the two cannot disagree, and a consumer
+  : that lists credits shows the disclosure from provenance and the terms from here.
 - `restrictions` carries what a licence code cannot: a revenue cap, an
   excluded territory ([`Restriction`](#lacing.artifact.Restriction)). Consumers classify by
   `license` and enforce every restriction on top.

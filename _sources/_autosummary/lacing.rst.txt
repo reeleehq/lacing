@@ -8,6 +8,7 @@
 
    .. autosummary::
    
+      generated_by_model
       generator_id_findings
       check_id_slug
       distinct_id_slug

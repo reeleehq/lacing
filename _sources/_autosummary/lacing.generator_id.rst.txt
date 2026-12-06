@@ -11,12 +11,14 @@ lacing.generator\_id
       GENERATOR_ID_SHAPE
       GENERATOR_PREFIXES
       VERSIONED_PREFIXES
+      MODEL_PREFIXES
    
    .. rubric:: Functions
 
    .. autosummary::
    
       parse_generator_id
+      generated_by_model
       generator_id_findings
       warn_if_malformed
    

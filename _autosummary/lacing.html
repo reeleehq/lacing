@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=a23b8d2c"></script>
+    <script src="../_static/documentation_options.js?v=4a212eee"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.127" />
+  <meta name="docsearch:version" content="0.0.128" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -468,157 +468,160 @@ full story. <code class="docutils literal notranslate"><span class="pre">.claude
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.generator_id_findings" title="lacing.generator_id_findings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generator_id_findings</span></code></a>(value, *[, prefixes, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.generated_by_model" title="lacing.generated_by_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generated_by_model</span></code></a>(was_generated_by, *[, ...])</p></td>
+<td><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service: the AI disclosure a generated artifact owes, derived from provenance rather than stored beside it (lacing#98, #61).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.generator_id_findings" title="lacing.generator_id_findings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generator_id_findings</span></code></a>(value, *[, prefixes, ...])</p></td>
 <td><p>What <code class="docutils literal notranslate"><span class="pre">value</span></code> does differently from the documented convention; empty if nothing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.check_id_slug" title="lacing.check_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_id_slug</span></code></a>(value, *[, label, max_length, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.check_id_slug" title="lacing.check_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_id_slug</span></code></a>(value, *[, label, max_length, ...])</p></td>
 <td><p>Return <code class="docutils literal notranslate"><span class="pre">value</span></code> if it is an id slug, else raise <a class="reference internal" href="#lacing.IdSlugError" title="lacing.IdSlugError"><code class="xref py py-class docutils literal notranslate"><span class="pre">IdSlugError</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.distinct_id_slug" title="lacing.distinct_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">distinct_id_slug</span></code></a>(value, *[, max_length, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.distinct_id_slug" title="lacing.distinct_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">distinct_id_slug</span></code></a>(value, *[, max_length, ...])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">value</span></code> itself when it is already an id slug, else its slug plus a short digest of <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.is_id_slug" title="lacing.is_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_id_slug</span></code></a>(value, *[, max_length])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.is_id_slug" title="lacing.is_id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_id_slug</span></code></a>(value, *[, max_length])</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">value</span></code> is a string that satisfies the id-slug rule.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.slugify_id" title="lacing.slugify_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slugify_id</span></code></a>(value, *[, max_length, fallback])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.slugify_id" title="lacing.slugify_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slugify_id</span></code></a>(value, *[, max_length, fallback])</p></td>
 <td><p>A best-effort id slug for <code class="docutils literal notranslate"><span class="pre">value</span></code>: the <em>suggestion</em> in a refusal.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.parse_generator_id" title="lacing.parse_generator_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_generator_id</span></code></a>(value)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.parse_generator_id" title="lacing.parse_generator_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_generator_id</span></code></a>(value)</p></td>
 <td><p>Parse <code class="docutils literal notranslate"><span class="pre">value</span></code>, or return <code class="docutils literal notranslate"><span class="pre">None</span></code> when it is not of the generator-id shape.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.warn_if_malformed" title="lacing.warn_if_malformed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warn_if_malformed</span></code></a>(value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.warn_if_malformed" title="lacing.warn_if_malformed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warn_if_malformed</span></code></a>(value)</p></td>
 <td><p>Emit a <a class="reference internal" href="#lacing.GeneratorIdWarning" title="lacing.GeneratorIdWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">GeneratorIdWarning</span></code></a>, pointed at the caller outside lacing, when <code class="docutils literal notranslate"><span class="pre">value</span></code> is not of the generator-id shape; return <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.restriction_breach" title="lacing.restriction_breach"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restriction_breach</span></code></a>(restriction[, use, checks])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.restriction_breach" title="lacing.restriction_breach"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restriction_breach</span></code></a>(restriction[, use, checks])</p></td>
 <td><p>Why <code class="docutils literal notranslate"><span class="pre">use</span></code> breaks <code class="docutils literal notranslate"><span class="pre">restriction</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> (an unstated use by default).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.normalize_territory" title="lacing.normalize_territory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_territory</span></code></a>(territory)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.normalize_territory" title="lacing.normalize_territory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_territory</span></code></a>(territory)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">territory</span></code> as an ISO 3166-1 alpha-2 code (or <code class="xref py py-data docutils literal notranslate"><span class="pre">WORLDWIDE</span></code>), <code class="docutils literal notranslate"><span class="pre">None</span></code> when unstated.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.territory_excluded" title="lacing.territory_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">territory_excluded</span></code></a>(excluded, territory, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.territory_excluded" title="lacing.territory_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">territory_excluded</span></code></a>(excluded, territory, *[, ...])</p></td>
 <td><p>Whether a use in <code class="docutils literal notranslate"><span class="pre">territory</span></code> falls in <code class="docutils literal notranslate"><span class="pre">excluded</span></code> (a region covers its members).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.unplaceable_codes" title="lacing.unplaceable_codes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unplaceable_codes</span></code></a>(codes, *[, regions])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.unplaceable_codes" title="lacing.unplaceable_codes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unplaceable_codes</span></code></a>(codes, *[, regions])</p></td>
 <td><p>The recorded <code class="docutils literal notranslate"><span class="pre">codes</span></code> no use can be placed against, as recorded: one that is not an ISO code, an alias of one, or a region, and <code class="xref py py-data docutils literal notranslate"><span class="pre">WORLDWIDE</span></code> (everywhere).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.keep_rights" title="lacing.keep_rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keep_rights</span></code></a>(record, previous, *[, content_hash])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.keep_rights" title="lacing.keep_rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keep_rights</span></code></a>(record, previous, *[, content_hash])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">record</span></code>, carrying forward the <code class="docutils literal notranslate"><span class="pre">rights</span></code> of the record it replaces when it states none for the same bytes (lacing#60; the choice is in lacing#94).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.resolve_in_mall" title="lacing.resolve_in_mall"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_in_mall</span></code></a>(ref, mall, *, default_store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.resolve_in_mall" title="lacing.resolve_in_mall"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_in_mall</span></code></a>(ref, mall, *, default_store)</p></td>
 <td><p>What <code class="docutils literal notranslate"><span class="pre">ref</span></code> names in <code class="docutils literal notranslate"><span class="pre">mall</span></code> (store names -&gt; <a class="reference internal" href="#lacing.ArtifactStore" title="lacing.ArtifactStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">ArtifactStore</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.content_hash_of" title="lacing.content_hash_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">content_hash_of</span></code></a>(record)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.content_hash_of" title="lacing.content_hash_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">content_hash_of</span></code></a>(record)</p></td>
 <td><p>The content hash naming <code class="docutils literal notranslate"><span class="pre">record</span></code>'s bytes in the blob store, if it has one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.hash_bytes" title="lacing.hash_bytes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hash_bytes</span></code></a>(data)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.hash_bytes" title="lacing.hash_bytes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hash_bytes</span></code></a>(data)</p></td>
 <td><p>Return the canonical <code class="docutils literal notranslate"><span class="pre">asset_id</span></code> (SHA-256 hex) for <code class="docutils literal notranslate"><span class="pre">data</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.hash_file" title="lacing.hash_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hash_file</span></code></a>(path, *[, chunk_size])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.hash_file" title="lacing.hash_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hash_file</span></code></a>(path, *[, chunk_size])</p></td>
 <td><p>Return the canonical <code class="docutils literal notranslate"><span class="pre">asset_id</span></code> (SHA-256 hex) for the file at <code class="docutils literal notranslate"><span class="pre">path</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.annotation_value_digest" title="lacing.annotation_value_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_value_digest</span></code></a>(annotation, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.annotation_value_digest" title="lacing.annotation_value_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_value_digest</span></code></a>(annotation, *[, ...])</p></td>
 <td><p>Return the SHA-256 hex digest of <code class="docutils literal notranslate"><span class="pre">annotation</span></code>'s value.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.annotation_body_digest" title="lacing.annotation_body_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_body_digest</span></code></a>(annotation)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.annotation_body_digest" title="lacing.annotation_body_digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotation_body_digest</span></code></a>(annotation)</p></td>
 <td><p>Return the SHA-256 hex digest of <code class="docutils literal notranslate"><span class="pre">{body,</span> <span class="pre">body_schema_uri}</span></code> only.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.value_digest_matches" title="lacing.value_digest_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_digest_matches</span></code></a>(annotation, recorded, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.value_digest_matches" title="lacing.value_digest_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_digest_matches</span></code></a>(annotation, recorded, *)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">recorded</span></code>, a value digest a trace stored under <code class="docutils literal notranslate"><span class="pre">scheme</span></code>, still describes <code class="docutils literal notranslate"><span class="pre">annotation</span></code>'s value.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.accepted_value_digests" title="lacing.accepted_value_digests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">accepted_value_digests</span></code></a>(annotation, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.accepted_value_digests" title="lacing.accepted_value_digests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">accepted_value_digests</span></code></a>(annotation, *[, ...])</p></td>
 <td><p>Every digest <a class="reference internal" href="#lacing.value_digest_matches" title="lacing.value_digest_matches"><code class="xref py py-func docutils literal notranslate"><span class="pre">value_digest_matches()</span></code></a> accepts for <code class="docutils literal notranslate"><span class="pre">annotation</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.registered_prefills" title="lacing.registered_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_prefills</span></code></a>(uri)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.registered_prefills" title="lacing.registered_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_prefills</span></code></a>(uri)</p></td>
 <td><p>The <a class="reference internal" href="#lacing.Derived" title="lacing.Derived"><code class="xref py py-class docutils literal notranslate"><span class="pre">lacing.Derived</span></code></a> paths of the body schema registered at <code class="docutils literal notranslate"><span class="pre">uri</span></code>, each mapped to its pre-fill value (<a class="reference internal" href="#lacing.derived_prefills" title="lacing.derived_prefills"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.derived_prefills()</span></code></a>): the default <code class="docutils literal notranslate"><span class="pre">resolve_derived</span></code> of <a class="reference internal" href="#lacing.annotation_value_digest" title="lacing.annotation_value_digest"><code class="xref py py-func docutils literal notranslate"><span class="pre">annotation_value_digest()</span></code></a> and <a class="reference internal" href="#lacing.value_digest_matches" title="lacing.value_digest_matches"><code class="xref py py-func docutils literal notranslate"><span class="pre">value_digest_matches()</span></code></a> (lacing#109).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.register_store_migration" title="lacing.register_store_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_store_migration</span></code></a>(*, store_kind, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.register_store_migration" title="lacing.register_store_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_store_migration</span></code></a>(*, store_kind, ...)</p></td>
 <td><p>Register a forward store migration from <code class="docutils literal notranslate"><span class="pre">from_version</span></code> to <code class="docutils literal notranslate"><span class="pre">to_version</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.migrate_annot_file" title="lacing.migrate_annot_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_annot_file</span></code></a>(path, *[, to_version])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.migrate_annot_file" title="lacing.migrate_annot_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_annot_file</span></code></a>(path, *[, to_version])</p></td>
 <td><p>Migrate a <code class="docutils literal notranslate"><span class="pre">.annot</span></code> file in place, returning <code class="docutils literal notranslate"><span class="pre">(from,</span> <span class="pre">to)</span></code> versions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.replay_oplog" title="lacing.replay_oplog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">replay_oplog</span></code></a>(log, *[, until_clock, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.replay_oplog" title="lacing.replay_oplog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">replay_oplog</span></code></a>(log, *[, until_clock, ...])</p></td>
 <td><p>Rebuild a store by replaying <code class="docutils literal notranslate"><span class="pre">log</span></code> up to (and including) <code class="docutils literal notranslate"><span class="pre">until_clock</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.register_processor" title="lacing.register_processor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_processor</span></code></a>([func, name])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.register_processor" title="lacing.register_processor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_processor</span></code></a>([func, name])</p></td>
 <td><p>Register a processor under <code class="docutils literal notranslate"><span class="pre">name</span></code> (defaults to the function name).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.registered_processors" title="lacing.registered_processors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_processors</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.registered_processors" title="lacing.registered_processors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registered_processors</span></code></a>()</p></td>
 <td><p>Names of every registered processor, sorted.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.run_processor_async" title="lacing.run_processor_async"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_processor_async</span></code></a>(name, *, store, oplog, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.run_processor_async" title="lacing.run_processor_async"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_processor_async</span></code></a>(name, *, store, oplog, ...)</p></td>
 <td><p>Run a processor in the current event loop.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.run_processor_sync" title="lacing.run_processor_sync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_processor_sync</span></code></a>(name, *, store, oplog, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.run_processor_sync" title="lacing.run_processor_sync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_processor_sync</span></code></a>(name, *, store, oplog, ...)</p></td>
 <td><p>Run a processor synchronously and return its result.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.get_tracer" title="lacing.get_tracer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_tracer</span></code></a>([name, version])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.get_tracer" title="lacing.get_tracer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_tracer</span></code></a>([name, version])</p></td>
 <td><p>Return a tracer or a no-op fallback.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.maybe_span" title="lacing.maybe_span"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maybe_span</span></code></a>(tracer, name, **attributes)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.maybe_span" title="lacing.maybe_span"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maybe_span</span></code></a>(tracer, name, **attributes)</p></td>
 <td><p>Open a span on <code class="docutils literal notranslate"><span class="pre">tracer</span></code>, attaching <code class="docutils literal notranslate"><span class="pre">attributes</span></code> if supported.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.traced" title="lacing.traced"><code class="xref py py-obj docutils literal notranslate"><span class="pre">traced</span></code></a>(tracer[, span_name, record_args])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.traced" title="lacing.traced"><code class="xref py py-obj docutils literal notranslate"><span class="pre">traced</span></code></a>(tracer[, span_name, record_args])</p></td>
 <td><p>Decorator: wrap a function in a span on <code class="docutils literal notranslate"><span class="pre">tracer</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.instrument_otel" title="lacing.instrument_otel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">instrument_otel</span></code></a>(app, *[, tracer_name])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.instrument_otel" title="lacing.instrument_otel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">instrument_otel</span></code></a>(app, *[, tracer_name])</p></td>
 <td><p>Add OpenTelemetry instrumentation to a FastAPI app.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.is_otel_active" title="lacing.is_otel_active"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_otel_active</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.is_otel_active" title="lacing.is_otel_active"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_otel_active</span></code></a>()</p></td>
 <td><p>Quick check: is OTel installed AND a TracerProvider configured?</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.cohen_kappa" title="lacing.cohen_kappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cohen_kappa</span></code></a>(a, b)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.cohen_kappa" title="lacing.cohen_kappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cohen_kappa</span></code></a>(a, b)</p></td>
 <td><p>Cohen's kappa for two annotators on a categorical label.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.krippendorff_alpha" title="lacing.krippendorff_alpha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">krippendorff_alpha</span></code></a>(annotations, *[, distance])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.krippendorff_alpha" title="lacing.krippendorff_alpha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">krippendorff_alpha</span></code></a>(annotations, *[, distance])</p></td>
 <td><p>Krippendorff's α across any number of annotators.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.interval_iou" title="lacing.interval_iou"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interval_iou</span></code></a>(a, b)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.interval_iou" title="lacing.interval_iou"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interval_iou</span></code></a>(a, b)</p></td>
 <td><p>Intersection-over-Union for two time intervals.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.boundary_iou" title="lacing.boundary_iou"><code class="xref py py-obj docutils literal notranslate"><span class="pre">boundary_iou</span></code></a>(a, b)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.boundary_iou" title="lacing.boundary_iou"><code class="xref py py-obj docutils literal notranslate"><span class="pre">boundary_iou</span></code></a>(a, b)</p></td>
 <td><p>Mean IoU between two sets of intervals via greedy best-match.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.register_body_schema" title="lacing.register_body_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_body_schema</span></code></a>(uri, model, *[, force, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.register_body_schema" title="lacing.register_body_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_body_schema</span></code></a>(uri, model, *[, force, ...])</p></td>
 <td><p>Register <code class="docutils literal notranslate"><span class="pre">model</span></code> as the validator for <code class="docutils literal notranslate"><span class="pre">uri</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.on_register" title="lacing.on_register"><code class="xref py py-obj docutils literal notranslate"><span class="pre">on_register</span></code></a>(listener, *[, replay])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.on_register" title="lacing.on_register"><code class="xref py py-obj docutils literal notranslate"><span class="pre">on_register</span></code></a>(listener, *[, replay])</p></td>
 <td><p>Call <code class="docutils literal notranslate"><span class="pre">listener(uri,</span> <span class="pre">model)</span></code> whenever a body schema is registered.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.body_locations" title="lacing.body_locations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">body_locations</span></code></a>(uri)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.body_locations" title="lacing.body_locations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">body_locations</span></code></a>(uri)</p></td>
 <td><p>The location-marked fields of the body schema for <code class="docutils literal notranslate"><span class="pre">uri</span></code> (see <a class="reference internal" href="lacing.locations.html#module-lacing.locations" title="lacing.locations"><code class="xref py py-mod docutils literal notranslate"><span class="pre">lacing.locations</span></code></a>): <code class="docutils literal notranslate"><span class="pre">{field</span> <span class="pre">spelling:</span> <span class="pre">&quot;url&quot;</span> <span class="pre">|</span> <span class="pre">&quot;path&quot;}</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.derived_paths" title="lacing.derived_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived_paths</span></code></a>(model)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.derived_paths" title="lacing.derived_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived_paths</span></code></a>(model)</p></td>
 <td><p>The paths, from the root of a <code class="docutils literal notranslate"><span class="pre">model</span></code> body, of its <a class="reference internal" href="#lacing.Derived" title="lacing.Derived"><code class="xref py py-class docutils literal notranslate"><span class="pre">Derived</span></code></a> fields.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.derived_prefills" title="lacing.derived_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived_prefills</span></code></a>(model)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.derived_prefills" title="lacing.derived_prefills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived_prefills</span></code></a>(model)</p></td>
 <td><p>Every path of <a class="reference internal" href="#lacing.derived_paths" title="lacing.derived_paths"><code class="xref py py-func docutils literal notranslate"><span class="pre">derived_paths()</span></code></a>, mapped to the value its field holds before it is filled: its declared JSON default, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when there is none (see <code class="xref py py-func docutils literal notranslate"><span class="pre">derived_defaults()</span></code> for which paths have one).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.location_fields" title="lacing.location_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">location_fields</span></code></a>(model)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.location_fields" title="lacing.location_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">location_fields</span></code></a>(model)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{field</span> <span class="pre">spelling:</span> <span class="pre">kind}</span></code> for the <a class="reference internal" href="#lacing.Location" title="lacing.Location"><code class="xref py py-class docutils literal notranslate"><span class="pre">Location</span></code></a>-marked fields of <code class="docutils literal notranslate"><span class="pre">model</span></code> and of the models nested in it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.register_migration" title="lacing.register_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_migration</span></code></a>(*, schema_name, ...[, force])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.register_migration" title="lacing.register_migration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_migration</span></code></a>(*, schema_name, ...[, force])</p></td>
 <td><p>Register a forward migration from <code class="docutils literal notranslate"><span class="pre">v&lt;from_version&gt;</span></code> to <code class="docutils literal notranslate"><span class="pre">v&lt;to_version&gt;</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.default_version" title="lacing.default_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_version</span></code></a>(schema_name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.default_version" title="lacing.default_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_version</span></code></a>(schema_name)</p></td>
 <td><p>The major version <code class="docutils literal notranslate"><span class="pre">schema_name</span></code> resolves to, or None if none is registered.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.migrate_to_default" title="lacing.migrate_to_default"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_to_default</span></code></a>(body, *, from_uri)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.migrate_to_default" title="lacing.migrate_to_default"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate_to_default</span></code></a>(body, *, from_uri)</p></td>
 <td><p>Migrate <code class="docutils literal notranslate"><span class="pre">body</span></code> to the <a class="reference internal" href="#lacing.default_version" title="lacing.default_version"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_version()</span></code></a> of its schema.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.json_schema" title="lacing.json_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">json_schema</span></code></a>(uri)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.json_schema" title="lacing.json_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">json_schema</span></code></a>(uri)</p></td>
 <td><p>Return the JSON Schema for the body model registered at <code class="docutils literal notranslate"><span class="pre">uri</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.export_json_schemas" title="lacing.export_json_schemas"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_json_schemas</span></code></a>(target_dir, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.export_json_schemas" title="lacing.export_json_schemas"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_json_schemas</span></code></a>(target_dir, *[, ...])</p></td>
 <td><p>Write every registered schema as JSON files under <code class="docutils literal notranslate"><span class="pre">target_dir</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.render_artifact_exhibit" title="lacing.render_artifact_exhibit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_artifact_exhibit</span></code></a>(annotations, *, out_dir)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.render_artifact_exhibit" title="lacing.render_artifact_exhibit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_artifact_exhibit</span></code></a>(annotations, *, out_dir)</p></td>
 <td><p>Render an annotation graph as a human-readable artifact exhibit.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.migrate" title="lacing.migrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate</span></code></a>(body, *, from_uri, to_uri)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.migrate" title="lacing.migrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">migrate</span></code></a>(body, *, from_uri, to_uri)</p></td>
 <td><p>Migrate <code class="docutils literal notranslate"><span class="pre">body</span></code> from <code class="docutils literal notranslate"><span class="pre">from_uri</span></code> to <code class="docutils literal notranslate"><span class="pre">to_uri</span></code> via registered steps.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.validate_body" title="lacing.validate_body"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_body</span></code></a>(body, uri)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.validate_body" title="lacing.validate_body"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_body</span></code></a>(body, uri)</p></td>
 <td><p>Validate <code class="docutils literal notranslate"><span class="pre">body</span></code> against the schema registered for <code class="docutils literal notranslate"><span class="pre">uri</span></code>.</p></td>
 </tr>
 </tbody>
@@ -2845,7 +2848,7 @@ onto this one without a rename table (<code class="docutils literal notranslate"
 <code class="docutils literal notranslate"><span class="pre">license_url</span></code>, <code class="docutils literal notranslate"><span class="pre">attribution</span></code>, <code class="docutils literal notranslate"><span class="pre">source_page_url</span></code>, <code class="docutils literal notranslate"><span class="pre">author</span></code>,
 <code class="docutils literal notranslate"><span class="pre">author_url</span></code>, <code class="docutils literal notranslate"><span class="pre">cacheable</span></code>).</p>
 <p>Semantics worth the trap they avoid:</p>
-<ul class="simple">
+<ul>
 <li><p><strong>``Artifact.rights is None`` means “we made this”</strong>, not “unknown”. An
 acquired artifact whose terms nobody recorded is a <code class="docutils literal notranslate"><span class="pre">Rights</span></code> with only
 <code class="docutils literal notranslate"><span class="pre">provider</span></code> set.</p></li>
@@ -2860,6 +2863,21 @@ bytes, <code class="docutils literal notranslate"><span class="pre">True</span><
 a third-party image carries no <code class="docutils literal notranslate"><span class="pre">Rights</span></code> of its own; its obligations
 travel through <code class="docutils literal notranslate"><span class="pre">provenance.was_derived_from</span></code> and are rolled up by the
 consumer. <code class="docutils literal notranslate"><span class="pre">rights</span> <span class="pre">is</span> <span class="pre">None</span></code> on a derivative is <em>not</em> a clearance.</p></li>
+<li><p><strong>A generated artifact can still owe its generator’s terms</strong> (lacing#61,
+decided in lacing#98): record them as a <code class="docutils literal notranslate"><span class="pre">Rights</span></code> with
+<code class="docutils literal notranslate"><span class="pre">provider=&lt;generator&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">license=&lt;its</span> <span class="pre">terms</span> <span class="pre">code&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">license_url=&lt;the</span> <span class="pre">terms&gt;</span></code> (a Stability Community licence’s revenue cap is a
+<a class="reference internal" href="#lacing.Restriction" title="lacing.Restriction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Restriction</span></code></a>; an output whose terms depend on the account’s plan tier</p>
+<blockquote>
+<div><p>names the tier in <code class="docutils literal notranslate"><span class="pre">license</span></code>). <code class="docutils literal notranslate"><span class="pre">rights</span> <span class="pre">is</span> <span class="pre">None</span></code> then narrows to “we made it
+and nothing is owed”. There is no separate field for the AI disclosure: it is
+derived from <code class="docutils literal notranslate"><span class="pre">provenance.was_generated_by</span></code> by</p>
+</div></blockquote>
+<dl class="simple">
+<dt><a class="reference internal" href="#lacing.generated_by_model" title="lacing.generated_by_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.generated_by_model()</span></code></a>, so the two cannot disagree, and a consumer</dt><dd><p>that lists credits shows the disclosure from provenance and the terms from here.</p>
+</dd>
+</dl>
+</li>
 <li><p><code class="docutils literal notranslate"><span class="pre">restrictions</span></code> carries what a licence code cannot: a revenue cap, an
 excluded territory (<a class="reference internal" href="#lacing.Restriction" title="lacing.Restriction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Restriction</span></code></a>). Consumers classify by
 <code class="docutils literal notranslate"><span class="pre">license</span></code> and enforce every restriction on top.</p></li>
@@ -3923,6 +3941,25 @@ committed artifacts.</p></li>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.generated_by_model">
+<span class="sig-prename descclassname"><span class="pre">lacing.</span></span><span class="sig-name descname"><span class="pre">generated_by_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">was_generated_by</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefixes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'agent'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/generator_id.html#generated_by_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.generated_by_model" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service: the AI disclosure a
+generated artifact owes, derived from provenance rather than stored beside it
+(lacing#98, #61). <code class="docutils literal notranslate"><span class="pre">False</span></code> for a value that is not of the generator-id shape.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"agent:stable-audio-open@sha256:9f2c"</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"user:thor"</span><span class="p">),</span> <span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"thor"</span><span class="p">)</span>
+<span class="go">(False, False)</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -5159,6 +5196,7 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.derived_prefills"><code class="docutils literal notranslate"><span class="pre">derived_prefills()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.distinct_id_slug"><code class="docutils literal notranslate"><span class="pre">distinct_id_slug()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.export_json_schemas"><code class="docutils literal notranslate"><span class="pre">export_json_schemas()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generated_by_model"><code class="docutils literal notranslate"><span class="pre">generated_by_model()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id_findings"><code class="docutils literal notranslate"><span class="pre">generator_id_findings()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.get_tracer"><code class="docutils literal notranslate"><span class="pre">get_tracer()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.hash_bytes"><code class="docutils literal notranslate"><span class="pre">hash_bytes()</span></code></a></li>

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=a23b8d2c"></script>
+    <script src="../../_static/documentation_options.js?v=4a212eee"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.127" />
+  <meta name="docsearch:version" content="0.0.128" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -983,6 +983,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">      a third-party image carries no ``Rights`` of its own; its obligations</span>
 <span class="sd">      travel through ``provenance.was_derived_from`` and are rolled up by the</span>
 <span class="sd">      consumer. ``rights is None`` on a derivative is *not* a clearance.</span>
+
+<span class="sd">    - **A generated artifact can still owe its generator's terms** (lacing#61,</span>
+<span class="sd">      decided in lacing#98): record them as a ``Rights`` with</span>
+<span class="sd">      ``provider=&lt;generator&gt;``, ``license=&lt;its terms code&gt;`` and</span>
+<span class="sd">      ``license_url=&lt;the terms&gt;`` (a Stability Community licence's revenue cap is a</span>
+<span class="sd">      :class:`Restriction`; an output whose terms depend on the account's plan tier</span>
+<span class="sd">      names the tier in ``license``). ``rights is None`` then narrows to "we made it</span>
+<span class="sd">      and nothing is owed". There is no separate field for the AI disclosure: it is</span>
+<span class="sd">      derived from ``provenance.was_generated_by`` by</span>
+<span class="sd">      :func:`lacing.generated_by_model`, so the two cannot disagree, and a consumer</span>
+<span class="sd">      that lists credits shows the disclosure from provenance and the terms from here.</span>
 
 <span class="sd">    - ``restrictions`` carries what a licence code cannot: a revenue cap, an</span>
 <span class="sd">      excluded territory (:class:`Restriction`). Consumers classify by</span>

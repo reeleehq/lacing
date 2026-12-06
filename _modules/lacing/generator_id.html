@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=a23b8d2c"></script>
+    <script src="../../_static/documentation_options.js?v=4a212eee"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.127" />
+  <meta name="docsearch:version" content="0.0.128" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -767,7 +767,9 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"VERSIONED_PREFIXES"</span><span class="p">,</span>
     <span class="s2">"GeneratorId"</span><span class="p">,</span>
     <span class="s2">"GeneratorIdWarning"</span><span class="p">,</span>
+    <span class="s2">"MODEL_PREFIXES"</span><span class="p">,</span>
     <span class="s2">"parse_generator_id"</span><span class="p">,</span>
+    <span class="s2">"generated_by_model"</span><span class="p">,</span>
     <span class="s2">"generator_id_findings"</span><span class="p">,</span>
     <span class="s2">"warn_if_malformed"</span><span class="p">,</span>
 <span class="p">]</span>
@@ -794,6 +796,10 @@ window.runMermaid = runMermaid;</script>
 
 <span class="n">VERSIONED_PREFIXES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"agent"</span><span class="p">})</span>
 <span class="sd">"""Prefixes whose convention asks for an ``@&lt;version&gt;``."""</span>
+
+<span class="n">MODEL_PREFIXES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"agent"</span><span class="p">})</span>
+<span class="sd">"""Prefixes whose generator is a model or service, so the output is AI-generated</span>
+<span class="sd">for a disclosure (``user:`` is a person, ``adapter:`` a format converter)."""</span>
 
 <span class="n">_SHAPE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
     <span class="sa">r</span><span class="s2">"(?P&lt;prefix&gt;[a-z][a-z0-9-]*):(?P&lt;name&gt;[^@\s]+)(?:@(?P&lt;version&gt;[^@\s]+))?"</span>
@@ -879,6 +885,25 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="n">match</span> <span class="o">=</span> <span class="n">_SHAPE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">GeneratorId</span><span class="p">(</span><span class="o">**</span><span class="n">match</span><span class="o">.</span><span class="n">groupdict</span><span class="p">())</span> <span class="k">if</span> <span class="n">match</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="generated_by_model">
+<a class="viewcode-back" href="../../_autosummary/lacing.generator_id.html#lacing.generated_by_model">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">generated_by_model</span><span class="p">(</span>
+    <span class="n">was_generated_by</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefixes</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">MODEL_PREFIXES</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether ``was_generated_by`` names a model or service: the AI disclosure a</span>
+<span class="sd">    generated artifact owes, derived from provenance rather than stored beside it</span>
+<span class="sd">    (lacing#98, #61). ``False`` for a value that is not of the generator-id shape.</span>
+
+<span class="sd">    &gt;&gt;&gt; generated_by_model("agent:stable-audio-open@sha256:9f2c")</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; generated_by_model("user:thor"), generated_by_model("thor")</span>
+<span class="sd">    (False, False)</span>
+<span class="sd">    """</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_generator_id</span><span class="p">(</span><span class="n">was_generated_by</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">parsed</span><span class="o">.</span><span class="n">prefix</span> <span class="ow">in</span> <span class="n">prefixes</span></div>
 
 
 

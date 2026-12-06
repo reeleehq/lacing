@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=a23b8d2c"></script>
+    <script src="../_static/documentation_options.js?v=4a212eee"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.127" />
+  <meta name="docsearch:version" content="0.0.128" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -711,7 +711,7 @@ onto this one without a rename table (<code class="docutils literal notranslate"
 <code class="docutils literal notranslate"><span class="pre">license_url</span></code>, <code class="docutils literal notranslate"><span class="pre">attribution</span></code>, <code class="docutils literal notranslate"><span class="pre">source_page_url</span></code>, <code class="docutils literal notranslate"><span class="pre">author</span></code>,
 <code class="docutils literal notranslate"><span class="pre">author_url</span></code>, <code class="docutils literal notranslate"><span class="pre">cacheable</span></code>).</p>
 <p>Semantics worth the trap they avoid:</p>
-<ul class="simple">
+<ul>
 <li><p><strong>``Artifact.rights is None`` means “we made this”</strong>, not “unknown”. An
 acquired artifact whose terms nobody recorded is a <code class="docutils literal notranslate"><span class="pre">Rights</span></code> with only
 <code class="docutils literal notranslate"><span class="pre">provider</span></code> set.</p></li>
@@ -726,6 +726,21 @@ bytes, <code class="docutils literal notranslate"><span class="pre">True</span><
 a third-party image carries no <code class="docutils literal notranslate"><span class="pre">Rights</span></code> of its own; its obligations
 travel through <code class="docutils literal notranslate"><span class="pre">provenance.was_derived_from</span></code> and are rolled up by the
 consumer. <code class="docutils literal notranslate"><span class="pre">rights</span> <span class="pre">is</span> <span class="pre">None</span></code> on a derivative is <em>not</em> a clearance.</p></li>
+<li><p><strong>A generated artifact can still owe its generator’s terms</strong> (lacing#61,
+decided in lacing#98): record them as a <code class="docutils literal notranslate"><span class="pre">Rights</span></code> with
+<code class="docutils literal notranslate"><span class="pre">provider=&lt;generator&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">license=&lt;its</span> <span class="pre">terms</span> <span class="pre">code&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">license_url=&lt;the</span> <span class="pre">terms&gt;</span></code> (a Stability Community licence’s revenue cap is a
+<a class="reference internal" href="#lacing.artifact.Restriction" title="lacing.artifact.Restriction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Restriction</span></code></a>; an output whose terms depend on the account’s plan tier</p>
+<blockquote>
+<div><p>names the tier in <code class="docutils literal notranslate"><span class="pre">license</span></code>). <code class="docutils literal notranslate"><span class="pre">rights</span> <span class="pre">is</span> <span class="pre">None</span></code> then narrows to “we made it
+and nothing is owed”. There is no separate field for the AI disclosure: it is
+derived from <code class="docutils literal notranslate"><span class="pre">provenance.was_generated_by</span></code> by</p>
+</div></blockquote>
+<dl class="simple">
+<dt><a class="reference internal" href="lacing.html#lacing.generated_by_model" title="lacing.generated_by_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.generated_by_model()</span></code></a>, so the two cannot disagree, and a consumer</dt><dd><p>that lists credits shows the disclosure from provenance and the terms from here.</p>
+</dd>
+</dl>
+</li>
 <li><p><code class="docutils literal notranslate"><span class="pre">restrictions</span></code> carries what a licence code cannot: a revenue cap, an
 excluded territory (<a class="reference internal" href="#lacing.artifact.Restriction" title="lacing.artifact.Restriction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Restriction</span></code></a>). Consumers classify by
 <code class="docutils literal notranslate"><span class="pre">license</span></code> and enforce every restriction on top.</p></li>
