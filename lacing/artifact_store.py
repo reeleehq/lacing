@@ -59,7 +59,6 @@ import os
 import re
 import stat
 from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -68,7 +67,13 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel, TypeAdapter
 
 from dol import Files, filt_iter, mk_dirs_if_missing, wrap_kvs
-from dol.atomic import atomic_write, interrupted_writes as dol_interrupted_writes
+from dol import dir_made
+from dol.atomic import (
+    TEMP_NAME_PATTERN,
+    atomic_write,
+    interrupted_writes as dol_interrupted_writes,
+    write_content_addressed,
+)
 
 from lacing.artifact import Artifact, hash_bytes
 from lacing.artifact_ref import ArtifactRef
@@ -1544,7 +1549,7 @@ class _ContainedDirStore(MutableMapping):
         # dol's Files does not create parent directories; ``target`` is already
         # resolved inside rootdir, so creating its parents cannot escape.
         try:
-            with _dir_made(Path(target).parent):
+            with dir_made(Path(target).parent):
                 # Old record or new one, never a truncated one (lacing#118).
                 atomic_write(target, value)
         except OSError as error:
@@ -1599,77 +1604,40 @@ def _catalog_filename(artifact_id: str) -> str:
     return f"{artifact_id}.json"
 
 
-@contextmanager
-def _dir_made(directory: Path) -> Iterator[None]:
-    """Make ``directory`` (and its missing ancestors) for the write in the
-    ``with`` body; if the body, or the making, raises, remove again the ones
-    this call made that are still empty, deepest first, so a failed write
-    leaves no stray folder behind (lacing#155). A folder another writer made
-    meanwhile is not this call's, and stays."""
-    missing = []
-    for level in (directory, *directory.parents):
-        if level.exists():
-            break
-        missing.append(level)
-    created: list[Path] = []
-    try:
-        for level in reversed(missing):  # top-down
-            try:
-                level.mkdir()
-            except FileExistsError:
-                continue  # made by another writer since the scan
-            created.append(level)
-        yield
-    except BaseException:
-        for made in reversed(created):
-            try:
-                made.rmdir()
-            except OSError:
-                continue  # no longer empty
-        raise
-
-
 _SPOOL_PREFIX, _SPOOL_SUFFIX = ".blob-", ".part"
-"""How :func:`_spool_chunks_to_dir` names its staging file, and so what
-:meth:`ArtifactStore.interrupted_writes` lists. The leading ``.`` is
-load-bearing: hidden entries are what keep spool files out of
+"""How lacing named its blob staging file before it moved to
+``dol.write_content_addressed``. A kill during an older version's write leaves such a
+file, so :meth:`ArtifactStore.interrupted_writes` still lists it. The leading ``.`` is
+load-bearing: hidden entries are what keep staging files out of
 :meth:`ArtifactStore.iter_blobs` (and ``dol.Files``' listing)."""
 
 
 _SPOOL_NAME_PATTERN = re.compile(
-    re.escape(_SPOOL_PREFIX) + ".+" + re.escape(_SPOOL_SUFFIX), re.DOTALL
+    "(?:"
+    + TEMP_NAME_PATTERN.pattern
+    + ")|(?:"
+    + re.escape(_SPOOL_PREFIX)
+    + ".+"
+    + re.escape(_SPOOL_SUFFIX)
+    + ")",
+    re.DOTALL,
 )
-"""The full name of a :func:`_spool_chunks_to_dir` staging file, for
-``dol.interrupted_writes``: ``mkstemp``'s random middle is never empty, so
-neither is ``.+``."""
+"""The full name of a blob staging file, for ``dol.interrupted_writes``: dol's own
+temp name (what ``write_content_addressed`` stages under) or the older
+``.blob-*.part`` spool."""
+
+_BLOB_MODE = 0o600
+"""Blobs are private to their owner; dol's default would follow the umask."""
 
 
 def _spool_chunks_to_dir(chunks: Iterable[bytes], rootdir: Path) -> str:
-    """Hash-while-spooling to a same-directory tempfile, then atomic rename.
+    """Write ``chunks`` into ``rootdir`` under their sha256, atomically; return the hash.
 
-    The same-directory part is load-bearing twice: ``os.replace`` is only
-    atomic within a filesystem, and a content-addressed name must not exist
-    until the content behind it is complete — a reader that finds the hash
-    finds the whole blob, never a prefix of it (lacing#25).
+    ``dol.write_content_addressed`` hashes while it stages the bytes in a same-folder
+    temp and renames it to the hash name, so a reader that finds the hash finds the
+    whole blob, never a prefix of it (lacing#25); a blob already there with the same
+    size is kept, not rewritten. ``dir_made`` creates ``rootdir`` for the write and
+    removes what it made if the write fails (lacing#155).
     """
-    import tempfile
-
-    hasher = hashlib.sha256()
-    with _dir_made(rootdir):
-        fd, tmp_path = tempfile.mkstemp(
-            dir=rootdir, prefix=_SPOOL_PREFIX, suffix=_SPOOL_SUFFIX
-        )
-        try:
-            with os.fdopen(fd, "wb") as spool:
-                for chunk in chunks:
-                    hasher.update(chunk)
-                    spool.write(chunk)
-            content_hash = hasher.hexdigest()
-            os.replace(tmp_path, rootdir / content_hash)
-        except BaseException:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-            raise
-    return content_hash
+    with dir_made(rootdir):
+        return write_content_addressed(rootdir, chunks, perms=_BLOB_MODE)
