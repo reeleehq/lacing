@@ -25,6 +25,7 @@
         "lock_id": {
           "anyOf": [
             {
+              "minLength": 1,
               "type": "string"
             },
             {
@@ -85,7 +86,7 @@
     },
     "RegionV1": {
       "additionalProperties": false,
-      "description": "A box in normalised frame coordinates: ``x``, ``y`` the top left corner, ``w``,\n``h`` its size, all in 0..1 of the frame, inside the frame.",
+      "description": "A box in normalised frame coordinates: ``x``, ``y`` the top left corner, ``w``,\n``h`` its size, all in 0..1 of the frame, inside the frame (``x + w`` and ``y + h`` at\nmost 1, a rule JSON Schema cannot express: a mirror in another language checks it itself).",
       "properties": {
         "x": {
           "description": "Left edge, 0..1 of the frame width.",
@@ -136,7 +137,7 @@
       "type": "string"
     },
     "placements": {
-      "description": "One entry per subject in the shot; a subject appears once.",
+      "description": "One entry per subject in the shot; a (subject_kind, subject_id) appears once (a rule JSON Schema cannot express: a mirror in another language checks it itself).",
       "items": {
         "$ref": "#/$defs/PlacementV1"
       },

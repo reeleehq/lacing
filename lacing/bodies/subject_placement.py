@@ -56,7 +56,8 @@ _EDGE_EPS = 1e-9
 
 class RegionV1(SchemaModel):
     """A box in normalised frame coordinates: ``x``, ``y`` the top left corner, ``w``,
-    ``h`` its size, all in 0..1 of the frame, inside the frame."""
+    ``h`` its size, all in 0..1 of the frame, inside the frame (``x + w`` and ``y + h`` at
+    most 1, a rule JSON Schema cannot express: a mirror in another language checks it itself)."""
 
     model_config = {"frozen": True, "extra": "forbid"}
 
@@ -88,6 +89,7 @@ class PlacementV1(SchemaModel):
     )
     lock_id: Optional[str] = Field(
         None,
+        min_length=1,
         description=(
             "Id of the ``reference-lock/v1`` annotation that anchors this subject in "
             "this shot (which reference conditions this figure). None: not stated."
@@ -121,7 +123,10 @@ class SubjectPlacementBodyV1(SchemaModel):
     placements: tuple[PlacementV1, ...] = Field(
         ...,
         min_length=1,
-        description="One entry per subject in the shot; a subject appears once.",
+        description=(
+            "One entry per subject in the shot; a (subject_kind, subject_id) appears once "
+            "(a rule JSON Schema cannot express: a mirror in another language checks it itself)."
+        ),
     )
 
     @model_validator(mode="after")
@@ -137,9 +142,31 @@ class SubjectPlacementBodyV1(SchemaModel):
             seen.add(key)
         return self
 
-    def placement_of(self, subject_id: str) -> Optional[PlacementV1]:
-        """The placement of ``subject_id`` (any kind), or ``None`` when it is not in the shot."""
-        return next((p for p in self.placements if p.subject_id == subject_id), None)
+    def placement_of(
+        self, subject_id: str, *, subject_kind: Optional[str] = None
+    ) -> Optional[PlacementV1]:
+        """The placement of ``subject_id`` (of ``subject_kind``, when given), or ``None``
+        when it is not in the shot; ``ValueError`` when the id is placed under more than
+        one kind and no ``subject_kind`` says which.
+
+        >>> b = SubjectPlacementBodyV1(shot_ref="s", placements=(
+        ...     PlacementV1(subject_kind="character", subject_id="x"),
+        ...     PlacementV1(subject_kind="prop", subject_id="x")))
+        >>> b.placement_of("x", subject_kind="prop").subject_kind
+        'prop'
+        """
+        found = [
+            p
+            for p in self.placements
+            if p.subject_id == subject_id
+            and (subject_kind is None or p.subject_kind == subject_kind)
+        ]
+        if len(found) > 1:
+            raise ValueError(
+                f"{subject_id!r} is placed as {sorted(p.subject_kind for p in found)}: "
+                "say which with subject_kind=."
+            )
+        return found[0] if found else None
 
 
 register_body_schema(SUBJECT_PLACEMENT_BODY_SCHEMA_URI, SubjectPlacementBodyV1)

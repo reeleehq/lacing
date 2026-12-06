@@ -150,9 +150,38 @@ def test_round_trips_through_a_store_as_an_annotation_body():
     assert lacing_schema.validate(back.body, back.body_schema_uri) == body
 
 
+def test_placement_of_asks_for_the_kind_when_an_id_is_ambiguous():
+    both = _body(
+        placements=(
+            PlacementV1(subject_kind="character", subject_id="alex"),
+            PlacementV1(subject_kind="prop", subject_id="alex", depth_order=2),
+        )
+    )
+    assert both.placement_of("alex", subject_kind="prop").depth_order == 2
+    with pytest.raises(ValueError, match="say which"):
+        both.placement_of("alex")
+    assert both.placement_of("alex", subject_kind="location") is None
+
+
+def test_regions_reject_nan_and_a_blank_lock_id_and_two_placements_may_share_a_lock():
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(ValidationError):
+            RegionV1(x=bad, y=0.0, w=0.5, h=0.5)
+    with pytest.raises(ValidationError):
+        PlacementV1(subject_kind="character", subject_id="a", lock_id="")
+    shared = _body(
+        placements=(
+            PlacementV1(subject_kind="character", subject_id="a", lock_id="lock:crowd"),
+            PlacementV1(subject_kind="character", subject_id="b", lock_id="lock:crowd"),
+        )
+    )
+    assert len(shared.placements) == 2
+
+
 def test_json_schema_export_names_every_field():
     js = lacing_schema.json_schema(SUBJECT_PLACEMENT_BODY_SCHEMA_URI)
     assert set(js["properties"]) == {"shot_ref", "placements"}
     assert set(js["required"]) == {"shot_ref", "placements"}
     placement = js["$defs"]["PlacementV1"]["properties"]
     assert set(placement) == {"subject_kind", "subject_id", "lock_id", "region", "depth_order", "role"}
+    assert set(js["$defs"]["RegionV1"]["properties"]) == {"x", "y", "w", "h"}
