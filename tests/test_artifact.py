@@ -686,3 +686,55 @@ def test_no_standalone_redistribution_is_a_parameterless_kind():
     assert "state whether" in restriction_breach(r)  # unstated fails closed
     with pytest.raises(TypeError):
         Use(standalone="no")
+
+
+# -- a generated artifact's generator terms (lacing#61, decided in lacing#98) ----------------
+
+
+def _generated_sound(**rights_kw):
+    from lacing import REVENUE_CAP, Restriction, Rights
+
+    rights = Rights(
+        provider="stability-ai",
+        license="stability-community",
+        license_url="https://stability.ai/community-license-agreement",
+        restrictions=[Restriction(kind=REVENUE_CAP, usd=1_000_000, terms="stability-community")],
+        **rights_kw,
+    )
+    return Artifact.from_bytes(
+        b"generated-wav-bytes",
+        kind="audio",
+        was_generated_by="agent:stable-audio-open@sha256:9f2c",
+        was_attributed_to="user:test",
+        rights=rights,
+    )
+
+
+def test_a_generated_artifact_records_its_generators_terms_as_rights():
+    art = _generated_sound()
+    assert art.rights.provider == "stability-ai"
+    assert art.rights.license == "stability-community"
+    assert art.rights.restrictions[0].usd == 1_000_000
+    assert Artifact.model_validate_json(art.model_dump_json()) == art  # nothing lost on disk
+
+
+def test_the_ai_disclosure_is_derived_from_provenance_not_stored_beside_rights():
+    from lacing import Rights, generated_by_model
+
+    art = _generated_sound()
+    assert generated_by_model(art.provenance.was_generated_by) is True
+    assert "ai" not in {name.lower() for name in Rights.model_fields}  # no second field to disagree
+    ours = Artifact.from_bytes(
+        b"ours", kind="audio", was_generated_by="user:test", was_attributed_to="user:test"
+    )
+    assert ours.rights is None  # "we made it and nothing is owed"
+    assert generated_by_model(ours.provenance.was_generated_by) is False
+
+
+def test_the_revenue_cap_is_enforced_from_the_recorded_restriction():
+    from lacing import Use, restriction_breach
+
+    cap = _generated_sound().rights.restrictions[0]
+    assert restriction_breach(cap, Use(revenue_usd=10_000)) is None
+    assert restriction_breach(cap, Use(revenue_usd=2_000_000)) is not None
+    assert restriction_breach(cap, Use()) is not None  # unstated revenue: fail closed
