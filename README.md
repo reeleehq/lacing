@@ -398,6 +398,12 @@ alpha = krippendorff_alpha(
     ]
 )
 
+# One implementation of alpha for the whole fleet: a package that keeps its own front
+# door (another default level, numpy input) writes an adapter over `krippendorff_alpha`
+# and runs the shared contract in its own tests:
+#   from lacing.testing.alpha_contract import check_alpha_adapter
+#   check_alpha_adapter(lambda rows, level: my_alpha(rows, level=level))
+
 # Compare two segmentations
 score = boundary_iou(
     [a.interval for a in store_a.by_tier("speakers")],
