@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T19:32:16Z",
+  "built_at": "2026-12-07T05:59:57Z",
   "package": {
     "name": "lacing",
-    "version": "0.0.129",
+    "version": "0.0.130",
     "display_name": "lacing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f6e769c259d47808ed46cc4a263abc50199b3074",
-    "short_commit": "f6e769c",
+    "commit": "8cfa0eef023fb51e2deeeeb427573199f5307317",
+    "short_commit": "8cfa0ee",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/lacing",
-    "commit_url": "https://github.com/reeleehq/lacing/commit/f6e769c259d47808ed46cc4a263abc50199b3074",
+    "commit_url": "https://github.com/reeleehq/lacing/commit/8cfa0eef023fb51e2deeeeb427573199f5307317",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/lacing",
-    "sha": "f6e769c259d47808ed46cc4a263abc50199b3074",
+    "sha": "8cfa0eef023fb51e2deeeeb427573199f5307317",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47691739366",
-    "run_url": "https://github.com/reeleehq/lacing/actions/runs/47691739366",
+    "run_id": "47760070991",
+    "run_url": "https://github.com/reeleehq/lacing/actions/runs/47760070991",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,21 +55,19 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 63,
-    "objects_documented": 928
+    "modules_documented": 64,
+    "objects_documented": 930
   },
   "pypi": {
     "checked": true,
     "latest": "0.0.130",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout f6e769c259d47808ed46cc4a263abc50199b3074\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 8cfa0eef023fb51e2deeeeb427573199f5307317\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.129) is behind the latest release on PyPI (0.0.130): `pip install lacing` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

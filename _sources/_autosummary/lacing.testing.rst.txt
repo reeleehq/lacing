@@ -10,4 +10,5 @@ lacing.testing
    :toctree:
    :recursive:
 
+   alpha_contract
    postgres

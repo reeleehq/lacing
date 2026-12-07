@@ -1,0 +1,18 @@
+lacing.testing.alpha\_contract
+==============================
+
+.. automodule:: lacing.testing.alpha_contract
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      AlphaAdapter
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_alpha_adapter
+   
