@@ -27,7 +27,10 @@ This pattern lets the same server code run on top of ``MemoryStore``,
 from __future__ import annotations
 
 import threading
+from collections.abc import MutableMapping
 from typing import Any
+
+from fastapi import Depends
 
 #: Held by every mutating route across read, check, write and op-log append, so an
 #: ``If-Match`` check cannot be overtaken and the log keeps the order of the writes.
@@ -84,6 +87,20 @@ def get_oplog() -> Any:
     if _active_oplog is None:
         _active_oplog = default_oplog_factory()
     return _active_oplog
+
+
+def get_trash(store: Any = Depends(get_store)) -> MutableMapping:
+    """FastAPI dependency: where deleted annotations are kept, ``id -> entry``.
+
+    The default is an in-memory dict held by the store object itself, so one
+    store's deletions are never listed through another, and they last as long as
+    the process. Override with a persistent mapping (a ``dol`` store, one per
+    project) via ``app.dependency_overrides[get_trash]``.
+    """
+    trash = getattr(store, "_server_trash", None)
+    if trash is None:
+        trash = store._server_trash = {}
+    return trash
 
 
 def reset_default_store() -> None:

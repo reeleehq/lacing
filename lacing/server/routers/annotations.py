@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -27,7 +28,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.server.deps import get_oplog, get_store, write_lock
+from lacing.server.deps import get_oplog, get_store, get_trash, write_lock
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.operations import default_provenance
 from lacing.store.postgres import TierOverlapError
@@ -189,9 +190,17 @@ def delete_annotation(
     annotation_id: UUID,
     store=Depends(get_store),
     oplog=Depends(get_oplog),
+    trash=Depends(get_trash),
 ) -> Response:
-    """Delete an annotation by id."""
+    """Delete an annotation by id. A copy goes to the trash (see ``/trash``)."""
     with write_lock:
+        # keep the copy before removing: a failure between the two loses nothing
+        doomed = _lookup(store, annotation_id)
+        if doomed is not None:
+            trash[str(annotation_id)] = {
+                "annotation": doomed.model_dump(mode="json"),
+                "deleted_at": datetime.now(timezone.utc).isoformat(),
+            }
         removed = store.remove(annotation_id)
         if removed is None:
             raise HTTPException(

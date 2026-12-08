@@ -648,3 +648,44 @@ def test_posting_an_existing_id_is_refused_and_logs_nothing(client, oplog):
     clock = oplog.latest_clock()
     again = client.post("/annotations", json={**payload, "confidence": 0.9})
     assert again.status_code == 409 and oplog.latest_clock() == clock
+
+
+def test_a_deleted_annotation_can_be_restored_once(client, oplog):
+    created = client.post("/annotations", json=_annotation_payload())
+    ann_id, etag = created.json()["id"], created.headers["ETag"]
+    assert client.delete(f"/annotations/{ann_id}").status_code == 204
+    assert client.get(f"/annotations/{ann_id}").status_code == 404
+    [entry] = client.get("/trash").json()
+    assert entry["annotation"]["id"] == ann_id and entry["deleted_at"]
+
+    back = client.post(f"/trash/{ann_id}/restore")
+    assert back.status_code == 201 and back.headers["ETag"] == etag
+    assert client.get("/trash").json() == []
+    assert client.post(f"/trash/{ann_id}/restore").status_code == 404
+    snapshot = client.get("/state-at", params={"clock": oplog.latest_clock()}).json()
+    assert [a["id"] for a in snapshot["annotations"]] == [ann_id]
+
+
+def test_restore_refuses_a_taken_id_and_purge_forgets(client):
+    ann_id = client.post("/annotations", json=_annotation_payload()).json()["id"]
+    client.delete(f"/annotations/{ann_id}")
+    again = {**_annotation_payload(), "id": ann_id}
+    assert client.post("/annotations", json=again).status_code == 201
+    assert client.post(f"/trash/{ann_id}/restore").status_code == 409
+    assert client.delete(f"/trash/{ann_id}").status_code == 204
+    assert client.delete(f"/trash/{ann_id}").status_code == 404
+
+
+def test_each_store_has_its_own_trash(oplog):
+    from lacing.store.memory import MemoryStore
+
+    stores, app = [MemoryStore(), MemoryStore()], create_app()
+    current = [stores[0]]
+    app.dependency_overrides[get_store] = lambda: current[0]
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    one_app = TestClient(app)
+    ann_id = one_app.post("/annotations", json=_annotation_payload()).json()["id"]
+    one_app.delete(f"/annotations/{ann_id}")
+    assert len(one_app.get("/trash").json()) == 1
+    current[0] = stores[1]
+    assert one_app.get("/trash").json() == []
