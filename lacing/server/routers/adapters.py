@@ -141,9 +141,7 @@ async def import_file(
     parsed_store = spec.load(payload, rate=rate)
 
     # off the event loop: waiting for the write lock there would stall every request
-    n_tiers, n_added = await run_in_threadpool(
-        _merge_into, store, oplog, parsed_store
-    )
+    n_tiers, n_added = await run_in_threadpool(_merge_into, store, oplog, parsed_store)
 
     return {
         "format": format,
