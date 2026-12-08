@@ -464,6 +464,10 @@ class SqliteStore:
         with self._lock:
             return self._conn.execute(sql, params).fetchall()
 
+    def by_id(self, annotation_id: UUID) -> Annotation | None:
+        """The annotation with this id, or ``None``."""
+        return self._fetch_one(annotation_id)
+
     def _fetch_one(self, annotation_id: UUID) -> Annotation | None:
         rows = self._fetchall(
             "SELECT * FROM annotations WHERE id = ?", (str(annotation_id),)

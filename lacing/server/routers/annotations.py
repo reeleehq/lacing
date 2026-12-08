@@ -109,18 +109,27 @@ def _build_annotation(payload: AnnotationIn) -> Annotation:
 # ---------------------------------------------------------------------------
 
 
+def _lookup(store: Any, annotation_id: UUID) -> Annotation | None:
+    """By the store's ``by_id`` when it has one, else a scan."""
+    by_id = getattr(store, "by_id", None)
+    if callable(by_id):
+        return by_id(annotation_id)
+    return next((a for a in store.all() if a.id == annotation_id), None)
+
+
 def _find(store: Any, annotation_id: UUID) -> Annotation:
-    iter_all = getattr(store, "all", None)
-    if not callable(iter_all):
+    annotation = _lookup(store, annotation_id)
+    if annotation is None:
         raise HTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR, detail="store does not expose .all()"
+            status.HTTP_404_NOT_FOUND, detail=f"annotation {annotation_id} not found"
         )
-    for ann in iter_all():
-        if ann.id == annotation_id:
-            return ann
-    raise HTTPException(
-        status.HTTP_404_NOT_FOUND, detail=f"annotation {annotation_id} not found"
-    )
+    return annotation
+
+
+def _as_stored(store: Any, annotation: Annotation) -> Annotation:
+    """What a later read returns: a store may normalise on write (a time rate),
+    and the ETag handed out must be the one that read will carry."""
+    return _lookup(store, annotation.id) or annotation
 
 
 # ---------------------------------------------------------------------------
@@ -139,6 +148,7 @@ def create_annotation(
     with write_lock:
         annotation = _build_annotation(payload)
         store.add(annotation)
+        annotation = _as_stored(store, annotation)
         clock = oplog.append(
             "add_annotation",
             target_id=str(annotation.id),
@@ -349,6 +359,7 @@ def update_annotation(
         updated = _patched(_find(store, annotation_id), patch, if_match)
         with _refusals_as_http():
             store.update(updated)  # one write: the id is never in neither place
+        updated = _as_stored(store, updated)
 
         clock = _log_update(oplog, updated)
         response.headers["ETag"] = annotation_etag(updated)
@@ -392,13 +403,12 @@ def update_annotations(
     if len({item.id for item in items}) != len(items):
         raise HTTPException(_UNPROCESSABLE, detail="an id appears more than once")
     with write_lock:
-        wanted = {item.id for item in items}
-        current = {a.id: a for a in store.all() if a.id in wanted}
+        current = {item.id: _lookup(store, item.id) for item in items}
 
         updated, failures = [], []
         for item in items:
             try:
-                if item.id not in current:
+                if current[item.id] is None:
                     raise HTTPException(
                         status.HTTP_404_NOT_FOUND, detail=f"annotation {item.id} not found"
                     )
@@ -412,6 +422,7 @@ def update_annotations(
 
         with _refusals_as_http():
             store.update_many(updated)
+        updated = [_as_stored(store, a) for a in updated]
         for annotation in updated:
             response.headers["X-Lacing-Clock"] = str(_log_update(oplog, annotation))
         return [

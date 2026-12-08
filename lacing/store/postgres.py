@@ -795,6 +795,19 @@ class PostgresStore:
                 f"{annotation.tier!r} (per-tier EXCLUDE constraint is active)"
             ) from exc
 
+    def by_id(self, annotation_id: UUID) -> Annotation | None:
+        """The annotation with this id in this ``(owner, project)``, or ``None``."""
+        scope, params = self._scope()
+        with self._cursor() as cur:
+            row = cur.execute(
+                f"SELECT * FROM annotations WHERE id = %s AND {scope}",
+                (annotation_id, *params),
+            ).fetchone()
+            if row is None:
+                return None
+            cols = [d.name for d in cur.description]
+        return self._row_to_annotation(dict(zip(cols, row)))
+
     def all(self) -> Iterator[Annotation]:
         """Iterate over every annotation in the store."""
         scope, params = self._scope()

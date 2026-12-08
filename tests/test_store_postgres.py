@@ -1127,3 +1127,10 @@ class TestSharedConnection:
         reader.join(5)
         assert seen == [2]
         assert postgres_store._conn.autocommit
+
+
+def test_by_id(postgres_store):
+    ann = _ann(_ti(0, 1))
+    postgres_store.add(ann)
+    assert postgres_store.by_id(ann.id).id == ann.id
+    assert postgres_store.by_id(uuid4()) is None

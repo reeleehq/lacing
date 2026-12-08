@@ -317,6 +317,10 @@ class MemoryStore:
 
     # --- bulk ---------------------------------------------------------------
 
+    def by_id(self, annotation_id: UUID) -> Annotation | None:
+        """The annotation with this id, or ``None``."""
+        return next((a for a in self.all() if a.id == annotation_id), None)
+
     def update_many(self, annotations: Iterable[Annotation]) -> None:
         """:meth:`update` several at once: all of them, or none.
 

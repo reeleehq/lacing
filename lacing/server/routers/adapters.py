@@ -24,7 +24,7 @@ from fastapi import (
 )
 from fastapi.concurrency import run_in_threadpool
 
-from lacing.server.deps import get_store, write_lock
+from lacing.server.deps import get_oplog, get_store, write_lock
 
 
 router = APIRouter(tags=["adapters"])
@@ -77,18 +77,37 @@ _DEFAULT_MEDIA_TYPES: dict[str, str] = {
 }
 
 
-def _merge_into(store: Any, parsed_store: Any) -> tuple[int, int]:
-    """Add the parsed tiers and annotations; return how many of each were added."""
+def _merge_into(store: Any, oplog: Any, parsed_store: Any) -> tuple[int, int]:
+    """Add the parsed tiers and annotations; return how many of each were added.
+
+    Each addition is op-logged, so a replay of the log includes imported data.
+    """
     n_tiers = n_added = 0
     with write_lock:
         for tier in parsed_store.tiers():
             if store.get_tier(tier.name) is None:
                 store.add_tier(tier)
+                oplog.append(
+                    "add_tier",
+                    target_id=tier.name,
+                    payload={
+                        "name": tier.name,
+                        "stereotype": tier.stereotype.value,
+                        "parent": tier.parent,
+                        "metadata": tier.metadata,
+                    },
+                )
                 n_tiers += 1
         iter_all = getattr(parsed_store, "all", None)
         if callable(iter_all):
             for ann in iter_all():
                 store.add(ann)
+                oplog.append(
+                    "add_annotation",
+                    target_id=str(ann.id),
+                    payload={"annotation": ann.model_dump(mode="json")},
+                    actor=ann.provenance.was_attributed_to,
+                )
                 n_added += 1
     return n_tiers, n_added
 
@@ -99,6 +118,7 @@ async def import_file(
     format: str = Query(..., description="Registered adapter name."),
     rate: int = Query(24000, description="Quantization rate."),
     store=Depends(get_store),
+    oplog=Depends(get_oplog),
 ) -> dict[str, Any]:
     """Upload a file in any registered format.
 
@@ -119,7 +139,9 @@ async def import_file(
     parsed_store = spec.load(payload, rate=rate)
 
     # off the event loop: waiting for the write lock there would stall every request
-    n_tiers, n_added = await run_in_threadpool(_merge_into, store, parsed_store)
+    n_tiers, n_added = await run_in_threadpool(
+        _merge_into, store, oplog, parsed_store
+    )
 
     return {
         "format": format,
