@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=628cd971"></script>
+    <script src="../../../_static/documentation_options.js?v=c6f45d68"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.136" />
+  <meta name="docsearch:version" content="0.0.137" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -788,6 +788,10 @@ window.runMermaid = runMermaid;</script>
         <span class="c1"># 2. Perfect agreement is 1.</span>
         <span class="n">agree</span> <span class="o">=</span> <span class="n">_with_missing</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span> <span class="n">missing</span><span class="p">)</span>
         <span class="k">assert</span> <span class="n">alpha</span><span class="p">(</span><span class="n">agree</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">: perfect agreement must be 1.0"</span>
+        <span class="n">same</span> <span class="o">=</span> <span class="n">_with_missing</span><span class="p">([[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span> <span class="n">missing</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="n">alpha</span><span class="p">(</span><span class="n">same</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">,</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">: every rating the same value is perfect agreement, 1.0 (not NaN)"</span>
+        <span class="p">)</span>
         <span class="c1"># 3. A unit rated once carries no information: appending one changes nothing.</span>
         <span class="n">lonely</span> <span class="o">=</span> <span class="n">_with_missing</span><span class="p">([</span><span class="n">row</span> <span class="o">+</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">_K2011</span><span class="p">],</span> <span class="n">missing</span><span class="p">)</span>
         <span class="n">lonely</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mi">5</span>
