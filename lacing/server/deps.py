@@ -26,7 +26,14 @@ This pattern lets the same server code run on top of ``MemoryStore``,
 
 from __future__ import annotations
 
+import threading
 from typing import Any
+
+#: Held by every mutating route across read, check, write and op-log append, so an
+#: ``If-Match`` check cannot be overtaken and the log keeps the order of the writes.
+#: It serialises one server process; separate processes sharing a database are not
+#: covered (lacing#226).
+write_lock = threading.RLock()
 
 
 # A module-level singleton holds the active store for the lifetime of the app.

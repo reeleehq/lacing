@@ -22,8 +22,9 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 
-from lacing.server.deps import get_store
+from lacing.server.deps import get_store, write_lock
 
 
 router = APIRouter(tags=["adapters"])
@@ -76,6 +77,22 @@ _DEFAULT_MEDIA_TYPES: dict[str, str] = {
 }
 
 
+def _merge_into(store: Any, parsed_store: Any) -> tuple[int, int]:
+    """Add the parsed tiers and annotations; return how many of each were added."""
+    n_tiers = n_added = 0
+    with write_lock:
+        for tier in parsed_store.tiers():
+            if store.get_tier(tier.name) is None:
+                store.add_tier(tier)
+                n_tiers += 1
+        iter_all = getattr(parsed_store, "all", None)
+        if callable(iter_all):
+            for ann in iter_all():
+                store.add(ann)
+                n_added += 1
+    return n_tiers, n_added
+
+
 @router.post("/import", status_code=status.HTTP_201_CREATED)
 async def import_file(
     file: UploadFile,
@@ -101,18 +118,8 @@ async def import_file(
     payload = await file.read()
     parsed_store = spec.load(payload, rate=rate)
 
-    n_tiers = 0
-    for tier in parsed_store.tiers():
-        if store.get_tier(tier.name) is None:
-            store.add_tier(tier)
-            n_tiers += 1
-
-    n_added = 0
-    iter_all = getattr(parsed_store, "all", None)
-    if callable(iter_all):
-        for ann in iter_all():
-            store.add(ann)
-            n_added += 1
+    # off the event loop: waiting for the write lock there would stall every request
+    n_tiers, n_added = await run_in_threadpool(_merge_into, store, parsed_store)
 
     return {
         "format": format,
