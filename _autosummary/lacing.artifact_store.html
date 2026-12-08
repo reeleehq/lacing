@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=5574531b"></script>
+    <script src="../_static/documentation_options.js?v=628cd971"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.135" />
+  <meta name="docsearch:version" content="0.0.136" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -983,8 +983,10 @@ persists across processes. <code class="docutils literal notranslate"><span clas
 <dt class="sig sig-object py" id="lacing.artifact_store.ArtifactStore.interrupted_writes">
 <span class="sig-name descname"><span class="pre">interrupted_writes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/artifact_store.html#ArtifactStore.interrupted_writes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.artifact_store.ArtifactStore.interrupted_writes" title="Link to this definition">#</a></dt>
 <dd><p>The staging files of writes that never finished (lacing#104, #118).</p>
-<p><a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> (and so <a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob" title="lacing.artifact_store.ArtifactStore.put_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob()</span></code></a>) spools into a hidden
-<code class="docutils literal notranslate"><span class="pre">.blob-*.part</span></code> file beside the blobs, and a filesystem catalog writes
+<p><a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> (and so <a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob" title="lacing.artifact_store.ArtifactStore.put_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob()</span></code></a>) stages into a hidden
+temp file beside the blobs (<code class="docutils literal notranslate"><span class="pre">dol.write_content_addressed</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">.&lt;name&gt;.&lt;hex&gt;.tmp</span></code>; an older lacing’s <code class="docutils literal notranslate"><span class="pre">.blob-*.part</span></code> is listed
+too), and a filesystem catalog writes
 each record through <code class="docutils literal notranslate"><span class="pre">dol.atomic_write</span></code> (a hidden
 <code class="docutils literal notranslate"><span class="pre">.&lt;name&gt;.&lt;hex&gt;.tmp</span></code> sibling); both rename into place when complete,
 and a failed write unlinks its file. A process killed mid-write
@@ -1037,8 +1039,9 @@ accepts — regular files inside <code class="docutils literal notranslate"><spa
 a symlinked directory (<code class="docutils literal notranslate"><span class="pre">dol.Files</span></code> does, so its listing can yield
 files that live outside the root, or loop on a symlink cycle).
 Hidden entries are skipped, as <code class="docutils literal notranslate"><span class="pre">dol.Files</span></code> skips them, which also
-keeps the in-flight <code class="docutils literal notranslate"><span class="pre">.blob-*.part</span></code> spool files of
-<a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> out of the listing.</p>
+keeps the in-flight staging files of <a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> (dol’s
+hidden <code class="docutils literal notranslate"><span class="pre">.&lt;name&gt;.&lt;hex&gt;.tmp</span></code>, or an older version’s <code class="docutils literal notranslate"><span class="pre">.blob-*.part</span></code>)
+out of the listing.</p>
 <p>Yields nothing when no blob store is configured; other backends are
 iterated as they are.</p>
 <dl class="field-list simple">
@@ -1094,8 +1097,11 @@ atomic. <code class="docutils literal notranslate"><span class="pre">content_has
 <dt class="sig sig-object py" id="lacing.artifact_store.ArtifactStore.put_blob">
 <span class="sig-name descname"><span class="pre">put_blob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/artifact_store.html#ArtifactStore.put_blob"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.artifact_store.ArtifactStore.put_blob" title="Link to this definition">#</a></dt>
 <dd><p>Store <code class="docutils literal notranslate"><span class="pre">data</span></code> content-addressed; return its content hash.</p>
-<p>Idempotent: identical bytes always map to the same hash and overwrite
-an identical blob. Delegates to <a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> so there is
+<p>Idempotent: identical bytes always map to the same hash. On a
+filesystem store a blob already there with the same size is kept, not
+rewritten (lacing#192), so a re-put does not repair a same-size blob
+whose bytes went bad on disk; <code class="docutils literal notranslate"><span class="pre">resolve</span></code> with a pin and <code class="docutils literal notranslate"><span class="pre">read=True</span></code>
+is what checks the hash. Its file mode is kept too. Delegates to <a class="reference internal" href="#lacing.artifact_store.ArtifactStore.put_blob_stream" title="lacing.artifact_store.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> so there is
 exactly one write path — and therefore one atomicity story
 (lacing#25).</p>
 <dl class="field-list simple">
@@ -1129,7 +1135,10 @@ the name a reader could find only exists after the rename, which is
 atomic on POSIX and on Windows for same-directory renames — so
 <code class="docutils literal notranslate"><span class="pre">has_blob(h)</span> <span class="pre">==</span> <span class="pre">True</span></code> really does mean the full bytes are there;</p></li>
 <li><p>a failed or abandoned stream leaves nothing behind (the tempfile is
-unlinked).</p></li>
+unlinked);</p></li>
+<li><p>a blob already stored with the same size is kept, not rewritten
+(lacing#192): a re-put neither repairs a same-size blob whose bytes
+went bad nor resets its file mode.</p></li>
 </ul>
 <p>Backends without a <code class="docutils literal notranslate"><span class="pre">rootdir</span></code> (plain <code class="docutils literal notranslate"><span class="pre">dict</span></code>, object-store
 mappings) fall back to buffering the payload and assigning it whole —

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5574531b"></script>
+    <script src="../../_static/documentation_options.js?v=628cd971"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.135" />
+  <meta name="docsearch:version" content="0.0.136" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1393,8 +1393,11 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">put_blob</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Store ``data`` content-addressed; return its content hash.</span>
 
-<span class="sd">        Idempotent: identical bytes always map to the same hash and overwrite</span>
-<span class="sd">        an identical blob. Delegates to :meth:`put_blob_stream` so there is</span>
+<span class="sd">        Idempotent: identical bytes always map to the same hash. On a</span>
+<span class="sd">        filesystem store a blob already there with the same size is kept, not</span>
+<span class="sd">        rewritten (lacing#192), so a re-put does not repair a same-size blob</span>
+<span class="sd">        whose bytes went bad on disk; ``resolve`` with a pin and ``read=True``</span>
+<span class="sd">        is what checks the hash. Its file mode is kept too. Delegates to :meth:`put_blob_stream` so there is</span>
 <span class="sd">        exactly one write path — and therefore one atomicity story</span>
 <span class="sd">        (lacing#25).</span>
 
@@ -1427,7 +1430,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">          atomic on POSIX and on Windows for same-directory renames — so</span>
 <span class="sd">          ``has_blob(h) == True`` really does mean the full bytes are there;</span>
 <span class="sd">        - a failed or abandoned stream leaves nothing behind (the tempfile is</span>
-<span class="sd">          unlinked).</span>
+<span class="sd">          unlinked);</span>
+<span class="sd">        - a blob already stored with the same size is kept, not rewritten</span>
+<span class="sd">          (lacing#192): a re-put neither repairs a same-size blob whose bytes</span>
+<span class="sd">          went bad nor resets its file mode.</span>
 
 <span class="sd">        Backends without a ``rootdir`` (plain ``dict``, object-store</span>
 <span class="sd">        mappings) fall back to buffering the payload and assigning it whole —</span>
@@ -1622,8 +1628,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        a symlinked directory (``dol.Files`` does, so its listing can yield</span>
 <span class="sd">        files that live outside the root, or loop on a symlink cycle).</span>
 <span class="sd">        Hidden entries are skipped, as ``dol.Files`` skips them, which also</span>
-<span class="sd">        keeps the in-flight ``.blob-*.part`` spool files of</span>
-<span class="sd">        :meth:`put_blob_stream` out of the listing.</span>
+<span class="sd">        keeps the in-flight staging files of :meth:`put_blob_stream` (dol's</span>
+<span class="sd">        hidden ``.&lt;name&gt;.&lt;hex&gt;.tmp``, or an older version's ``.blob-*.part``)</span>
+<span class="sd">        out of the listing.</span>
 
 <span class="sd">        Yields nothing when no blob store is configured; other backends are</span>
 <span class="sd">        iterated as they are.</span>
@@ -1641,8 +1648,10 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">interrupted_writes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""The staging files of writes that never finished (lacing#104, #118).</span>
 
-<span class="sd">        :meth:`put_blob_stream` (and so :meth:`put_blob`) spools into a hidden</span>
-<span class="sd">        ``.blob-*.part`` file beside the blobs, and a filesystem catalog writes</span>
+<span class="sd">        :meth:`put_blob_stream` (and so :meth:`put_blob`) stages into a hidden</span>
+<span class="sd">        temp file beside the blobs (``dol.write_content_addressed``'s</span>
+<span class="sd">        ``.&lt;name&gt;.&lt;hex&gt;.tmp``; an older lacing's ``.blob-*.part`` is listed</span>
+<span class="sd">        too), and a filesystem catalog writes</span>
 <span class="sd">        each record through ``dol.atomic_write`` (a hidden</span>
 <span class="sd">        ``.&lt;name&gt;.&lt;hex&gt;.tmp`` sibling); both rename into place when complete,</span>
 <span class="sd">        and a failed write unlinks its file. A process killed mid-write</span>

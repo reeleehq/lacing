@@ -1,4 +1,4 @@
-> built 2026-12-08 11:12 UTC from 62086f5 (main) · lacing 0.0.135. Details: build_info.json
+> built 2026-12-08 14:03 UTC from dd66b00 (main) · lacing 0.0.136. Details: build_info.json
 
 # index.html.md
 
@@ -3176,8 +3176,10 @@ Return the whole catalog as a plain dict (e.g. for UI hydration).
 
 The staging files of writes that never finished (lacing#104, #118).
 
-[`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) (and so [`put_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob)) spools into a hidden
-`.blob-*.part` file beside the blobs, and a filesystem catalog writes
+[`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) (and so [`put_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob)) stages into a hidden
+temp file beside the blobs (`dol.write_content_addressed`’s
+`.<name>.<hex>.tmp`; an older lacing’s `.blob-*.part` is listed
+too), and a filesystem catalog writes
 each record through `dol.atomic_write` (a hidden
 `.<name>.<hex>.tmp` sibling); both rename into place when complete,
 and a failed write unlinks its file. A process killed mid-write
@@ -3223,8 +3225,9 @@ accepts — regular files inside `rootdir` — and never descends into
 a symlinked directory (`dol.Files` does, so its listing can yield
 files that live outside the root, or loop on a symlink cycle).
 Hidden entries are skipped, as `dol.Files` skips them, which also
-keeps the in-flight `.blob-*.part` spool files of
-[`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) out of the listing.
+keeps the in-flight staging files of [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) (dol’s
+hidden `.<name>.<hex>.tmp`, or an older version’s `.blob-*.part`)
+out of the listing.
 
 Yields nothing when no blob store is configured; other backends are
 iterated as they are.
@@ -3276,8 +3279,11 @@ True
 
 Store `data` content-addressed; return its content hash.
 
-Idempotent: identical bytes always map to the same hash and overwrite
-an identical blob. Delegates to [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is
+Idempotent: identical bytes always map to the same hash. On a
+filesystem store a blob already there with the same size is kept, not
+rewritten (lacing#192), so a re-put does not repair a same-size blob
+whose bytes went bad on disk; `resolve` with a pin and `read=True`
+is what checks the hash. Its file mode is kept too. Delegates to [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is
 exactly one write path — and therefore one atomicity story
 (lacing#25).
 
@@ -3308,7 +3314,10 @@ caller may rely on:
   atomic on POSIX and on Windows for same-directory renames — so
   `has_blob(h) == True` really does mean the full bytes are there;
 - a failed or abandoned stream leaves nothing behind (the tempfile is
-  unlinked).
+  unlinked);
+- a blob already stored with the same size is kept, not rewritten
+  (lacing#192): a re-put neither repairs a same-size blob whose bytes
+  went bad nor resets its file mode.
 
 Backends without a `rootdir` (plain `dict`, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -6145,8 +6154,10 @@ Return the whole catalog as a plain dict (e.g. for UI hydration).
 
 The staging files of writes that never finished (lacing#104, #118).
 
-[`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) (and so [`put_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob)) spools into a hidden
-`.blob-*.part` file beside the blobs, and a filesystem catalog writes
+[`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) (and so [`put_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob)) stages into a hidden
+temp file beside the blobs (`dol.write_content_addressed`’s
+`.<name>.<hex>.tmp`; an older lacing’s `.blob-*.part` is listed
+too), and a filesystem catalog writes
 each record through `dol.atomic_write` (a hidden
 `.<name>.<hex>.tmp` sibling); both rename into place when complete,
 and a failed write unlinks its file. A process killed mid-write
@@ -6192,8 +6203,9 @@ accepts — regular files inside `rootdir` — and never descends into
 a symlinked directory (`dol.Files` does, so its listing can yield
 files that live outside the root, or loop on a symlink cycle).
 Hidden entries are skipped, as `dol.Files` skips them, which also
-keeps the in-flight `.blob-*.part` spool files of
-[`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) out of the listing.
+keeps the in-flight staging files of [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) (dol’s
+hidden `.<name>.<hex>.tmp`, or an older version’s `.blob-*.part`)
+out of the listing.
 
 Yields nothing when no blob store is configured; other backends are
 iterated as they are.
@@ -6245,8 +6257,11 @@ True
 
 Store `data` content-addressed; return its content hash.
 
-Idempotent: identical bytes always map to the same hash and overwrite
-an identical blob. Delegates to [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) so there is
+Idempotent: identical bytes always map to the same hash. On a
+filesystem store a blob already there with the same size is kept, not
+rewritten (lacing#192), so a re-put does not repair a same-size blob
+whose bytes went bad on disk; `resolve` with a pin and `read=True`
+is what checks the hash. Its file mode is kept too. Delegates to [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) so there is
 exactly one write path — and therefore one atomicity story
 (lacing#25).
 
@@ -6277,7 +6292,10 @@ caller may rely on:
   atomic on POSIX and on Windows for same-directory renames — so
   `has_blob(h) == True` really does mean the full bytes are there;
 - a failed or abandoned stream leaves nothing behind (the tempfile is
-  unlinked).
+  unlinked);
+- a blob already stored with the same size is kept, not rewritten
+  (lacing#192): a re-put neither repairs a same-size blob whose bytes
+  went bad nor resets its file mode.
 
 Backends without a `rootdir` (plain `dict`, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -14587,7 +14605,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-08 11:12 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/62086f5e134a25950c858d162196c584ddbdd6da"><code>62086f5</code></a> on branch <code>main</code>, for **lacing 0.0.135** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 14:03 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dd66b0076fdeca235eae9c938eb1452ebda662b0"><code>dd66b00</code></a> on branch <code>main</code>, for **lacing 0.0.136** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -14596,7 +14614,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/62086f5e134a25950c858d162196c584ddbdd6da"><code>62086f5e134a25950c858d162196c584ddbdd6da</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dd66b0076fdeca235eae9c938eb1452ebda662b0"><code>dd66b0076fdeca235eae9c938eb1452ebda662b0</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14607,9 +14625,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48047069306">48047069306</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48075708811">48075708811</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>62086f5e134a25950c858d162196c584ddbdd6da</code> (in the history of the built commit) |
+| Event commit | <code>dd66b0076fdeca235eae9c938eb1452ebda662b0</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14634,13 +14652,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.135/">0.0.135</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.136/">0.0.136</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 62086f5e134a25950c858d162196c584ddbdd6da
+git checkout dd66b0076fdeca235eae9c938eb1452ebda662b0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
