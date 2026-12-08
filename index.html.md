@@ -319,6 +319,9 @@ GET    /annotations                        list with optional ?tier&start&end&re
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
 PATCH  /annotations                        [{id, patch, if_match}], all or none
+GET    /trash                              deleted annotations, newest first
+POST   /trash/{id}/restore                 put one back
+DELETE /trash/{id}                         drop it from the trash (the op-log keeps it)
 DELETE /annotations/{id}
 POST   /import?format=webvtt               upload a file in any registered format
 GET    /export?format=eaf                  dump store as a file

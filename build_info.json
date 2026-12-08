@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-08T11:00:39Z",
+  "built_at": "2026-12-08T11:12:40Z",
   "package": {
     "name": "lacing",
-    "version": "0.0.134",
+    "version": "0.0.135",
     "display_name": "lacing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "8948f88605671aad0ee0fa20111862bb680bf0b3",
-    "short_commit": "8948f88",
+    "commit": "62086f5e134a25950c858d162196c584ddbdd6da",
+    "short_commit": "62086f5",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/lacing",
-    "commit_url": "https://github.com/reeleehq/lacing/commit/8948f88605671aad0ee0fa20111862bb680bf0b3",
+    "commit_url": "https://github.com/reeleehq/lacing/commit/62086f5e134a25950c858d162196c584ddbdd6da",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/lacing",
-    "sha": "8948f88605671aad0ee0fa20111862bb680bf0b3",
+    "sha": "62086f5e134a25950c858d162196c584ddbdd6da",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48045026423",
-    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48045026423",
+    "run_id": "48047069306",
+    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48047069306",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.134",
+    "latest": "0.0.135",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 8948f88605671aad0ee0fa20111862bb680bf0b3\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 62086f5e134a25950c858d162196c584ddbdd6da\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
