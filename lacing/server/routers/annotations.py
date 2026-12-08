@@ -173,7 +173,8 @@ def delete_annotation(
         removed = store.remove(annotation_id)
         if removed is None:
             raise HTTPException(
-                status.HTTP_404_NOT_FOUND, detail=f"annotation {annotation_id} not found"
+                status.HTTP_404_NOT_FOUND,
+                detail=f"annotation {annotation_id} not found",
             )
         clock = oplog.append(
             "remove_annotation",
@@ -400,12 +401,17 @@ def update_annotations(
             try:
                 if item.id not in current:
                     raise HTTPException(
-                        status.HTTP_404_NOT_FOUND, detail=f"annotation {item.id} not found"
+                        status.HTTP_404_NOT_FOUND,
+                        detail=f"annotation {item.id} not found",
                     )
                 updated.append(_patched(current[item.id], item.patch, item.if_match))
             except HTTPException as exc:
                 failures.append(
-                    {"id": str(item.id), "status": exc.status_code, "detail": exc.detail}
+                    {
+                        "id": str(item.id),
+                        "status": exc.status_code,
+                        "detail": exc.detail,
+                    }
                 )
         if failures:
             raise HTTPException(failures[0]["status"], detail=failures)
