@@ -72,6 +72,10 @@ def check_alpha_adapter(
         # 2. Perfect agreement is 1.
         agree = _with_missing([[1, 2, 3, 3], [1, 2, 3, 3]], missing)
         assert alpha(agree, level) == 1.0, f"{level}: perfect agreement must be 1.0"
+        same = _with_missing([[2, 2, None], [2, 2, 2]], missing)
+        assert alpha(same, level) == 1.0, (
+            f"{level}: every rating the same value is perfect agreement, 1.0 (not NaN)"
+        )
         # 3. A unit rated once carries no information: appending one changes nothing.
         lonely = _with_missing([row + [None] for row in _K2011], missing)
         lonely[0][-1] = 5

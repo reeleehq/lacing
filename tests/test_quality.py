@@ -376,3 +376,18 @@ def test_the_ordinal_level_is_the_definition(seed):
     assert krippendorff_alpha(rows, distance="ordinal") == pytest.approx(
         krippendorff_alpha(rows, distance=oracle)
     )
+
+
+def test_a_numpy_float32_nan_is_missing_not_a_label():
+    """A float32 NaN is not a ``float`` instance; it read as a label and gave 0.464
+    instead of 0.743 on Krippendorff's 2011 example."""
+    np = pytest.importorskip("numpy")
+    from lacing.quality import krippendorff_alpha
+    from lacing.testing.alpha_contract import _K2011, _K2011_ALPHA
+
+    rows = np.array(
+        [[np.nan if v is None else v for v in row] for row in _K2011], dtype=np.float32
+    )
+    assert round(krippendorff_alpha(rows.tolist(), distance="nominal"), 3) == 0.743  # float
+    as_f32 = [list(row) for row in rows]  # numpy float32 scalars, NaN included
+    assert round(krippendorff_alpha(as_f32, distance="nominal"), 3) == _K2011_ALPHA["nominal"]

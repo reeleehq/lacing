@@ -17,7 +17,7 @@ Pure functions — no numpy dependency in Phase 0.
 
 from __future__ import annotations
 
-import math
+import numbers
 from collections import Counter
 from collections.abc import Hashable, Iterable, Sequence
 from typing import Callable, Literal, TypeVar
@@ -148,8 +148,12 @@ def _resolve_distance(
 
 
 def _is_missing(x: object) -> bool:
-    """``None`` or a float NaN (how pandas marks a missing rating)."""
-    return x is None or (isinstance(x, float) and math.isnan(x))
+    """``None`` or a NaN of any numeric type (how pandas marks a missing rating).
+
+    A NaN is the only value unequal to itself, which also catches numpy's ``float32``
+    and ``float16`` NaN (not ``float`` instances), so they are never read as a label.
+    """
+    return x is None or (isinstance(x, numbers.Number) and x != x)
 
 
 def _pair_disagreement(counts: Counter, distance: Callable[[T, T], float]) -> float:
