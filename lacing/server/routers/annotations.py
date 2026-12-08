@@ -4,11 +4,13 @@ POST   /annotations                 create
 GET    /annotations                 list (filter by tier + time window + relation)
 GET    /annotations/{id}            get one (returns ETag header)
 PATCH  /annotations/{id}            partial update (requires If-Match)
+PATCH  /annotations                 several partial updates, all or none
 DELETE /annotations/{id}            remove
 """
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -27,6 +29,7 @@ from lacing.model import (
 from lacing.server.deps import get_oplog, get_store
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.operations import default_provenance
+from lacing.store.postgres import TierOverlapError
 from lacing.time import RationalTime, TimeInterval
 
 
@@ -55,6 +58,9 @@ class AnnotationIn(BaseModel):
     provenance: dict[str, Any] | None = None
     confidence: float | None = None
 
+
+#: Entries one ``PATCH /annotations`` may carry.
+MAX_BATCH_PATCH = 1000
 
 #: Unprocessable content: a well-formed request whose values are invalid
 #: (starlette renamed the constant; the code is what the wire carries).
@@ -257,21 +263,10 @@ class AnnotationPatch(BaseModel):
     confidence: float | None = None
 
 
-@router.patch("/{annotation_id}")
-def update_annotation(
-    annotation_id: UUID,
-    patch: AnnotationPatch,
-    response: Response,
-    if_match: str | None = Header(None, alias="If-Match"),
-    store=Depends(get_store),
-    oplog=Depends(get_oplog),
-) -> dict[str, Any]:
-    """Partial update with optimistic concurrency.
-
-    Requires an ``If-Match`` header carrying the current ETag (or ``*``).
-    Returns 412 Precondition Failed on mismatch.
-    """
-    current = _find(store, annotation_id)
+def _patched(
+    current: Annotation, patch: AnnotationPatch, if_match: str | None
+) -> Annotation:
+    """``current`` with ``patch`` applied; HTTPException if it may not be."""
     current_etag = annotation_etag(current)
 
     try:
@@ -306,14 +301,107 @@ def update_annotation(
         updated = Annotation.model_validate({**current.model_dump(), **updates})
     except ValidationError as exc:
         raise HTTPException(_UNPROCESSABLE, detail=str(exc)) from exc
-    store.update(updated)  # one write: no moment where the id is in neither place
+    return updated
 
-    clock = oplog.append(
+
+def _log_update(oplog: Any, updated: Annotation) -> int:
+    return oplog.append(
         "update_annotation",
         target_id=str(updated.id),
         payload={"annotation": updated.model_dump(mode="json")},
         actor=updated.provenance.was_attributed_to,
     )
+
+
+@router.patch("/{annotation_id}")
+def update_annotation(
+    annotation_id: UUID,
+    patch: AnnotationPatch,
+    response: Response,
+    if_match: str | None = Header(None, alias="If-Match"),
+    store=Depends(get_store),
+    oplog=Depends(get_oplog),
+) -> dict[str, Any]:
+    """Partial update with optimistic concurrency.
+
+    Requires an ``If-Match`` header carrying the current ETag (or ``*``).
+    Returns 412 Precondition Failed on mismatch.
+    """
+    updated = _patched(_find(store, annotation_id), patch, if_match)
+    store.update(updated)  # one write: no moment where the id is in neither place
+
+    clock = _log_update(oplog, updated)
     response.headers["ETag"] = annotation_etag(updated)
     response.headers["X-Lacing-Clock"] = str(clock)
     return updated.model_dump(mode="json")
+
+
+class BatchPatchItem(BaseModel):
+    """One entry of ``PATCH /annotations``."""
+
+    model_config = {"extra": "forbid"}
+
+    id: UUID
+    patch: AnnotationPatch
+    if_match: str | None = None
+
+
+@router.patch("")
+def update_annotations(
+    items: list[BatchPatchItem],
+    response: Response,
+    store=Depends(get_store),
+    oplog=Depends(get_oplog),
+) -> list[dict[str, Any]]:
+    """Apply up to :data:`MAX_BATCH_PATCH` partial updates, all of them or none.
+
+    Each entry is checked as ``PATCH /annotations/{id}`` checks it. If any fails,
+    nothing is written and the response carries the first failure's status, with
+    ``detail`` listing every failing entry as ``{id, status, detail}``. A write the
+    store refuses (unregistered tier, overlap) fails the whole batch the same way.
+    On success returns ``[{"annotation": ..., "etag": ...}]`` in the order given.
+    """
+    if not hasattr(store, "update_many"):
+        raise HTTPException(
+            status.HTTP_501_NOT_IMPLEMENTED, detail="store cannot update in batches"
+        )
+    if not 0 < len(items) <= MAX_BATCH_PATCH:
+        raise HTTPException(
+            _UNPROCESSABLE, detail=f"give 1 to {MAX_BATCH_PATCH} entries"
+        )
+    if len({item.id for item in items}) != len(items):
+        raise HTTPException(_UNPROCESSABLE, detail="an id appears more than once")
+    wanted = {item.id for item in items}
+    current = {a.id: a for a in store.all() if a.id in wanted}
+
+    updated, failures = [], []
+    for item in items:
+        try:
+            if item.id not in current:
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND, detail=f"annotation {item.id} not found"
+                )
+            updated.append(_patched(current[item.id], item.patch, item.if_match))
+        except HTTPException as exc:
+            failures.append(
+                {"id": str(item.id), "status": exc.status_code, "detail": exc.detail}
+            )
+    if failures:
+        raise HTTPException(failures[0]["status"], detail=failures)
+
+    try:
+        store.update_many(updated)
+    except KeyError as exc:  # removed since it was read
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail=f"annotation {exc} not found"
+        ) from exc
+    except TierOverlapError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(_UNPROCESSABLE, detail=f"store refused: {exc}") from exc
+    for annotation in updated:
+        response.headers["X-Lacing-Clock"] = str(_log_update(oplog, annotation))
+    return [
+        {"annotation": a.model_dump(mode="json"), "etag": annotation_etag(a)}
+        for a in updated
+    ]

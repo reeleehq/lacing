@@ -868,6 +868,16 @@ class PostgresStore:
             raise KeyError(key)
         return [self._row_to_annotation(dict(zip(cols, r))) for r in rows]
 
+    def update_many(self, annotations: Iterable[Annotation]) -> None:
+        """:meth:`update` several in one transaction: all of them, or none.
+
+        Rows are written in the order given, so on a tier with no-overlap
+        enforcement a move must not overlap an annotation not yet moved.
+        """
+        with self._transaction():
+            for annotation in annotations:
+                self.update(annotation)
+
     def __setitem__(self, key: TimeInterval, value: list[Annotation]) -> None:
         sv, ev = self._key_endpoints(key)
         scope, params = self._scope()

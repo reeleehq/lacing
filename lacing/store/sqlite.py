@@ -413,41 +413,50 @@ class SqliteStore:
         transaction's uncommitted state — they get the old annotation or the
         new one, never neither (lacing#66).
         """
-        cols, values = _annotation_to_row(annotation)
-        assignments = [(c, v) for c, v in zip(cols, values) if c != "id"]
+        self.update_many([annotation])
+
+    def update_many(self, annotations: Iterable[Annotation]) -> None:
+        """:meth:`update` several in one transaction: all of them, or none."""
+        annotations = list(annotations)
         with self._lock:
             cur = self._conn.cursor()
             cur.execute("BEGIN IMMEDIATE")
             try:
-                row = cur.execute(
-                    "SELECT rowid FROM annotations WHERE id = ?", (str(annotation.id),)
-                ).fetchone()
-                if row is None:
-                    raise KeyError(annotation.id)
-                rowid = row["rowid"]
-                cur.execute(
-                    f"UPDATE annotations SET {', '.join(f'{c} = ?' for c, _ in assignments)} "
-                    "WHERE id = ?",
-                    (*(v for _, v in assignments), str(annotation.id)),
-                )
-                cur.execute("DELETE FROM annotations_rtree WHERE rowid = ?", (rowid,))
-                iv = annotation.interval
-                if iv is not None:
-                    start_s = float(iv.start.to_fraction())
-                    end_s = float(iv.end.to_fraction())
-                    cur.execute(
-                        "INSERT INTO annotations_rtree (rowid, start_seconds, end_seconds) "
-                        "VALUES (?, ?, ?)",
-                        (
-                            rowid,
-                            math.nextafter(start_s, -math.inf),
-                            math.nextafter(end_s, math.inf),
-                        ),
-                    )
+                for annotation in annotations:
+                    self._replace_row(cur, annotation)
                 cur.execute("COMMIT")
             except BaseException:
                 cur.execute("ROLLBACK")
                 raise
+
+    def _replace_row(self, cur: sqlite3.Cursor, annotation: Annotation) -> None:
+        cols, values = _annotation_to_row(annotation)
+        assignments = [(c, v) for c, v in zip(cols, values) if c != "id"]
+        row = cur.execute(
+            "SELECT rowid FROM annotations WHERE id = ?", (str(annotation.id),)
+        ).fetchone()
+        if row is None:
+            raise KeyError(annotation.id)
+        rowid = row["rowid"]
+        cur.execute(
+            f"UPDATE annotations SET {', '.join(f'{c} = ?' for c, _ in assignments)} "
+            "WHERE id = ?",
+            (*(v for _, v in assignments), str(annotation.id)),
+        )
+        cur.execute("DELETE FROM annotations_rtree WHERE rowid = ?", (rowid,))
+        iv = annotation.interval
+        if iv is not None:
+            start_s = float(iv.start.to_fraction())
+            end_s = float(iv.end.to_fraction())
+            cur.execute(
+                "INSERT INTO annotations_rtree (rowid, start_seconds, end_seconds) "
+                "VALUES (?, ?, ?)",
+                (
+                    rowid,
+                    math.nextafter(start_s, -math.inf),
+                    math.nextafter(end_s, math.inf),
+                ),
+            )
 
     def _fetchall(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         """Run a read under the store lock, so it never lands inside a transaction

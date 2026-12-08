@@ -9,6 +9,7 @@ won't appear in interval queries.
 from __future__ import annotations
 
 import threading
+from contextlib import suppress
 from collections.abc import Iterable, Iterator
 from contextlib import AbstractContextManager
 from fractions import Fraction
@@ -315,6 +316,30 @@ class MemoryStore:
         return self._tiers.get(name)
 
     # --- bulk ---------------------------------------------------------------
+
+    def update_many(self, annotations: Iterable[Annotation]) -> None:
+        """:meth:`update` several at once: all of them, or none.
+
+        Raises ``KeyError`` before writing anything if an id is not in the store. A
+        failed write is rolled back, which a crash of the process cannot be.
+        """
+        annotations = list(annotations)
+        with self._lock:
+            before = {a.id: a for a in self.all()}
+            missing = [a.id for a in annotations if a.id not in before]
+            if missing:
+                raise KeyError(missing[0])
+            done = []
+            try:
+                for annotation in annotations:
+                    self.update(annotation)
+                    done.append(annotation.id)
+            except BaseException:
+                for annotation_id in done:
+                    # each on its own: one failing restore must not stop the rest
+                    with suppress(Exception):
+                        self.update(before[annotation_id])
+                raise
 
     def extend(self, annotations: Iterable[Annotation]) -> None:
         """Add several annotations at once."""
