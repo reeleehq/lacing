@@ -570,3 +570,44 @@ def test_delete_tier_with_annotations_is_refused(client, store):
     refused = client.delete("/tiers/words")
     assert refused.status_code == 409 and "1 annotation" in refused.json()["detail"]
     assert store.get_tier("words") is not None
+
+
+def _two_annotations(client):
+    created = [
+        client.post(
+            "/annotations", json=_annotation_payload(start_ms=s, end_ms=s + 100)
+        )
+        for s in (0, 1000)
+    ]
+    return [(r.json()["id"], r.headers["ETag"]) for r in created]
+
+
+def test_batch_patch_applies_all_and_returns_new_etags(client, oplog):
+    pairs = _two_annotations(client)
+    before = oplog.latest_clock()
+    items = [{"id": i, "patch": {"confidence": 0.5}, "if_match": e} for i, e in pairs]
+    done = client.patch("/annotations", json=items)
+    assert done.status_code == 200
+    assert [a["confidence"] for a in done.json()] == [0.5, 0.5]
+    assert oplog.latest_clock() == before + 2
+    for row in done.json():
+        assert client.get(f"/annotations/{row['id']}").headers["ETag"] == row["etag"]
+
+
+def test_batch_patch_writes_nothing_when_one_entry_fails(client, oplog):
+    (first, etag), (second, _) = _two_annotations(client)
+    before = oplog.latest_clock()
+    refused = client.patch(
+        "/annotations",
+        json=[
+            {"id": first, "patch": {"confidence": 0.5}, "if_match": etag},
+            {"id": second, "patch": {"confidence": 0.5}, "if_match": '"stale"'},
+        ],
+    )
+    assert refused.status_code == 412
+    assert [f["id"] for f in refused.json()["detail"]] == [second]
+    assert client.get(f"/annotations/{first}").json()["confidence"] is None
+    assert oplog.latest_clock() == before
+
+    twice = [{"id": first, "patch": {}, "if_match": "*"}] * 2
+    assert client.patch("/annotations", json=twice).status_code == 422
