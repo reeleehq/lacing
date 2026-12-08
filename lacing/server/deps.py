@@ -32,6 +32,8 @@ from typing import Any
 
 from fastapi import Depends
 
+from lacing.server.trash_bin import trash_for
+
 #: Held by every mutating route across read, check, write and op-log append, so an
 #: ``If-Match`` check cannot be overtaken and the log keeps the order of the writes.
 #: It serialises one server process; separate processes sharing a database are not
@@ -92,15 +94,11 @@ def get_oplog() -> Any:
 def get_trash(store: Any = Depends(get_store)) -> MutableMapping:
     """FastAPI dependency: where deleted annotations are kept, ``id -> entry``.
 
-    The default is an in-memory dict held by the store object itself, so one
-    store's deletions are never listed through another, and they last as long as
-    the process. Override with a persistent mapping (a ``dol`` store, one per
-    project) via ``app.dependency_overrides[get_trash]``.
+    The default (:func:`~lacing.server.trash_bin.trash_for`) is in memory. For one
+    that survives a restart, override this with a persistent mapping, and make the
+    override depend on :func:`get_store` or the request so projects stay apart.
     """
-    trash = getattr(store, "_server_trash", None)
-    if trash is None:
-        trash = store._server_trash = {}
-    return trash
+    return trash_for(store)
 
 
 def reset_default_store() -> None:

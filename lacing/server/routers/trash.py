@@ -37,7 +37,9 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
 @router.get("")
 def list_trash(trash=Depends(get_trash)) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
-    return sorted(trash.values(), key=lambda e: e["deleted_at"], reverse=True)
+    with write_lock:  # a delete must not resize the bin while it is read
+        entries = list(trash.values())
+    return sorted(entries, key=lambda e: e["deleted_at"], reverse=True)
 
 
 @router.post("/{annotation_id}/restore", status_code=status.HTTP_201_CREATED)
@@ -50,8 +52,8 @@ def restore(
 ) -> dict[str, Any]:
     """Put a deleted annotation back under its own id, and drop the trash entry.
 
-    409 if that id is in the store again; 422 if the store refuses it (its tier
-    is gone).
+    409 if that id is in the store again; 422 if the store refuses it because its
+    tier is gone (stores that accept unregistered tiers just take it back).
     """
     with write_lock:
         annotation = Annotation.model_validate(
@@ -62,8 +64,17 @@ def restore(
                 status.HTTP_409_CONFLICT,
                 detail=f"annotation {annotation_id} already exists",
             )
-        with _refusals_as_http():
-            store.add(annotation)
+        try:
+            with _refusals_as_http():
+                store.add(annotation)
+        except HTTPException:
+            raise
+        except Exception as exc:  # e.g. a database's own constraint error
+            if store.get_tier(annotation.tier) is not None:
+                raise
+            raise HTTPException(
+                422, detail=f"tier {annotation.tier!r} is gone"
+            ) from exc
         annotation = _as_stored(store, annotation)
         clock = oplog.append(
             "add_annotation",
@@ -79,7 +90,10 @@ def restore(
 
 @router.delete("/{annotation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def purge(annotation_id: UUID, trash=Depends(get_trash)) -> Response:
-    """Drop an entry from the trash. (The op-log still records what happened.)"""
+    """Drop an entry from the trash.
+
+    Not an erasure: the op-log still holds the annotation as it was added.
+    """
     with write_lock:
         _entry(trash, annotation_id)
         del trash[str(annotation_id)]
