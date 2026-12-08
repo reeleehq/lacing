@@ -14,8 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from lacing.server.deps import get_oplog, get_store
-from lacing.server.operations import TierInUseError, remove_tier
-from lacing.tier import Tier, TierStereotype
+from lacing.server.operations import remove_tier
+from lacing.tier import Tier, TierInUseError, TierStereotype
 
 
 router = APIRouter(prefix="/tiers", tags=["tiers"])

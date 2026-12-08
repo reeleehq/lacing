@@ -19,7 +19,7 @@ from intervaltree import Interval, IntervalTree
 from lacing.allen import PREDICATE_BY_RELATION, AllenRelation
 from lacing.model import Annotation
 from lacing.store.locking import NamedLocks
-from lacing.tier import Tier
+from lacing.tier import Tier, require_unused
 from lacing.time import TimeInterval
 
 
@@ -299,8 +299,16 @@ class MemoryStore:
         self._tiers[tier.name] = tier
 
     def remove_tier(self, name: str) -> Tier | None:
-        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
-        return self._tiers.pop(name, None)
+        """Unregister an unused tier; return it, or ``None`` if absent.
+
+        Raises ``lacing.tier.TierInUseError`` while annotations or child tiers
+        refer to it.
+        """
+        with self._lock:
+            if name not in self._tiers:
+                return None
+            require_unused(name, tiers=self.tiers(), annotations=self.by_tier(name))
+            return self._tiers.pop(name)
 
     def get_tier(self, name: str) -> Tier | None:
         """Return the tier with the given name, or ``None``."""

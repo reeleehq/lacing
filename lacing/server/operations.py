@@ -103,29 +103,28 @@ def add_tier(
     return tier
 
 
-class TierInUseError(ValueError):
-    """A tier cannot be removed while annotations or child tiers refer to it."""
-
-
 def remove_tier(
     store: Any, oplog: Any, name: str, *, actor: str = "anonymous"
 ) -> int | None:
-    """Remove an empty tier and record a ``remove_tier`` op-log entry.
+    """Remove an unused tier and record a ``remove_tier`` op-log entry.
 
-    Returns the entry's clock, or ``None`` if there was no such tier. Raises
-    :class:`TierInUseError` while annotations are in it or tiers name it as parent,
-    so removing a tier never orphans anything.
+    Returns the entry's clock, or ``None`` if there was no such tier. The store
+    raises :class:`~lacing.tier.TierInUseError` while anything refers to the tier.
     """
-    if store.get_tier(name) is None:
+    tier = store.remove_tier(name)
+    if tier is None:
         return None
-    children = sorted(t.name for t in store.tiers() if t.parent == name)
-    if children:
-        raise TierInUseError(f"tier {name!r} is the parent of {children}")
-    n = sum(a.tier == name for a in store.all())
-    if n:
-        raise TierInUseError(f"tier {name!r} still has {n} annotation(s)")
-    store.remove_tier(name)
-    return oplog.append("remove_tier", target_id=name, payload={}, actor=actor)
+    return oplog.append(
+        "remove_tier",
+        target_id=name,
+        payload={
+            "name": tier.name,
+            "stereotype": tier.stereotype.value,
+            "parent": tier.parent,
+            "metadata": tier.metadata,
+        },
+        actor=actor,
+    )
 
 
 def list_tiers(store: Any) -> list[Tier]:

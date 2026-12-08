@@ -83,7 +83,7 @@ from lacing.model import (
     Reference,
 )
 from lacing.store.locking import advisory_lock_id
-from lacing.tier import Tier, TierStereotype
+from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import LossyTimeConversionError, RationalTime, TimeInterval
 
 
@@ -645,18 +645,38 @@ class PostgresStore:
                 cur.execute(stmt)
 
     def remove_tier(self, name: str) -> Tier | None:
-        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
+        """Unregister an unused tier; return it, or ``None`` if absent.
+
+        Raises ``lacing.tier.TierInUseError`` while annotations or child tiers
+        refer to it.
+        """
         tier = self.get_tier(name)
         if tier is None:
             return None
-        if self.is_no_overlap_enforced(name):
-            self.add_tier(tier, enforce_no_overlap=False)  # drops the constraint
-        with self._conn.cursor() as cur:
-            cur.execute(
-                "DELETE FROM tiers "
-                "WHERE owner_id = %s AND project_id = %s AND name = %s",
-                (self._owner_id, self._project_id, name),
-            )
+        require_unused(name, tiers=self.tiers(), annotations=self.by_tier(name))
+        constraint = self._exclusion_constraint_name(name)
+        # Constraint names are cut and normalised, so another tier can share one.
+        drop = self.is_no_overlap_enforced(name) and not any(
+            self._exclusion_constraint_name(t.name) == constraint
+            and self.is_no_overlap_enforced(t.name)
+            for t in self.tiers()
+            if t.name != name
+        )
+        try:
+            with self._transaction(), self._conn.cursor() as cur:
+                if drop:
+                    cur.execute(
+                        self._sql.SQL(
+                            "ALTER TABLE annotations DROP CONSTRAINT IF EXISTS {name}"
+                        ).format(name=self._sql.Identifier(constraint))
+                    )
+                cur.execute(
+                    "DELETE FROM tiers "
+                    "WHERE owner_id = %s AND project_id = %s AND name = %s",
+                    (self._owner_id, self._project_id, name),
+                )
+        except self._psycopg.errors.ForeignKeyViolation as exc:
+            raise TierInUseError(f"tier {name!r} is in use") from exc
         return tier
 
     def _exclusion_constraint_name(self, tier_name: str) -> str:

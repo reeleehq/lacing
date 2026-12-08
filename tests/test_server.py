@@ -564,17 +564,9 @@ def test_delete_tier_removes_only_an_unused_tier(client, store, oplog):
     assert [t["name"] for t in snapshot["tiers"]] == ["words"]
 
 
-def test_delete_tier_with_annotations_is_refused(client, store, oplog):
-    from lacing.server.operations import TierInUseError, remove_tier
-    from lacing.store.memory import MemoryStore
-    from lacing.tier import Tier
-
-    class _Busy(MemoryStore):
-        def all(self):
-            yield type("A", (), {"tier": "words"})()
-
-    busy = _Busy()
-    busy.add_tier(Tier("words"))
-    with pytest.raises(TierInUseError, match="1 annotation"):
-        remove_tier(busy, oplog, "words")
-    assert busy.get_tier("words") is not None
+def test_delete_tier_with_annotations_is_refused(client, store):
+    client.post("/tiers", json={"name": "words"})
+    assert client.post("/annotations", json=_annotation_payload()).status_code == 201
+    refused = client.delete("/tiers/words")
+    assert refused.status_code == 409 and "1 annotation" in refused.json()["detail"]
+    assert store.get_tier("words") is not None

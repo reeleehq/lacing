@@ -355,7 +355,14 @@ def _apply(store: Any, entry: OpLogEntry) -> None:
         store.add_tier(tier)
 
     elif op == "remove_tier":
-        store.remove_tier(entry.target_id)
+        from lacing.tier import TierInUseError
+
+        remove = getattr(store, "remove_tier", None)
+        if callable(remove):
+            try:
+                remove(entry.target_id)
+            except TierInUseError:
+                pass  # imports are not logged, so a replay can hold more than ran
 
     elif op == "add_annotation":
         from lacing.model import Annotation
