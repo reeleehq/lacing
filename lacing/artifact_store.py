@@ -657,8 +657,8 @@ class ArtifactStore(MutableMapping):
         Idempotent: identical bytes always map to the same hash. On a
         filesystem store a blob already there with the same size is kept, not
         rewritten (lacing#192), so a re-put does not repair a same-size blob
-        whose bytes went bad on disk; ``resolve`` with a pin is what checks the
-        hash. Its file mode is kept too. Delegates to :meth:`put_blob_stream` so there is
+        whose bytes went bad on disk; ``resolve`` with a pin and ``read=True``
+        is what checks the hash. Its file mode is kept too. Delegates to :meth:`put_blob_stream` so there is
         exactly one write path — and therefore one atomicity story
         (lacing#25).
 
