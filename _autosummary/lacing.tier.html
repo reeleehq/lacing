@@ -30,8 +30,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
@@ -39,12 +39,12 @@
     <link rel="stylesheet" type="text/css" href="../_static/epythet.css?v=37d13f4f" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=0d7dcda5"></script>
+    <script src="../_static/documentation_options.js?v=a90549bc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.130" />
+  <meta name="docsearch:version" content="0.0.131" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -467,7 +467,10 @@ ANN-DOC §C and OSS-DOC tier-2.4.</p>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.tier.validate_tier_constraint" title="lacing.tier.validate_tier_constraint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_tier_constraint</span></code></a>(parent, child, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.tier.require_unused" title="lacing.tier.require_unused"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_unused</span></code></a>(name, *, tiers, annotations)</p></td>
+<td><p>Raise <a class="reference internal" href="#lacing.tier.TierInUseError" title="lacing.tier.TierInUseError"><code class="xref py py-class docutils literal notranslate"><span class="pre">TierInUseError</span></code></a> unless nothing refers to the tier <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.tier.validate_tier_constraint" title="lacing.tier.validate_tier_constraint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_tier_constraint</span></code></a>(parent, child, ...)</p></td>
 <td><p>Check that <code class="docutils literal notranslate"><span class="pre">child_intervals</span></code> satisfy <code class="docutils literal notranslate"><span class="pre">child.stereotype</span></code> against <code class="docutils literal notranslate"><span class="pre">parent_intervals</span></code>.</p></td>
 </tr>
 </tbody>
@@ -481,6 +484,15 @@ ANN-DOC §C and OSS-DOC tier-2.4.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#lacing.tier.TierStereotype" title="lacing.tier.TierStereotype"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TierStereotype</span></code></a>(*values)</p></td>
 <td><p>Constraints on how a child tier relates to its parent tier.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.tier.TierInUseError" title="lacing.tier.TierInUseError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TierInUseError</span></code></a></p></td>
+<td><p>A tier cannot be removed while annotations or child tiers refer to it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -543,6 +555,13 @@ This matches ELAN’s TIME_ORDER indirection (see ANN-DOC §C).</p>
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="lacing.tier.TierInUseError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.tier.</span></span><span class="sig-name descname"><span class="pre">TierInUseError</span></span><a class="reference internal" href="../_modules/lacing/tier.html#TierInUseError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.tier.TierInUseError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>A tier cannot be removed while annotations or child tiers refer to it.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="lacing.tier.TierStereotype">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.tier.</span></span><span class="sig-name descname"><span class="pre">TierStereotype</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/tier.html#TierStereotype"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.tier.TierStereotype" title="Link to this definition">#</a></dt>
@@ -579,6 +598,18 @@ This matches ELAN’s TIME_ORDER indirection (see ANN-DOC §C).</p>
 <dd><p>Children fully partition the parent’s interval (no gaps, no overlap).</p>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.tier.require_unused">
+<span class="sig-prename descclassname"><span class="pre">lacing.tier.</span></span><span class="sig-name descname"><span class="pre">require_unused</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tiers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/tier.html#require_unused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.tier.require_unused" title="Link to this definition">#</a></dt>
+<dd><p>Raise <a class="reference internal" href="#lacing.tier.TierInUseError" title="lacing.tier.TierInUseError"><code class="xref py py-class docutils literal notranslate"><span class="pre">TierInUseError</span></code></a> unless nothing refers to the tier <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tiers</span></code> are the registered tiers and <code class="docutils literal notranslate"><span class="pre">annotations</span></code> those filed under <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -654,6 +685,7 @@ in isolation and reusable from server validators and UI plugins alike.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.Tier.to_wire"><code class="docutils literal notranslate"><span class="pre">Tier.to_wire()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.TierInUseError"><code class="docutils literal notranslate"><span class="pre">TierInUseError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.TierStereotype"><code class="docutils literal notranslate"><span class="pre">TierStereotype</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.TierStereotype.INCLUDED_IN"><code class="docutils literal notranslate"><span class="pre">TierStereotype.INCLUDED_IN</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.TierStereotype.NONE"><code class="docutils literal notranslate"><span class="pre">TierStereotype.NONE</span></code></a></li>
@@ -662,6 +694,7 @@ in isolation and reusable from server validators and UI plugins alike.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.TierStereotype.TIME_SUBDIVISION"><code class="docutils literal notranslate"><span class="pre">TierStereotype.TIME_SUBDIVISION</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.require_unused"><code class="docutils literal notranslate"><span class="pre">require_unused()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.tier.validate_tier_constraint"><code class="docutils literal notranslate"><span class="pre">validate_tier_constraint()</span></code></a></li>
 </ul>
   </nav></div>
@@ -688,8 +721,8 @@ in isolation and reusable from server validators and UI plugins alike.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -701,7 +734,7 @@ in isolation and reusable from server validators and UI plugins alike.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

@@ -8,6 +8,7 @@ lacing.tier
 
    .. autosummary::
    
+      require_unused
       validate_tier_constraint
    
    .. rubric:: Classes
@@ -16,4 +17,10 @@ lacing.tier
    
       Tier
       TierStereotype
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      TierInUseError
    

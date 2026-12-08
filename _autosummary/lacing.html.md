@@ -1213,6 +1213,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update(annotation)
 
 Replace the stored annotation that has the same id.
@@ -1366,6 +1376,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### starts(query)
 
 Yield annotations that start with the query interval but end earlier (Allen `starts`).
@@ -1475,7 +1495,7 @@ Rebuild an entry from [`to_dict()`](#lacing.OpLogEntry.to_dict) output.
 #### operation *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `add_annotation`, `remove_annotation`, `update_annotation`,
-`add_tier`, `set_meta`, `import_batch`.
+`add_tier`, `remove_tier`, `set_meta`, `import_batch`.
 
 * **Type:**
   One of
@@ -2035,6 +2055,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 

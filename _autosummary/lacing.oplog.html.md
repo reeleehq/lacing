@@ -116,7 +116,7 @@ Rebuild an entry from [`to_dict()`](#lacing.oplog.OpLogEntry.to_dict) output.
 #### operation *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `add_annotation`, `remove_annotation`, `update_annotation`,
-`add_tier`, `set_meta`, `import_batch`.
+`add_tier`, `remove_tier`, `set_meta`, `import_batch`.
 
 * **Type:**
   One of

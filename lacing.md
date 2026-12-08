@@ -1,4 +1,4 @@
-> built 2026-12-07 05:59 UTC from 8cfa0ee (main) · lacing 0.0.130. Details: build_info.json
+> built 2026-12-08 10:12 UTC from 3d431e4 (main) · lacing 0.0.131. Details: build_info.json
 
 # index.html.md
 
@@ -6678,6 +6678,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update(annotation)
 
 Replace the stored annotation that has the same id.
@@ -6831,6 +6841,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### starts(query)
 
 Yield annotations that start with the query interval but end earlier (Allen `starts`).
@@ -6940,7 +6960,7 @@ Rebuild an entry from [`to_dict()`](_autosummary/lacing.html.md#lacing.OpLogEntr
 #### operation *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `add_annotation`, `remove_annotation`, `update_annotation`,
-`add_tier`, `set_meta`, `import_batch`.
+`add_tier`, `remove_tier`, `set_meta`, `import_batch`.
 
 * **Type:**
   One of
@@ -7500,6 +7520,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
@@ -9494,7 +9524,7 @@ Rebuild an entry from [`to_dict()`](_autosummary/lacing.oplog.html.md#lacing.opl
 #### operation *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `add_annotation`, `remove_annotation`, `update_annotation`,
-`add_tier`, `set_meta`, `import_batch`.
+`add_tier`, `remove_tier`, `set_meta`, `import_batch`.
 
 * **Type:**
   One of
@@ -10959,6 +10989,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update(annotation)
 
 Replace the stored annotation that has the same id.
@@ -11101,6 +11141,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### starts(query)
 
@@ -11335,6 +11385,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 The schema version recorded in the store.
@@ -11552,6 +11612,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
@@ -12023,6 +12093,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update(annotation)
 
 Replace the stored annotation that has the same id.
@@ -12182,6 +12262,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### starts(query)
 
@@ -12700,6 +12790,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 The schema version recorded in the store.
@@ -13070,6 +13170,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 The schema version recorded in the store.
@@ -13381,14 +13491,20 @@ ANN-DOC §C and OSS-DOC tier-2.4.
 
 ### Functions
 
-| [`validate_tier_constraint`](_autosummary/lacing.tier.html.md#lacing.tier.validate_tier_constraint)(parent, child, ...)   | Check that `child_intervals` satisfy `child.stereotype` against `parent_intervals`.   |
-|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`require_unused`](_autosummary/lacing.tier.html.md#lacing.tier.require_unused)(name, \*, tiers, annotations)   | Raise [`TierInUseError`](_autosummary/lacing.tier.html.md#lacing.tier.TierInUseError) unless nothing refers to the tier `name`.   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`validate_tier_constraint`](_autosummary/lacing.tier.html.md#lacing.tier.validate_tier_constraint)(parent, child, ...)   | Check that `child_intervals` satisfy `child.stereotype` against `parent_intervals`.                               |
 
 ### Classes
 
 | [`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier)(name, \*[, stereotype, parent, metadata])   | A named annotation layer with optional parent and stereotype.   |
 |---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | [`TierStereotype`](_autosummary/lacing.tier.html.md#lacing.tier.TierStereotype)(\*values)                         | Constraints on how a child tier relates to its parent tier.     |
+
+### Exceptions
+
+| [`TierInUseError`](_autosummary/lacing.tier.html.md#lacing.tier.TierInUseError)   | A tier cannot be removed while annotations or child tiers refer to it.   |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------|
 
 ### *class* lacing.tier.Tier(name, , stereotype=TierStereotype.NONE, parent=None, metadata=None)
 
@@ -13430,6 +13546,12 @@ Serialise to the JSON wire format.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### *exception* lacing.tier.TierInUseError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A tier cannot be removed while annotations or child tiers refer to it.
+
 ### *class* lacing.tier.TierStereotype(\*values)
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
@@ -13457,6 +13579,15 @@ Ordered subdivision; children share parent’s interval as a sequence (no times)
 #### TIME_SUBDIVISION *= 'TIME_SUBDIVISION'*
 
 Children fully partition the parent’s interval (no gaps, no overlap).
+
+### lacing.tier.require_unused(name, , tiers, annotations)
+
+Raise [`TierInUseError`](_autosummary/lacing.tier.html.md#lacing.tier.TierInUseError) unless nothing refers to the tier `name`.
+
+`tiers` are the registered tiers and `annotations` those filed under `name`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### lacing.tier.validate_tier_constraint(parent, child, parent_intervals, child_intervals)
 
@@ -14325,7 +14456,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-07 05:59 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/8cfa0eef023fb51e2deeeeb427573199f5307317"><code>8cfa0ee</code></a> on branch <code>main</code>, for **lacing 0.0.130** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:12 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/3d431e4aeb9122391b498b3743f3b2016e161b87"><code>3d431e4</code></a> on branch <code>main</code>, for **lacing 0.0.131** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -14334,7 +14465,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/8cfa0eef023fb51e2deeeeb427573199f5307317"><code>8cfa0eef023fb51e2deeeeb427573199f5307317</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/3d431e4aeb9122391b498b3743f3b2016e161b87"><code>3d431e4aeb9122391b498b3743f3b2016e161b87</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14345,9 +14476,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/47760070991">47760070991</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48036815507">48036815507</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8cfa0eef023fb51e2deeeeb427573199f5307317</code> (in the history of the built commit) |
+| Event commit | <code>3d431e4aeb9122391b498b3743f3b2016e161b87</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14372,13 +14503,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.130/">0.0.130</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.131/">0.0.131</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 8cfa0eef023fb51e2deeeeb427573199f5307317
+git checkout 3d431e4aeb9122391b498b3743f3b2016e161b87
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

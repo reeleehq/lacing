@@ -281,6 +281,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update(annotation)
 
 Replace the stored annotation that has the same id.
@@ -423,6 +433,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### starts(query)
 
@@ -657,6 +677,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 The schema version recorded in the store.
@@ -874,6 +904,16 @@ Remove the annotation with the given id; return it, or `None` if absent.
 
 * **Return type:**
   [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### remove_tier(name)
+
+Unregister an unused tier; return it, or `None` if absent.
+
+Raises `lacing.tier.TierInUseError` while annotations or child tiers
+refer to it.
+
+* **Return type:**
+  [`Tier`](lacing.tier.html.md#lacing.tier.Tier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### *property* schema_version *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 

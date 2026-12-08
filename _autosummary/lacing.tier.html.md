@@ -8,14 +8,20 @@ ANN-DOC §C and OSS-DOC tier-2.4.
 
 ### Functions
 
-| [`validate_tier_constraint`](#lacing.tier.validate_tier_constraint)(parent, child, ...)   | Check that `child_intervals` satisfy `child.stereotype` against `parent_intervals`.   |
-|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`require_unused`](#lacing.tier.require_unused)(name, \*, tiers, annotations)   | Raise [`TierInUseError`](#lacing.tier.TierInUseError) unless nothing refers to the tier `name`.   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`validate_tier_constraint`](#lacing.tier.validate_tier_constraint)(parent, child, ...)   | Check that `child_intervals` satisfy `child.stereotype` against `parent_intervals`.                               |
 
 ### Classes
 
 | [`Tier`](#lacing.tier.Tier)(name, \*[, stereotype, parent, metadata])   | A named annotation layer with optional parent and stereotype.   |
 |---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | [`TierStereotype`](#lacing.tier.TierStereotype)(\*values)                         | Constraints on how a child tier relates to its parent tier.     |
+
+### Exceptions
+
+| [`TierInUseError`](#lacing.tier.TierInUseError)   | A tier cannot be removed while annotations or child tiers refer to it.   |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------|
 
 ### *class* lacing.tier.Tier(name, , stereotype=TierStereotype.NONE, parent=None, metadata=None)
 
@@ -57,6 +63,12 @@ Serialise to the JSON wire format.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### *exception* lacing.tier.TierInUseError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A tier cannot be removed while annotations or child tiers refer to it.
+
 ### *class* lacing.tier.TierStereotype(\*values)
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
@@ -84,6 +96,15 @@ Ordered subdivision; children share parent’s interval as a sequence (no times)
 #### TIME_SUBDIVISION *= 'TIME_SUBDIVISION'*
 
 Children fully partition the parent’s interval (no gaps, no overlap).
+
+### lacing.tier.require_unused(name, , tiers, annotations)
+
+Raise [`TierInUseError`](#lacing.tier.TierInUseError) unless nothing refers to the tier `name`.
+
+`tiers` are the registered tiers and `annotations` those filed under `name`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### lacing.tier.validate_tier_constraint(parent, child, parent_intervals, child_intervals)
 
