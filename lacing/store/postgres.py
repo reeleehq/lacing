@@ -65,6 +65,7 @@ needed for development).
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -369,6 +370,8 @@ class PostgresStore:
             poolable = True
 
         self._conninfo = conninfo
+        # One connection, shared by every thread using this store: see _cursor.
+        self._conn_lock = threading.RLock()
         self._pool = None
         self._pooled = False
         if use_pool and poolable:
@@ -394,7 +397,7 @@ class PostgresStore:
     # --- schema --------------------------------------------------------
 
     def _init_schema(self, rate: int, *, migrate: bool = False) -> None:
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(_DDL)
             # Global schema version (shared across all tenants in the DB).
             row = cur.execute(
@@ -554,7 +557,7 @@ class PostgresStore:
 
     def get_meta(self, key: str) -> str | None:
         """Return the metadata value stored under ``key``, or ``None``."""
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             row = cur.execute(
                 "SELECT value FROM meta WHERE key = %s", (self._meta_key(key),)
             ).fetchone()
@@ -573,7 +576,7 @@ class PostgresStore:
 
     def set_meta(self, key: str, value: str) -> None:
         """Store a metadata value under ``key``."""
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(
                 "INSERT INTO meta (key, value) VALUES (%s, %s) "
                 "ON CONFLICT(key) DO UPDATE SET value = EXCLUDED.value",
@@ -594,7 +597,7 @@ class PostgresStore:
         """
         sql = self._sql
 
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(
                 "INSERT INTO tiers "
                 "  (owner_id, project_id, name, stereotype, parent, metadata, "
@@ -663,7 +666,7 @@ class PostgresStore:
             if t.name != name
         )
         try:
-            with self._transaction(), self._conn.cursor() as cur:
+            with self._transaction(), self._cursor() as cur:
                 if drop:
                     cur.execute(
                         self._sql.SQL(
@@ -688,7 +691,7 @@ class PostgresStore:
 
     def get_tier(self, name: str) -> Tier | None:
         """Return the tier with the given name, or ``None``."""
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             row = cur.execute(
                 "SELECT name, stereotype, parent, metadata FROM tiers "
                 "WHERE owner_id = %s AND project_id = %s AND name = %s",
@@ -698,7 +701,7 @@ class PostgresStore:
 
     def tiers(self) -> Iterator[Tier]:
         """Return the registered tiers."""
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 "SELECT name, stereotype, parent, metadata FROM tiers "
                 "WHERE owner_id = %s AND project_id = %s ORDER BY name",
@@ -708,7 +711,7 @@ class PostgresStore:
 
     def is_no_overlap_enforced(self, tier_name: str) -> bool:
         """Whether the database enforces no overlap within a tier."""
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             row = cur.execute(
                 "SELECT enforce_no_overlap FROM tiers "
                 "WHERE owner_id = %s AND project_id = %s AND name = %s",
@@ -738,7 +741,7 @@ class PostgresStore:
 
     def _do_add(self, annotation: Annotation) -> None:
         cols, values = self._annotation_to_row(annotation)
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(
                 f"INSERT INTO annotations ({', '.join(cols)}) "
                 f"VALUES ({', '.join('%s' for _ in cols)})",
@@ -748,7 +751,7 @@ class PostgresStore:
     def remove(self, annotation_id: UUID) -> Annotation | None:
         """Remove the annotation with the given id; return it, or ``None`` if absent."""
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(
                 f"SELECT * FROM annotations WHERE id = %s AND {scope}",
                 (annotation_id, *params),
@@ -779,7 +782,7 @@ class PostgresStore:
         scope, params = self._scope()
         assignments = ", ".join(f"{c} = %s" for c, _ in changing)
         try:
-            with self._conn.cursor() as cur:
+            with self._cursor() as cur:
                 cur.execute(
                     f"UPDATE annotations SET {assignments} WHERE id = %s AND {scope}",
                     (*(v for _, v in changing), annotation.id, *params),
@@ -795,7 +798,7 @@ class PostgresStore:
     def all(self) -> Iterator[Annotation]:
         """Iterate over every annotation in the store."""
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT * FROM annotations WHERE {scope}", params
             ).fetchall()
@@ -808,7 +811,7 @@ class PostgresStore:
         # Keyed on the integer endpoints (point intervals share an empty span,
         # so DISTINCT span would wrongly collapse them).
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             row = cur.execute(
                 f"SELECT COUNT(*) FROM ("
                 f"  SELECT DISTINCT start_value, end_value FROM annotations "
@@ -820,7 +823,7 @@ class PostgresStore:
 
     def __iter__(self) -> Iterator[TimeInterval]:
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT DISTINCT start_value, end_value FROM annotations "
                 f"WHERE {scope} AND ref_kind = 'media' AND start_value IS NOT NULL "
@@ -846,7 +849,7 @@ class PostgresStore:
             return False
         sv, ev = self._key_endpoints(key)
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             row = cur.execute(
                 f"SELECT 1 FROM annotations WHERE {scope} "
                 f"AND start_value = %s AND end_value = %s LIMIT 1",
@@ -857,7 +860,7 @@ class PostgresStore:
     def __getitem__(self, key: TimeInterval) -> list[Annotation]:
         sv, ev = self._key_endpoints(key)
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT * FROM annotations WHERE {scope} "
                 f"AND start_value = %s AND end_value = %s",
@@ -881,7 +884,7 @@ class PostgresStore:
     def __setitem__(self, key: TimeInterval, value: list[Annotation]) -> None:
         sv, ev = self._key_endpoints(key)
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             cur.execute(
                 f"DELETE FROM annotations WHERE {scope} "
                 f"AND start_value = %s AND end_value = %s",
@@ -958,7 +961,7 @@ class PostgresStore:
     def _query_with_op(self, op: str, query: TimeInterval) -> Iterator[Annotation]:
         span = self._interval_to_span(query)
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             sql_text = f"SELECT * FROM annotations WHERE {scope} AND span {op} %s"
             rows = cur.execute(sql_text, (*params, span)).fetchall()
             cols = [d.name for d in cur.description] if cur.description else []
@@ -989,7 +992,7 @@ class PostgresStore:
     def _touching_candidates(self, query: TimeInterval) -> Iterator[Annotation]:
         span = self._interval_to_span(query)
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT * FROM annotations WHERE {scope} "
                 f"AND ((span && %s) OR (span -|- %s))",
@@ -1004,7 +1007,7 @@ class PostgresStore:
     def by_tier(self, tier_name: str) -> Iterator[Annotation]:
         """Iterate over the annotations of one tier."""
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT * FROM annotations WHERE {scope} AND tier = %s",
                 (*params, tier_name),
@@ -1016,7 +1019,7 @@ class PostgresStore:
     def find_by_parameters_digest(self, digest: str) -> Iterator[Annotation]:
         """Every annotation of this project produced under ``digest`` (lacing#111)."""
         scope, params = self._scope()
-        with self._conn.cursor() as cur:
+        with self._cursor() as cur:
             rows = cur.execute(
                 f"SELECT * FROM annotations WHERE {scope} "
                 "AND prov_parameters_digest = %s",
@@ -1041,27 +1044,39 @@ class PostgresStore:
                 self._do_add(ann)
 
     @contextmanager
+    def _cursor(self):
+        """A cursor on the store's connection, one thread at a time.
+
+        Without the lock a read from another thread runs inside an open
+        transaction (seeing half a batch), or lands between its commit and the
+        restore of autocommit, leaving later writes uncommitted (lacing#226).
+        """
+        with self._conn_lock, self._conn.cursor() as cur:
+            yield cur
+
+    @contextmanager
     def _transaction(self):
-        conn = self._conn
-        was_autocommit = conn.autocommit
-        if was_autocommit:
-            conn.autocommit = False
-        try:
-            yield
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
+        with self._conn_lock:  # held to the end: no one else's statement gets in
+            conn = self._conn
+            was_autocommit = conn.autocommit
             if was_autocommit:
-                conn.autocommit = True
+                conn.autocommit = False
+            try:
+                yield
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                if was_autocommit:
+                    conn.autocommit = True
 
     # --- repr -------------------------------------------------------
 
     def __repr__(self) -> str:
         scope, params = self._scope()
         try:
-            with self._conn.cursor() as cur:
+            with self._cursor() as cur:
                 n_anns = cur.execute(
                     f"SELECT COUNT(*) FROM annotations WHERE {scope}", params
                 ).fetchone()[0]
