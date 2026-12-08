@@ -13,6 +13,7 @@ running server.
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
@@ -27,6 +28,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
+from lacing.server.trash_bin import remove_keeping_copy, trash_for
 from lacing.tier import Tier, TierStereotype
 from lacing.time import RationalTime, TimeInterval
 
@@ -262,10 +264,20 @@ def get_annotation(store: Any, annotation_id: UUID) -> Annotation | None:
 
 
 def remove_annotation(
-    store: Any, oplog: Any, annotation_id: UUID, *, actor: str = "anonymous"
+    store: Any,
+    oplog: Any,
+    annotation_id: UUID,
+    *,
+    actor: str = "anonymous",
+    trash: MutableMapping | None = None,
 ) -> Annotation | None:
-    """Remove an annotation by id and log the operation; ``None`` if absent."""
-    removed = store.remove(annotation_id)
+    """Remove an annotation by id and log the operation; ``None`` if absent.
+
+    A copy goes to ``trash`` (default: the store's bin, see
+    :func:`~lacing.server.trash_bin.trash_for`).
+    """
+    trash = trash_for(store) if trash is None else trash
+    removed = remove_keeping_copy(store, trash, annotation_id)
     if removed is None:
         return None
     oplog.append(

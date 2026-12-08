@@ -27,7 +27,12 @@ This pattern lets the same server code run on top of ``MemoryStore``,
 from __future__ import annotations
 
 import threading
+from collections.abc import MutableMapping
 from typing import Any
+
+from fastapi import Depends
+
+from lacing.server.trash_bin import trash_for
 
 #: Held by every mutating route across read, check, write and op-log append, so an
 #: ``If-Match`` check cannot be overtaken and the log keeps the order of the writes.
@@ -84,6 +89,16 @@ def get_oplog() -> Any:
     if _active_oplog is None:
         _active_oplog = default_oplog_factory()
     return _active_oplog
+
+
+def get_trash(store: Any = Depends(get_store)) -> MutableMapping:
+    """FastAPI dependency: where deleted annotations are kept, ``id -> entry``.
+
+    The default (:func:`~lacing.server.trash_bin.trash_for`) is in memory. For one
+    that survives a restart, override this with a persistent mapping, and make the
+    override depend on :func:`get_store` or the request so projects stay apart.
+    """
+    return trash_for(store)
 
 
 def reset_default_store() -> None:

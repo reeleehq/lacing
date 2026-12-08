@@ -648,3 +648,87 @@ def test_posting_an_existing_id_is_refused_and_logs_nothing(client, oplog):
     clock = oplog.latest_clock()
     again = client.post("/annotations", json={**payload, "confidence": 0.9})
     assert again.status_code == 409 and oplog.latest_clock() == clock
+
+
+def test_a_deleted_annotation_can_be_restored_once(client, oplog):
+    created = client.post("/annotations", json=_annotation_payload())
+    ann_id, etag = created.json()["id"], created.headers["ETag"]
+    assert client.delete(f"/annotations/{ann_id}").status_code == 204
+    assert client.get(f"/annotations/{ann_id}").status_code == 404
+    [entry] = client.get("/trash").json()
+    assert entry["annotation"]["id"] == ann_id and entry["deleted_at"]
+
+    back = client.post(f"/trash/{ann_id}/restore")
+    assert back.status_code == 201 and back.headers["ETag"] == etag
+    assert client.get("/trash").json() == []
+    assert client.post(f"/trash/{ann_id}/restore").status_code == 404
+    snapshot = client.get("/state-at", params={"clock": oplog.latest_clock()}).json()
+    assert [a["id"] for a in snapshot["annotations"]] == [ann_id]
+
+
+def test_restore_refuses_a_taken_id_and_purge_forgets(client):
+    ann_id = client.post("/annotations", json=_annotation_payload()).json()["id"]
+    client.delete(f"/annotations/{ann_id}")
+    again = {**_annotation_payload(), "id": ann_id}
+    assert client.post("/annotations", json=again).status_code == 201
+    assert client.post(f"/trash/{ann_id}/restore").status_code == 409
+    assert client.delete(f"/trash/{ann_id}").status_code == 204
+    assert client.delete(f"/trash/{ann_id}").status_code == 404
+
+
+def test_each_store_has_its_own_trash(oplog):
+    from lacing.store.memory import MemoryStore
+
+    stores, app = [MemoryStore(), MemoryStore()], create_app()
+    current = [stores[0]]
+    app.dependency_overrides[get_store] = lambda: current[0]
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    one_app = TestClient(app)
+    ann_id = one_app.post("/annotations", json=_annotation_payload()).json()["id"]
+    one_app.delete(f"/annotations/{ann_id}")
+    assert len(one_app.get("/trash").json()) == 1
+    current[0] = stores[1]
+    assert one_app.get("/trash").json() == []
+
+
+def test_stores_reopened_per_request_keep_their_trash(oplog, tmp_path):
+    from lacing.store.sqlite import SqliteStore
+    from lacing.tier import Tier
+
+    path = str(tmp_path / "a.db")
+    first = SqliteStore(path)
+    first.add_tier(Tier(_annotation_payload()["tier"]))
+    app = create_app()
+    app.dependency_overrides[get_store] = lambda: SqliteStore(path)
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    per_request = TestClient(app)
+    ann_id = per_request.post("/annotations", json=_annotation_payload()).json()["id"]
+    assert per_request.delete(f"/annotations/{ann_id}").status_code == 204
+    assert per_request.post(f"/trash/{ann_id}/restore").status_code == 201
+
+
+def test_a_delete_outside_http_is_recoverable_and_a_failed_one_leaves_no_entry(oplog):
+    from uuid import UUID
+
+    from lacing.server import operations
+    from lacing.server.trash_bin import trash_for
+    from lacing.store.memory import MemoryStore
+
+    class _Stuck(MemoryStore):
+        def remove(self, annotation_id):
+            raise RuntimeError("nope")
+
+    app = create_app()
+    for store in (MemoryStore(), _Stuck()):
+        current = store  # FastAPI would copy a lambda default
+        app.dependency_overrides[get_store] = lambda: current
+        app.dependency_overrides[get_oplog] = lambda: oplog
+        created = TestClient(app).post("/annotations", json=_annotation_payload())
+        ann_id = UUID(created.json()["id"])
+        if isinstance(store, _Stuck):
+            with pytest.raises(RuntimeError):
+                operations.remove_annotation(store, oplog, ann_id)
+            assert not trash_for(store)
+        else:
+            operations.remove_annotation(store, oplog, ann_id)
+            assert str(ann_id) in trash_for(store)

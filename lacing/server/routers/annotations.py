@@ -27,8 +27,9 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.server.deps import get_oplog, get_store, write_lock
+from lacing.server.deps import get_oplog, get_store, get_trash, write_lock
 from lacing.server.etag import annotation_etag, matches, parse_if_match
+from lacing.server.trash_bin import remove_keeping_copy
 from lacing.server.operations import default_provenance
 from lacing.store.postgres import TierOverlapError
 from lacing.time import RationalTime, TimeInterval
@@ -189,10 +190,11 @@ def delete_annotation(
     annotation_id: UUID,
     store=Depends(get_store),
     oplog=Depends(get_oplog),
+    trash=Depends(get_trash),
 ) -> Response:
-    """Delete an annotation by id."""
+    """Delete an annotation by id. A copy goes to the trash (see ``/trash``)."""
     with write_lock:
-        removed = store.remove(annotation_id)
+        removed = remove_keeping_copy(store, trash, annotation_id)
         if removed is None:
             raise HTTPException(
                 status.HTTP_404_NOT_FOUND,
