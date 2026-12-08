@@ -588,10 +588,11 @@ def test_batch_patch_applies_all_and_returns_new_etags(client, oplog):
     items = [{"id": i, "patch": {"confidence": 0.5}, "if_match": e} for i, e in pairs]
     done = client.patch("/annotations", json=items)
     assert done.status_code == 200
-    assert [a["confidence"] for a in done.json()] == [0.5, 0.5]
+    assert [r["annotation"]["confidence"] for r in done.json()] == [0.5, 0.5]
     assert oplog.latest_clock() == before + 2
     for row in done.json():
-        assert client.get(f"/annotations/{row['id']}").headers["ETag"] == row["etag"]
+        got = client.get(f"/annotations/{row['annotation']['id']}")
+        assert got.headers["ETag"] == row["etag"]
 
 
 def test_batch_patch_writes_nothing_when_one_entry_fails(client, oplog):
@@ -611,3 +612,4 @@ def test_batch_patch_writes_nothing_when_one_entry_fails(client, oplog):
 
     twice = [{"id": first, "patch": {}, "if_match": "*"}] * 2
     assert client.patch("/annotations", json=twice).status_code == 422
+    assert client.patch("/annotations", json=[]).status_code == 422

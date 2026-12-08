@@ -10,6 +10,7 @@ DELETE /annotations/{id}            remove
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -28,6 +29,7 @@ from lacing.model import (
 from lacing.server.deps import get_oplog, get_store
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.operations import default_provenance
+from lacing.store.postgres import TierOverlapError
 from lacing.time import RationalTime, TimeInterval
 
 
@@ -56,6 +58,9 @@ class AnnotationIn(BaseModel):
     provenance: dict[str, Any] | None = None
     confidence: float | None = None
 
+
+#: Entries one ``PATCH /annotations`` may carry.
+MAX_BATCH_PATCH = 1000
 
 #: Unprocessable content: a well-formed request whose values are invalid
 #: (starlette renamed the constant; the code is what the wire carries).
@@ -348,17 +353,21 @@ def update_annotations(
     store=Depends(get_store),
     oplog=Depends(get_oplog),
 ) -> list[dict[str, Any]]:
-    """Apply several partial updates, all of them or none.
+    """Apply up to :data:`MAX_BATCH_PATCH` partial updates, all of them or none.
 
     Each entry is checked as ``PATCH /annotations/{id}`` checks it. If any fails,
     nothing is written and the response carries the first failure's status, with
-    ``detail`` listing every failing entry as ``{id, status, detail}``. On success
-    the updated annotations are returned in the order given; each one's new ETag
-    is in its ``etag`` key.
+    ``detail`` listing every failing entry as ``{id, status, detail}``. A write the
+    store refuses (unregistered tier, overlap) fails the whole batch the same way.
+    On success returns ``[{"annotation": ..., "etag": ...}]`` in the order given.
     """
     if not hasattr(store, "update_many"):
         raise HTTPException(
             status.HTTP_501_NOT_IMPLEMENTED, detail="store cannot update in batches"
+        )
+    if not 0 < len(items) <= MAX_BATCH_PATCH:
+        raise HTTPException(
+            _UNPROCESSABLE, detail=f"give 1 to {MAX_BATCH_PATCH} entries"
         )
     if len({item.id for item in items}) != len(items):
         raise HTTPException(_UNPROCESSABLE, detail="an id appears more than once")
@@ -380,9 +389,19 @@ def update_annotations(
     if failures:
         raise HTTPException(failures[0]["status"], detail=failures)
 
-    store.update_many(updated)
+    try:
+        store.update_many(updated)
+    except KeyError as exc:  # removed since it was read
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail=f"annotation {exc} not found"
+        ) from exc
+    except TierOverlapError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(_UNPROCESSABLE, detail=f"store refused: {exc}") from exc
     for annotation in updated:
         response.headers["X-Lacing-Clock"] = str(_log_update(oplog, annotation))
     return [
-        {**a.model_dump(mode="json"), "etag": annotation_etag(a)} for a in updated
+        {"annotation": a.model_dump(mode="json"), "etag": annotation_etag(a)}
+        for a in updated
     ]
