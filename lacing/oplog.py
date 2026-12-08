@@ -362,7 +362,7 @@ def _apply(store: Any, entry: OpLogEntry) -> None:
             try:
                 remove(entry.target_id)
             except TierInUseError:
-                pass  # imports are not logged, so a replay can hold more than ran
+                pass  # older logs lack imports, so a replay can hold more than ran
 
     elif op == "add_annotation":
         from lacing.model import Annotation

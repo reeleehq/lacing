@@ -613,3 +613,38 @@ def test_batch_patch_writes_nothing_when_one_entry_fails(client, oplog):
     twice = [{"id": first, "patch": {}, "if_match": "*"}] * 2
     assert client.patch("/annotations", json=twice).status_code == 422
     assert client.patch("/annotations", json=[]).status_code == 422
+
+
+def test_the_etag_handed_out_is_the_one_a_read_returns(oplog):
+    """A store that normalises on write must not make the new ETag stale."""
+    from lacing.store.memory import MemoryStore
+
+    class _Normalising(MemoryStore):
+        def add(self, annotation):
+            super().add(annotation.model_copy(update={"confidence": 0.5}))
+
+    store, app = _Normalising(), create_app()
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    normalising = TestClient(app)
+    created = normalising.post("/annotations", json=_annotation_payload())
+    read = normalising.get(f"/annotations/{created.json()['id']}")
+    assert created.headers["ETag"] == read.headers["ETag"]
+
+
+def test_imported_data_is_in_a_replay_of_the_log(client, oplog):
+    srt = b"1\n00:00:00,000 --> 00:00:01,000\nhello\n"
+    done = client.post(
+        "/import", params={"format": "srt"}, files={"file": ("a.srt", srt)}
+    )
+    assert done.status_code == 201, done.text
+    snapshot = client.get("/state-at", params={"clock": oplog.latest_clock()}).json()
+    assert len(snapshot["annotations"]) == done.json()["annotations_added"] == 1
+
+
+def test_posting_an_existing_id_is_refused_and_logs_nothing(client, oplog):
+    payload = {**_annotation_payload(), "id": "11111111-1111-1111-1111-111111111111"}
+    assert client.post("/annotations", json=payload).status_code == 201
+    clock = oplog.latest_clock()
+    again = client.post("/annotations", json={**payload, "confidence": 0.9})
+    assert again.status_code == 409 and oplog.latest_clock() == clock
