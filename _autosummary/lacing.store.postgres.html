@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3a8547cf"></script>
+    <script src="../_static/documentation_options.js?v=f10cd702"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.133" />
+  <meta name="docsearch:version" content="0.0.134" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -704,6 +704,17 @@ Cannot be toggled after the tier has annotations.</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="lacing.store.postgres.PostgresStore.by_id">
+<span class="sig-name descname"><span class="pre">by_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotation_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/postgres.html#PostgresStore.by_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.postgres.PostgresStore.by_id" title="Link to this definition">#</a></dt>
+<dd><p>The annotation with this id in this <code class="docutils literal notranslate"><span class="pre">(owner,</span> <span class="pre">project)</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="lacing.model.html#lacing.model.Annotation" title="lacing.model.Annotation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Annotation</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="lacing.store.postgres.PostgresStore.by_tier">
 <span class="sig-name descname"><span class="pre">by_tier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tier_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/postgres.html#PostgresStore.by_tier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.postgres.PostgresStore.by_tier" title="Link to this definition">#</a></dt>
 <dd><p>Iterate over the annotations of one tier.</p>
@@ -1145,6 +1156,7 @@ first creation (e.g. <code class="docutils literal notranslate"><span class="pre
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.add_tier"><code class="docutils literal notranslate"><span class="pre">PostgresStore.add_tier()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.all"><code class="docutils literal notranslate"><span class="pre">PostgresStore.all()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.at_tier"><code class="docutils literal notranslate"><span class="pre">PostgresStore.at_tier()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.by_id"><code class="docutils literal notranslate"><span class="pre">PostgresStore.by_id()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.by_tier"><code class="docutils literal notranslate"><span class="pre">PostgresStore.by_tier()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.close"><code class="docutils literal notranslate"><span class="pre">PostgresStore.close()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.postgres.PostgresStore.contains"><code class="docutils literal notranslate"><span class="pre">PostgresStore.contains()</span></code></a></li>

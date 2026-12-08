@@ -336,6 +336,13 @@ Yield annotations of one tier that intersect the query interval.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
+#### by_id(annotation_id)
+
+The annotation with this id, or `None`.
+
+* **Return type:**
+  [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### by_tier(tier_name)
 
 Iterate over the annotations of one tier.
@@ -548,6 +555,13 @@ Yield annotations of one tier that intersect the query interval.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
+#### by_id(annotation_id)
+
+The annotation with this id in this `(owner, project)`, or `None`.
+
+* **Return type:**
+  [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### by_tier(tier_name)
 
@@ -803,6 +817,13 @@ Yield annotations of one tier that intersect the query interval.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
+
+#### by_id(annotation_id)
+
+The annotation with this id, or `None`.
+
+* **Return type:**
+  [`Annotation`](lacing.model.html.md#lacing.model.Annotation) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### by_tier(tier_name)
 
