@@ -44,7 +44,7 @@ class OpLogEntry:
 
     operation: str
     """One of: ``add_annotation``, ``remove_annotation``, ``update_annotation``,
-    ``add_tier``, ``set_meta``, ``import_batch``."""
+    ``add_tier``, ``remove_tier``, ``set_meta``, ``import_batch``."""
 
     target_id: str | None
     """Annotation id, tier name, meta key, or None for batch ops."""
@@ -353,6 +353,16 @@ def _apply(store: Any, entry: OpLogEntry) -> None:
             metadata=payload.get("metadata") or {},
         )
         store.add_tier(tier)
+
+    elif op == "remove_tier":
+        from lacing.tier import TierInUseError
+
+        remove = getattr(store, "remove_tier", None)
+        if callable(remove):
+            try:
+                remove(entry.target_id)
+            except TierInUseError:
+                pass  # imports are not logged, so a replay can hold more than ran
 
     elif op == "add_annotation":
         from lacing.model import Annotation

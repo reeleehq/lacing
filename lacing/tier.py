@@ -12,6 +12,23 @@ from enum import Enum
 from lacing.time import TimeInterval
 
 
+class TierInUseError(ValueError):
+    """A tier cannot be removed while annotations or child tiers refer to it."""
+
+
+def require_unused(name: str, *, tiers, annotations) -> None:
+    """Raise :class:`TierInUseError` unless nothing refers to the tier ``name``.
+
+    ``tiers`` are the registered tiers and ``annotations`` those filed under ``name``.
+    """
+    children = sorted(t.name for t in tiers if t.parent == name)
+    if children:
+        raise TierInUseError(f"tier {name!r} is the parent of {children}")
+    n = sum(1 for _ in annotations)
+    if n:
+        raise TierInUseError(f"tier {name!r} still has {n} annotation(s)")
+
+
 class TierStereotype(str, Enum):
     """Constraints on how a child tier relates to its parent tier.
 

@@ -103,6 +103,30 @@ def add_tier(
     return tier
 
 
+def remove_tier(
+    store: Any, oplog: Any, name: str, *, actor: str = "anonymous"
+) -> int | None:
+    """Remove an unused tier and record a ``remove_tier`` op-log entry.
+
+    Returns the entry's clock, or ``None`` if there was no such tier. The store
+    raises :class:`~lacing.tier.TierInUseError` while anything refers to the tier.
+    """
+    tier = store.remove_tier(name)
+    if tier is None:
+        return None
+    return oplog.append(
+        "remove_tier",
+        target_id=name,
+        payload={
+            "name": tier.name,
+            "stereotype": tier.stereotype.value,
+            "parent": tier.parent,
+            "metadata": tier.metadata,
+        },
+        actor=actor,
+    )
+
+
 def list_tiers(store: Any) -> list[Tier]:
     """List the tiers of the store."""
     return list(store.tiers())

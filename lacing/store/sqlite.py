@@ -57,7 +57,7 @@ from lacing.model import (
     Reference,
 )
 from lacing.store.locking import NamedLocks, file_lock, sidecar_lock_path
-from lacing.tier import Tier, TierStereotype
+from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import RationalTime, TimeInterval
 
 
@@ -325,6 +325,23 @@ class SqliteStore:
                     json.dumps(tier.metadata),
                 ),
             )
+
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister an unused tier; return it, or ``None`` if absent.
+
+        Raises ``lacing.tier.TierInUseError`` while annotations or child tiers
+        refer to it.
+        """
+        with self._lock:
+            tier = self.get_tier(name)
+            if tier is None:
+                return None
+            require_unused(name, tiers=self.tiers(), annotations=self.by_tier(name))
+            try:
+                self._conn.execute("DELETE FROM tiers WHERE name = ?", (name,))
+            except sqlite3.IntegrityError as exc:  # another connection filled it
+                raise TierInUseError(f"tier {name!r} is in use") from exc
+            return tier
 
     def get_tier(self, name: str) -> Tier | None:
         """Return the tier with the given name, or ``None``."""

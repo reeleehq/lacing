@@ -62,7 +62,7 @@ from lacing.model import Annotation
 from lacing.store.locking import NamedLocks
 from lacing.store.memory import MemoryStore
 from lacing.store.memory import _key as _bucket_key
-from lacing.tier import Tier
+from lacing.tier import Tier, require_unused
 from lacing.time import TimeInterval
 
 DEFAULT_TIERS_KEY = "__lacing_tiers__"
@@ -266,6 +266,19 @@ class MappingStore(MemoryStore):
         merged[tier.name] = tier
         self._put_tiers(merged.values())
         super().add_tier(tier)
+
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister an unused tier; return it, or ``None`` if absent.
+
+        Raises ``lacing.tier.TierInUseError`` while annotations or child tiers
+        refer to it.
+        """
+        with self._lock:
+            if self.get_tier(name) is None:
+                return None
+            require_unused(name, tiers=self.tiers(), annotations=self.by_tier(name))
+            self._put_tiers([t for t in self.tiers() if t.name != name])
+            return super().remove_tier(name)
 
     # --- lifecycle --------------------------------------------------------------
 
