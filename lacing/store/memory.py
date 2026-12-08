@@ -319,7 +319,19 @@ class MemoryStore:
 
     def by_id(self, annotation_id: UUID) -> Annotation | None:
         """The annotation with this id, or ``None``."""
-        return next((a for a in self.all() if a.id == annotation_id), None)
+        with self._lock:  # no snapshot copy of the whole store per lookup
+            timeless = self._timeless.get(annotation_id)
+            if timeless is not None:
+                return timeless
+            return next(
+                (
+                    a
+                    for bucket in self._buckets.values()
+                    for a in bucket
+                    if a.id == annotation_id
+                ),
+                None,
+            )
 
     def update_many(self, annotations: Iterable[Annotation]) -> None:
         """:meth:`update` several at once: all of them, or none.

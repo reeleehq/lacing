@@ -128,8 +128,15 @@ def _find(store: Any, annotation_id: UUID) -> Annotation:
 
 def _as_stored(store: Any, annotation: Annotation) -> Annotation:
     """What a later read returns: a store may normalise on write (a time rate),
-    and the ETag handed out must be the one that read will carry."""
-    return _lookup(store, annotation.id) or annotation
+    and the ETag handed out must be the one that read will carry.
+
+    A failing re-read falls back to what was sent: the write has happened, and it
+    still has to reach the op-log.
+    """
+    try:
+        return _lookup(store, annotation.id) or annotation
+    except Exception:
+        return annotation
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +154,11 @@ def create_annotation(
     """Create an annotation from the request body."""
     with write_lock:
         annotation = _build_annotation(payload)
+        if payload.id is not None and _lookup(store, payload.id) is not None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail=f"annotation {payload.id} already exists",
+            )
         store.add(annotation)
         annotation = _as_stored(store, annotation)
         clock = oplog.append(

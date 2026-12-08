@@ -640,3 +640,11 @@ def test_imported_data_is_in_a_replay_of_the_log(client, oplog):
     assert done.status_code == 201, done.text
     snapshot = client.get("/state-at", params={"clock": oplog.latest_clock()}).json()
     assert len(snapshot["annotations"]) == done.json()["annotations_added"] == 1
+
+
+def test_posting_an_existing_id_is_refused_and_logs_nothing(client, oplog):
+    payload = {**_annotation_payload(), "id": "11111111-1111-1111-1111-111111111111"}
+    assert client.post("/annotations", json=payload).status_code == 201
+    clock = oplog.latest_clock()
+    again = client.post("/annotations", json={**payload, "confidence": 0.9})
+    assert again.status_code == 409 and oplog.latest_clock() == clock

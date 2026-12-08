@@ -102,6 +102,8 @@ def _merge_into(store: Any, oplog: Any, parsed_store: Any) -> tuple[int, int]:
         if callable(iter_all):
             for ann in iter_all():
                 store.add(ann)
+                by_id = getattr(store, "by_id", None)
+                ann = (by_id(ann.id) if callable(by_id) else None) or ann
                 oplog.append(
                     "add_annotation",
                     target_id=str(ann.id),
