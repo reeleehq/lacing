@@ -298,6 +298,10 @@ class MemoryStore:
         """Register a tier."""
         self._tiers[tier.name] = tier
 
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
+        return self._tiers.pop(name, None)
+
     def get_tier(self, name: str) -> Tier | None:
         """Return the tier with the given name, or ``None``."""
         return self._tiers.get(name)

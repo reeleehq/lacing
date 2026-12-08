@@ -267,6 +267,13 @@ class MappingStore(MemoryStore):
         self._put_tiers(merged.values())
         super().add_tier(tier)
 
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
+        if self.get_tier(name) is None:
+            return None
+        self._put_tiers([t for t in self.tiers() if t.name != name])
+        return super().remove_tier(name)
+
     # --- lifecycle --------------------------------------------------------------
 
     def close(self) -> None:

@@ -326,6 +326,14 @@ class SqliteStore:
                 ),
             )
 
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
+        with self._lock:
+            tier = self.get_tier(name)
+            if tier is not None:
+                self._conn.execute("DELETE FROM tiers WHERE name = ?", (name,))
+            return tier
+
     def get_tier(self, name: str) -> Tier | None:
         """Return the tier with the given name, or ``None``."""
         row = self._conn.execute(

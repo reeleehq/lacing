@@ -539,3 +539,42 @@ class TestPatchReference:
             json={"body_schema_uri": "not a schema uri"},
         )
         assert r.status_code == 422
+
+
+def test_delete_tier_removes_only_an_unused_tier(client, store, oplog):
+    client.post("/tiers", json={"name": "words"})
+    client.post(
+        "/tiers",
+        json={"name": "phones", "parent": "words", "stereotype": "INCLUDED_IN"},
+    )
+
+    refused = client.delete("/tiers/words")
+    assert refused.status_code == 409 and "phones" in refused.json()["detail"]
+    assert store.get_tier("words") is not None
+
+    gone = client.delete("/tiers/phones")
+    assert gone.status_code == 204 and "X-Lacing-Clock" in gone.headers
+    assert store.get_tier("phones") is None
+
+    clock = oplog.latest_clock()
+    again = client.delete("/tiers/phones")  # idempotent, and nothing is logged
+    assert again.status_code == 204 and oplog.latest_clock() == clock
+
+    snapshot = client.get("/state-at", params={"clock": clock}).json()
+    assert [t["name"] for t in snapshot["tiers"]] == ["words"]
+
+
+def test_delete_tier_with_annotations_is_refused(client, store, oplog):
+    from lacing.server.operations import TierInUseError, remove_tier
+    from lacing.store.memory import MemoryStore
+    from lacing.tier import Tier
+
+    class _Busy(MemoryStore):
+        def all(self):
+            yield type("A", (), {"tier": "words"})()
+
+    busy = _Busy()
+    busy.add_tier(Tier("words"))
+    with pytest.raises(TierInUseError, match="1 annotation"):
+        remove_tier(busy, oplog, "words")
+    assert busy.get_tier("words") is not None

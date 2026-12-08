@@ -644,6 +644,21 @@ class PostgresStore:
                 )
                 cur.execute(stmt)
 
+    def remove_tier(self, name: str) -> Tier | None:
+        """Unregister a tier; return it, or ``None`` if absent. Annotations stay."""
+        tier = self.get_tier(name)
+        if tier is None:
+            return None
+        if self.is_no_overlap_enforced(name):
+            self.add_tier(tier, enforce_no_overlap=False)  # drops the constraint
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM tiers "
+                "WHERE owner_id = %s AND project_id = %s AND name = %s",
+                (self._owner_id, self._project_id, name),
+            )
+        return tier
+
     def _exclusion_constraint_name(self, tier_name: str) -> str:
         """Per-(owner, project, tier) constraint name, within PG's 63-byte cap."""
         return (
