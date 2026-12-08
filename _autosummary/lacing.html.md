@@ -1407,6 +1407,16 @@ Replace the stored annotation that has the same id.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](#lacing.MemoryStore.update) several at once: all of them, or none.
+
+Raises `KeyError` before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.MigrationError
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
@@ -2099,6 +2109,13 @@ Readers take the same lock (`_fetchall()`), so on a connection
 shared between threads — where a reader would otherwise see this
 transaction’s uncommitted state — they get the old annotation or the
 new one, never neither (lacing#66).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update_many(annotations)
+
+[`update()`](#lacing.SqliteStore.update) several in one transaction: all of them, or none.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

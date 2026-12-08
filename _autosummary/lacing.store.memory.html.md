@@ -178,3 +178,13 @@ Replace the stored annotation that has the same id.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update_many(annotations)
+
+[`update()`](#lacing.store.memory.MemoryStore.update) several at once: all of them, or none.
+
+Raises `KeyError` before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)

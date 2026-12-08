@@ -303,6 +303,13 @@ new one, never neither (lacing#66).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](#lacing.store.sqlite.SqliteStore.update) several in one transaction: all of them, or none.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### lacing.store.sqlite.from_memory(memory_store, target)
 
 Persist an in-memory store to a new `.annot` file.

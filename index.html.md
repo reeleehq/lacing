@@ -318,6 +318,7 @@ POST   /annotations                        create (returns ETag)
 GET    /annotations                        list with optional ?tier&start&end&relation&rate
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
+PATCH  /annotations                        [{id, patch, if_match}], all or none
 DELETE /annotations/{id}
 POST   /import?format=webvtt               upload a file in any registered format
 GET    /export?format=eaf                  dump store as a file

@@ -1,4 +1,4 @@
-> built 2026-12-08 10:12 UTC from 3d431e4 (main) · lacing 0.0.131. Details: build_info.json
+> built 2026-12-08 10:35 UTC from 99ebc4d (main) · lacing 0.0.132. Details: build_info.json
 
 # index.html.md
 
@@ -322,6 +322,7 @@ POST   /annotations                        create (returns ETag)
 GET    /annotations                        list with optional ?tier&start&end&relation&rate
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
+PATCH  /annotations                        [{id, patch, if_match}], all or none
 DELETE /annotations/{id}
 POST   /import?format=webvtt               upload a file in any registered format
 GET    /export?format=eaf                  dump store as a file
@@ -6872,6 +6873,16 @@ Replace the stored annotation that has the same id.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.html.md#lacing.MemoryStore.update) several at once: all of them, or none.
+
+Raises `KeyError` before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.MigrationError
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
@@ -7564,6 +7575,13 @@ Readers take the same lock (`_fetchall()`), so on a connection
 shared between threads — where a reader would otherwise see this
 transaction’s uncommitted state — they get the old annotation or the
 new one, never neither (lacing#66).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.html.md#lacing.SqliteStore.update) several in one transaction: all of them, or none.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11173,6 +11191,16 @@ Replace the stored annotation that has the same id.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.html.md#lacing.store.MemoryStore.update) several at once: all of them, or none.
+
+Raises `KeyError` before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.store.PgSchemaMismatchError
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
@@ -11432,6 +11460,16 @@ which commit twice. Raises `KeyError` if the id is not in this
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.html.md#lacing.store.PostgresStore.update) several in one transaction: all of them, or none.
+
+Rows are written in the order given, so on a tier with no-overlap
+enforcement a move must not overlap an annotation not yet moved.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.store.RateMismatchError
 
 Bases: [`LossyTimeConversionError`](_autosummary/lacing.time.html.md#lacing.time.LossyTimeConversionError)
@@ -11656,6 +11694,13 @@ Readers take the same lock (`_fetchall()`), so on a connection
 shared between threads — where a reader would otherwise see this
 transaction’s uncommitted state — they get the old annotation or the
 new one, never neither (lacing#66).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.html.md#lacing.store.SqliteStore.update) several in one transaction: all of them, or none.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -12294,6 +12339,16 @@ Replace the stored annotation that has the same id.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.memory.html.md#lacing.store.memory.MemoryStore.update) several at once: all of them, or none.
+
+Raises `KeyError` before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 
 # _autosummary/lacing.store.migrations.html.md
 
@@ -12837,6 +12892,16 @@ which commit twice. Raises `KeyError` if the id is not in this
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.PostgresStore.update) several in one transaction: all of them, or none.
+
+Rows are written in the order given, so on a tier with no-overlap
+enforcement a move must not overlap an annotation not yet moved.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.store.postgres.RateMismatchError
 
 Bases: [`LossyTimeConversionError`](_autosummary/lacing.time.html.md#lacing.time.LossyTimeConversionError)
@@ -13213,6 +13278,13 @@ Readers take the same lock (`_fetchall()`), so on a connection
 shared between threads — where a reader would otherwise see this
 transaction’s uncommitted state — they get the old annotation or the
 new one, never neither (lacing#66).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update_many(annotations)
+
+[`update()`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SqliteStore.update) several in one transaction: all of them, or none.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -14456,7 +14528,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-08 10:12 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/3d431e4aeb9122391b498b3743f3b2016e161b87"><code>3d431e4</code></a> on branch <code>main</code>, for **lacing 0.0.131** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:35 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/99ebc4da0cbcf60ac2b128fda8f75b46d86698f5"><code>99ebc4d</code></a> on branch <code>main</code>, for **lacing 0.0.132** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -14465,7 +14537,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/3d431e4aeb9122391b498b3743f3b2016e161b87"><code>3d431e4aeb9122391b498b3743f3b2016e161b87</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/99ebc4da0cbcf60ac2b128fda8f75b46d86698f5"><code>99ebc4da0cbcf60ac2b128fda8f75b46d86698f5</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14476,9 +14548,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48036815507">48036815507</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48040847935">48040847935</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>3d431e4aeb9122391b498b3743f3b2016e161b87</code> (in the history of the built commit) |
+| Event commit | <code>99ebc4da0cbcf60ac2b128fda8f75b46d86698f5</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14503,13 +14575,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.131/">0.0.131</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.132/">0.0.132</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 3d431e4aeb9122391b498b3743f3b2016e161b87
+git checkout 99ebc4da0cbcf60ac2b128fda8f75b46d86698f5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

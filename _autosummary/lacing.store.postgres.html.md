@@ -355,6 +355,16 @@ which commit twice. Raises `KeyError` if the id is not in this
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### update_many(annotations)
+
+[`update()`](#lacing.store.postgres.PostgresStore.update) several in one transaction: all of them, or none.
+
+Rows are written in the order given, so on a tier with no-overlap
+enforcement a move must not overlap an annotation not yet moved.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* lacing.store.postgres.RateMismatchError
 
 Bases: [`LossyTimeConversionError`](lacing.time.html.md#lacing.time.LossyTimeConversionError)

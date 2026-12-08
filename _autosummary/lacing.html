@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=a90549bc"></script>
+    <script src="../_static/documentation_options.js?v=9efdc3d6"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.131" />
+  <meta name="docsearch:version" content="0.0.132" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -2392,6 +2392,19 @@ refer to it.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.MemoryStore.update_many">
+<span class="sig-name descname"><span class="pre">update_many</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/memory.html#MemoryStore.update_many"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.MemoryStore.update_many" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#lacing.MemoryStore.update" title="lacing.MemoryStore.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code></a> several at once: all of them, or none.</p>
+<p>Raises <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> before writing anything if an id is not in the store. A
+failed write is rolled back, which a crash of the process cannot be.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py exception">
@@ -3310,6 +3323,17 @@ refer to it.</p>
 shared between threads — where a reader would otherwise see this
 transaction’s uncommitted state — they get the old annotation or the
 new one, never neither (lacing#66).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.SqliteStore.update_many">
+<span class="sig-name descname"><span class="pre">update_many</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.update_many"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.SqliteStore.update_many" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#lacing.SqliteStore.update" title="lacing.SqliteStore.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code></a> several in one transaction: all of them, or none.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -5093,6 +5117,7 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.MemoryStore.starts"><code class="docutils literal notranslate"><span class="pre">MemoryStore.starts()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.MemoryStore.tiers"><code class="docutils literal notranslate"><span class="pre">MemoryStore.tiers()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.MemoryStore.update"><code class="docutils literal notranslate"><span class="pre">MemoryStore.update()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.MemoryStore.update_many"><code class="docutils literal notranslate"><span class="pre">MemoryStore.update_many()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.MigrationError"><code class="docutils literal notranslate"><span class="pre">MigrationError</span></code></a></li>
@@ -5192,6 +5217,7 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.starts"><code class="docutils literal notranslate"><span class="pre">SqliteStore.starts()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.tiers"><code class="docutils literal notranslate"><span class="pre">SqliteStore.tiers()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.update"><code class="docutils literal notranslate"><span class="pre">SqliteStore.update()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.update_many"><code class="docutils literal notranslate"><span class="pre">SqliteStore.update_many()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.StoreMigrationError"><code class="docutils literal notranslate"><span class="pre">StoreMigrationError</span></code></a></li>

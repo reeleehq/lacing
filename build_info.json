@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-08T10:12:31Z",
+  "built_at": "2026-12-08T10:35:49Z",
   "package": {
     "name": "lacing",
-    "version": "0.0.131",
+    "version": "0.0.132",
     "display_name": "lacing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "3d431e4aeb9122391b498b3743f3b2016e161b87",
-    "short_commit": "3d431e4",
+    "commit": "99ebc4da0cbcf60ac2b128fda8f75b46d86698f5",
+    "short_commit": "99ebc4d",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/lacing",
-    "commit_url": "https://github.com/reeleehq/lacing/commit/3d431e4aeb9122391b498b3743f3b2016e161b87",
+    "commit_url": "https://github.com/reeleehq/lacing/commit/99ebc4da0cbcf60ac2b128fda8f75b46d86698f5",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/lacing",
-    "sha": "3d431e4aeb9122391b498b3743f3b2016e161b87",
+    "sha": "99ebc4da0cbcf60ac2b128fda8f75b46d86698f5",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48036815507",
-    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48036815507",
+    "run_id": "48040847935",
+    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48040847935",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 64,
-    "objects_documented": 943
+    "objects_documented": 951
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.131",
+    "latest": "0.0.132",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 3d431e4aeb9122391b498b3743f3b2016e161b87\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 99ebc4da0cbcf60ac2b128fda8f75b46d86698f5\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
