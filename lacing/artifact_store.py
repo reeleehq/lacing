@@ -654,8 +654,11 @@ class ArtifactStore(MutableMapping):
     def put_blob(self, data: bytes) -> str:
         """Store ``data`` content-addressed; return its content hash.
 
-        Idempotent: identical bytes always map to the same hash and overwrite
-        an identical blob. Delegates to :meth:`put_blob_stream` so there is
+        Idempotent: identical bytes always map to the same hash. On a
+        filesystem store a blob already there with the same size is kept, not
+        rewritten (lacing#192), so a re-put does not repair a same-size blob
+        whose bytes went bad on disk; ``resolve`` with a pin and ``read=True``
+        is what checks the hash. Its file mode is kept too. Delegates to :meth:`put_blob_stream` so there is
         exactly one write path — and therefore one atomicity story
         (lacing#25).
 
@@ -685,7 +688,10 @@ class ArtifactStore(MutableMapping):
           atomic on POSIX and on Windows for same-directory renames — so
           ``has_blob(h) == True`` really does mean the full bytes are there;
         - a failed or abandoned stream leaves nothing behind (the tempfile is
-          unlinked).
+          unlinked);
+        - a blob already stored with the same size is kept, not rewritten
+          (lacing#192): a re-put neither repairs a same-size blob whose bytes
+          went bad nor resets its file mode.
 
         Backends without a ``rootdir`` (plain ``dict``, object-store
         mappings) fall back to buffering the payload and assigning it whole —
@@ -862,8 +868,9 @@ class ArtifactStore(MutableMapping):
         a symlinked directory (``dol.Files`` does, so its listing can yield
         files that live outside the root, or loop on a symlink cycle).
         Hidden entries are skipped, as ``dol.Files`` skips them, which also
-        keeps the in-flight ``.blob-*.part`` spool files of
-        :meth:`put_blob_stream` out of the listing.
+        keeps the in-flight staging files of :meth:`put_blob_stream` (dol's
+        hidden ``.<name>.<hex>.tmp``, or an older version's ``.blob-*.part``)
+        out of the listing.
 
         Yields nothing when no blob store is configured; other backends are
         iterated as they are.
@@ -878,8 +885,10 @@ class ArtifactStore(MutableMapping):
     def interrupted_writes(self) -> list[Path]:
         """The staging files of writes that never finished (lacing#104, #118).
 
-        :meth:`put_blob_stream` (and so :meth:`put_blob`) spools into a hidden
-        ``.blob-*.part`` file beside the blobs, and a filesystem catalog writes
+        :meth:`put_blob_stream` (and so :meth:`put_blob`) stages into a hidden
+        temp file beside the blobs (``dol.write_content_addressed``'s
+        ``.<name>.<hex>.tmp``; an older lacing's ``.blob-*.part`` is listed
+        too), and a filesystem catalog writes
         each record through ``dol.atomic_write`` (a hidden
         ``.<name>.<hex>.tmp`` sibling); both rename into place when complete,
         and a failed write unlinks its file. A process killed mid-write
