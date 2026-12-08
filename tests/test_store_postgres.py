@@ -16,6 +16,8 @@ from __future__ import annotations
 import shutil
 from uuid import uuid4
 
+import threading
+
 import pytest
 
 # Skip the entire module if either dep is missing.
@@ -1077,3 +1079,51 @@ class TestProvenanceV4:
             assert list(
                 store.find_by_parameters_digest(new.provenance.parameters_digest)
             ) == [new]
+
+
+class TestSharedConnection:
+    """One store, several threads (lacing#226), and the writes of lacing#217."""
+
+    def test_update_many_is_all_or_nothing(self, postgres_store):
+        postgres_store.add_tier(Tier("words"))
+        first = _ann(_ti(0, 1))
+        postgres_store.add(first)
+        changed = first.model_copy(update={"confidence": 0.5})
+        with pytest.raises(KeyError):
+            postgres_store.update_many([changed, _ann(_ti(5, 6))])
+        assert [a.confidence for a in postgres_store.all()] == [first.confidence]
+        postgres_store.update_many([changed])
+        assert [a.confidence for a in postgres_store.all()] == [0.5]
+
+    def test_remove_tier(self, postgres_store):
+        from lacing.tier import TierInUseError
+
+        postgres_store.add_tier(Tier("words"), enforce_no_overlap=True)
+        ann = _ann(_ti(0, 1))
+        postgres_store.add(ann)
+        with pytest.raises(TierInUseError):
+            postgres_store.remove_tier("words")
+        assert postgres_store.is_no_overlap_enforced("words")
+        postgres_store.remove(ann.id)
+        assert postgres_store.remove_tier("words").name == "words"
+        assert postgres_store.get_tier("words") is None
+
+    def test_another_thread_waits_for_a_transaction(self, postgres_store):
+        postgres_store.add_tier(Tier("words"))
+        seen, started = [], threading.Event()
+
+        def read():
+            started.set()
+            seen.append(len(list(postgres_store.all())))
+
+        reader = threading.Thread(target=read)
+        with postgres_store._transaction():
+            postgres_store._do_add(_ann(_ti(0, 1)))
+            reader.start()
+            started.wait(2)
+            reader.join(0.3)
+            assert reader.is_alive()  # not reading inside the open transaction
+            postgres_store._do_add(_ann(_ti(2, 3)))
+        reader.join(5)
+        assert seen == [2]
+        assert postgres_store._conn.autocommit

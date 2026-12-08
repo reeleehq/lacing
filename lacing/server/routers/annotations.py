@@ -11,6 +11,7 @@ DELETE /annotations/{id}            remove
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -26,7 +27,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.server.deps import get_oplog, get_store
+from lacing.server.deps import get_oplog, get_store, write_lock
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.operations import default_provenance
 from lacing.store.postgres import TierOverlapError
@@ -135,17 +136,18 @@ def create_annotation(
     oplog=Depends(get_oplog),
 ) -> dict[str, Any]:
     """Create an annotation from the request body."""
-    annotation = _build_annotation(payload)
-    store.add(annotation)
-    clock = oplog.append(
-        "add_annotation",
-        target_id=str(annotation.id),
-        payload={"annotation": annotation.model_dump(mode="json")},
-        actor=annotation.provenance.was_attributed_to,
-    )
-    response.headers["ETag"] = annotation_etag(annotation)
-    response.headers["X-Lacing-Clock"] = str(clock)
-    return annotation.model_dump(mode="json")
+    with write_lock:
+        annotation = _build_annotation(payload)
+        store.add(annotation)
+        clock = oplog.append(
+            "add_annotation",
+            target_id=str(annotation.id),
+            payload={"annotation": annotation.model_dump(mode="json")},
+            actor=annotation.provenance.was_attributed_to,
+        )
+        response.headers["ETag"] = annotation_etag(annotation)
+        response.headers["X-Lacing-Clock"] = str(clock)
+        return annotation.model_dump(mode="json")
 
 
 @router.get("/{annotation_id}")
@@ -167,20 +169,21 @@ def delete_annotation(
     oplog=Depends(get_oplog),
 ) -> Response:
     """Delete an annotation by id."""
-    removed = store.remove(annotation_id)
-    if removed is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail=f"annotation {annotation_id} not found"
+    with write_lock:
+        removed = store.remove(annotation_id)
+        if removed is None:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, detail=f"annotation {annotation_id} not found"
+            )
+        clock = oplog.append(
+            "remove_annotation",
+            target_id=str(annotation_id),
+            payload={},
+            actor=removed.provenance.was_attributed_to,
         )
-    clock = oplog.append(
-        "remove_annotation",
-        target_id=str(annotation_id),
-        payload={},
-        actor=removed.provenance.was_attributed_to,
-    )
-    response = Response(status_code=status.HTTP_204_NO_CONTENT)
-    response.headers["X-Lacing-Clock"] = str(clock)
-    return response
+        response = Response(status_code=status.HTTP_204_NO_CONTENT)
+        response.headers["X-Lacing-Clock"] = str(clock)
+        return response
 
 
 @router.get("")
@@ -304,6 +307,21 @@ def _patched(
     return updated
 
 
+@contextmanager
+def _refusals_as_http():
+    """Turn a write the store refuses into a 4xx instead of a 500."""
+    try:
+        yield
+    except KeyError as exc:  # removed since it was read
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail=f"annotation {exc} not found"
+        ) from exc
+    except TierOverlapError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(_UNPROCESSABLE, detail=f"store refused: {exc}") from exc
+
+
 def _log_update(oplog: Any, updated: Annotation) -> int:
     return oplog.append(
         "update_annotation",
@@ -327,13 +345,15 @@ def update_annotation(
     Requires an ``If-Match`` header carrying the current ETag (or ``*``).
     Returns 412 Precondition Failed on mismatch.
     """
-    updated = _patched(_find(store, annotation_id), patch, if_match)
-    store.update(updated)  # one write: no moment where the id is in neither place
+    with write_lock:
+        updated = _patched(_find(store, annotation_id), patch, if_match)
+        with _refusals_as_http():
+            store.update(updated)  # one write: the id is never in neither place
 
-    clock = _log_update(oplog, updated)
-    response.headers["ETag"] = annotation_etag(updated)
-    response.headers["X-Lacing-Clock"] = str(clock)
-    return updated.model_dump(mode="json")
+        clock = _log_update(oplog, updated)
+        response.headers["ETag"] = annotation_etag(updated)
+        response.headers["X-Lacing-Clock"] = str(clock)
+        return updated.model_dump(mode="json")
 
 
 class BatchPatchItem(BaseModel):
@@ -371,37 +391,30 @@ def update_annotations(
         )
     if len({item.id for item in items}) != len(items):
         raise HTTPException(_UNPROCESSABLE, detail="an id appears more than once")
-    wanted = {item.id for item in items}
-    current = {a.id: a for a in store.all() if a.id in wanted}
+    with write_lock:
+        wanted = {item.id for item in items}
+        current = {a.id: a for a in store.all() if a.id in wanted}
 
-    updated, failures = [], []
-    for item in items:
-        try:
-            if item.id not in current:
-                raise HTTPException(
-                    status.HTTP_404_NOT_FOUND, detail=f"annotation {item.id} not found"
+        updated, failures = [], []
+        for item in items:
+            try:
+                if item.id not in current:
+                    raise HTTPException(
+                        status.HTTP_404_NOT_FOUND, detail=f"annotation {item.id} not found"
+                    )
+                updated.append(_patched(current[item.id], item.patch, item.if_match))
+            except HTTPException as exc:
+                failures.append(
+                    {"id": str(item.id), "status": exc.status_code, "detail": exc.detail}
                 )
-            updated.append(_patched(current[item.id], item.patch, item.if_match))
-        except HTTPException as exc:
-            failures.append(
-                {"id": str(item.id), "status": exc.status_code, "detail": exc.detail}
-            )
-    if failures:
-        raise HTTPException(failures[0]["status"], detail=failures)
+        if failures:
+            raise HTTPException(failures[0]["status"], detail=failures)
 
-    try:
-        store.update_many(updated)
-    except KeyError as exc:  # removed since it was read
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail=f"annotation {exc} not found"
-        ) from exc
-    except TierOverlapError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(_UNPROCESSABLE, detail=f"store refused: {exc}") from exc
-    for annotation in updated:
-        response.headers["X-Lacing-Clock"] = str(_log_update(oplog, annotation))
-    return [
-        {"annotation": a.model_dump(mode="json"), "etag": annotation_etag(a)}
-        for a in updated
-    ]
+        with _refusals_as_http():
+            store.update_many(updated)
+        for annotation in updated:
+            response.headers["X-Lacing-Clock"] = str(_log_update(oplog, annotation))
+        return [
+            {"annotation": a.model_dump(mode="json"), "etag": annotation_etag(a)}
+            for a in updated
+        ]
