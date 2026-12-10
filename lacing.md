@@ -1,4 +1,4 @@
-> built 2026-12-08 14:09 UTC from 260c8f5 (main) · lacing 0.0.137. Details: build_info.json
+> built 2026-12-10 17:52 UTC from 1329f46 (main) · lacing 0.0.139. Details: build_info.json
 
 # index.html.md
 
@@ -3967,7 +3967,7 @@ unchanged and lacing owes no migration. Downstream mirrors of this
 schema are a different matter: reelee-web’s generated Zod type is
 `.strict()` and its JSON Schema is `additionalProperties: false`,
 so an additive field here is a *breaking* change there until the
-mirror is regenerated — tracked as thorwhalen/reelee-web#234.
+mirror is regenerated — tracked as reeleehq/reelee-web#234.
 
 ### References
 
@@ -14605,7 +14605,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-08 14:09 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142"><code>260c8f5</code></a> on branch <code>main</code>, for **lacing 0.0.137** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:52 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46</code></a> on branch <code>main</code>, for **lacing 0.0.139** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -14614,9 +14614,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142"><code>260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46de8f666c1ed0e0a202ed8b4befe2bd403</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.139</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/lacing</code>                                                                                                        |
 
@@ -14625,9 +14625,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48077627635">48077627635</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48607438744">48607438744</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142</code> (in the history of the built commit) |
+| Event commit | <code>e0fad496302ab0563257de2ef03a4f73bc28f147</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14652,13 +14652,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.137/">0.0.137</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.139/">0.0.139</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142
+git checkout 1329f46de8f666c1ed0e0a202ed8b4befe2bd403
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -14684,40 +14684,40 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 
 Use when adding, modifying, or reviewing an I/O format adapter for lacing — Praat TextGrid, ELAN EAF, WebVTT, JAMS, Label Studio JSON, W3C Web Annotation, OpenTimelineIO, CoNLL, brat standoff, SubRip, TTML, CSV, or any new format. Triggers on “add a … adapter”, “import/export … format”, “support … in lacing”, “round-trip … format”, or any work under lacing/adapters/. Encodes the plugin contract, the round-trip test pattern, license-checking the underlying parser, schema URI conventions, and the common pitfalls (offset invalidation, rate mismatch, lossy round-trips).
 
-Source: [`.claude/skills/lacing-adapter-authoring`](https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-adapter-authoring).
+Source: [`.claude/skills/lacing-adapter-authoring`](https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-adapter-authoring).
 
 ### `lacing-architecture`
 
 Use when starting any non-trivial work on the lacing package — adding modules, designing APIs, choosing dependencies, planning a new feature, or making architectural decisions. Triggers on tasks like “implement X in lacing”, “design the Y component”, “add support for Z format”, “where should this code go”, or any edit under lacing/ or lacing-ui/. Loads the ten non-negotiables, the package decomposition, and pointers to the design docs.
 
-Source: [`.claude/skills/lacing-architecture`](https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-architecture).
+Source: [`.claude/skills/lacing-architecture`](https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-architecture).
 
 ### `lacing-schema-codegen`
 
 Use when modifying lacing’s data model, body schemas, or the Pydantic→JSON-Schema→Zod codegen pipeline. Triggers on edits to lacing/model.py, lacing/schema.py, lacing/tier.py, body_schema_uri, schema migrations, schema versioning, or anything in lacing-ui/src/types/generated/ or src/domain/envelope.ts that mirrors a Python type. Encodes the single-source-of-truth rule (Pydantic v2 is SoT), the additive-by-default versioning rule, the migration-registration pattern, and the codegen wiring (lacing-ui’s `npm run codegen` via scripts/codegen.mjs, CI-freshness-gated).
 
-Source: [`.claude/skills/lacing-schema-codegen`](https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-schema-codegen).
+Source: [`.claude/skills/lacing-schema-codegen`](https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-schema-codegen).
 
 ### `lacing-time-and-intervals`
 
 Use when writing or reviewing any code in the lacing project that touches time, intervals, durations, rates, frame numbers, sample positions, timestamps, or interval queries. Triggers on `RationalTime`, `TimeInterval`, `fractions.Fraction`, `intervaltree`, Allen relations (overlap/during/meets/before), interval boundaries, half-open ranges, snapping, or any conversion between seconds/ticks/frames/samples. Catches the most common landmines: float drift, closed-vs-open boundaries, mixed rates, and ad-hoc overlap predicates.
 
-Source: [`.claude/skills/lacing-time-and-intervals`](https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-time-and-intervals).
+Source: [`.claude/skills/lacing-time-and-intervals`](https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-time-and-intervals).
 
 ## Instruction files
 
 Files agents read before working in this repository.
 
-- [`CLAUDE.md`](https://github.com/thorwhalen/lacing/tree/HEAD/CLAUDE.md): read by Claude Code
+- [`CLAUDE.md`](https://github.com/reeleehq/lacing/tree/HEAD/CLAUDE.md): read by Claude Code
 
 ## Machine-readable documentation
 
 This site publishes the same documentation in forms that fit an agent’s context window:
 
-- [`llms.txt`](https://thorwhalen.github.io/lacing/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
-- [`lacing.md`](https://thorwhalen.github.io/lacing/lacing.md): the whole documentation as one Markdown file
+- [`llms.txt`](https://reeleehq.github.io/lacing/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
+- [`lacing.md`](https://reeleehq.github.io/lacing/lacing.md): the whole documentation as one Markdown file
 - `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
-- [`objects.inv`](https://thorwhalen.github.io/lacing/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
+- [`objects.inv`](https://reeleehq.github.io/lacing/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
 
 
 # api.html.md

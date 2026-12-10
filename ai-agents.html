@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=c6f45d68"></script>
+    <script src="_static/documentation_options.js?v=8a967ab3"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.137" />
+  <meta name="docsearch:version" content="0.0.139" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -197,7 +197,7 @@
           
           
           
-          <a href="https://github.com/thorwhalen/lacing" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+          <a href="https://github.com/reeleehq/lacing" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
       
@@ -296,7 +296,7 @@
           
           
           
-          <a href="https://github.com/thorwhalen/lacing" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+          <a href="https://github.com/reeleehq/lacing" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
         
@@ -385,39 +385,39 @@ machine-readable copies of this documentation.</p>
 <section id="lacing-adapter-authoring">
 <h3><code class="docutils literal notranslate"><span class="pre">lacing-adapter-authoring</span></code><a class="headerlink" href="#lacing-adapter-authoring" title="Link to this heading">#</a></h3>
 <p>Use when adding, modifying, or reviewing an I/O format adapter for lacing — Praat TextGrid, ELAN EAF, WebVTT, JAMS, Label Studio JSON, W3C Web Annotation, OpenTimelineIO, CoNLL, brat standoff, SubRip, TTML, CSV, or any new format. Triggers on “add a … adapter”, “import/export … format”, “support … in lacing”, “round-trip … format”, or any work under lacing/adapters/. Encodes the plugin contract, the round-trip test pattern, license-checking the underlying parser, schema URI conventions, and the common pitfalls (offset invalidation, rate mismatch, lossy round-trips).</p>
-<p>Source: <a class="reference external" href="https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-adapter-authoring"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-adapter-authoring</span></code></a>.</p>
+<p>Source: <a class="reference external" href="https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-adapter-authoring"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-adapter-authoring</span></code></a>.</p>
 </section>
 <section id="lacing-architecture">
 <h3><code class="docutils literal notranslate"><span class="pre">lacing-architecture</span></code><a class="headerlink" href="#lacing-architecture" title="Link to this heading">#</a></h3>
 <p>Use when starting any non-trivial work on the lacing package — adding modules, designing APIs, choosing dependencies, planning a new feature, or making architectural decisions. Triggers on tasks like “implement X in lacing”, “design the Y component”, “add support for Z format”, “where should this code go”, or any edit under lacing/ or lacing-ui/. Loads the ten non-negotiables, the package decomposition, and pointers to the design docs.</p>
-<p>Source: <a class="reference external" href="https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-architecture"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-architecture</span></code></a>.</p>
+<p>Source: <a class="reference external" href="https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-architecture"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-architecture</span></code></a>.</p>
 </section>
 <section id="lacing-schema-codegen">
 <h3><code class="docutils literal notranslate"><span class="pre">lacing-schema-codegen</span></code><a class="headerlink" href="#lacing-schema-codegen" title="Link to this heading">#</a></h3>
 <p>Use when modifying lacing’s data model, body schemas, or the Pydantic→JSON-Schema→Zod codegen pipeline. Triggers on edits to lacing/model.py, lacing/schema.py, lacing/tier.py, body_schema_uri, schema migrations, schema versioning, or anything in lacing-ui/src/types/generated/ or src/domain/envelope.ts that mirrors a Python type. Encodes the single-source-of-truth rule (Pydantic v2 is SoT), the additive-by-default versioning rule, the migration-registration pattern, and the codegen wiring (lacing-ui’s <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">run</span> <span class="pre">codegen</span></code> via scripts/codegen.mjs, CI-freshness-gated).</p>
-<p>Source: <a class="reference external" href="https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-schema-codegen"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-schema-codegen</span></code></a>.</p>
+<p>Source: <a class="reference external" href="https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-schema-codegen"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-schema-codegen</span></code></a>.</p>
 </section>
 <section id="lacing-time-and-intervals">
 <h3><code class="docutils literal notranslate"><span class="pre">lacing-time-and-intervals</span></code><a class="headerlink" href="#lacing-time-and-intervals" title="Link to this heading">#</a></h3>
 <p>Use when writing or reviewing any code in the lacing project that touches time, intervals, durations, rates, frame numbers, sample positions, timestamps, or interval queries. Triggers on <code class="docutils literal notranslate"><span class="pre">RationalTime</span></code>, <code class="docutils literal notranslate"><span class="pre">TimeInterval</span></code>, <code class="docutils literal notranslate"><span class="pre">fractions.Fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">intervaltree</span></code>, Allen relations (overlap/during/meets/before), interval boundaries, half-open ranges, snapping, or any conversion between seconds/ticks/frames/samples. Catches the most common landmines: float drift, closed-vs-open boundaries, mixed rates, and ad-hoc overlap predicates.</p>
-<p>Source: <a class="reference external" href="https://github.com/thorwhalen/lacing/tree/HEAD/.claude/skills/lacing-time-and-intervals"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-time-and-intervals</span></code></a>.</p>
+<p>Source: <a class="reference external" href="https://github.com/reeleehq/lacing/tree/HEAD/.claude/skills/lacing-time-and-intervals"><code class="docutils literal notranslate"><span class="pre">.claude/skills/lacing-time-and-intervals</span></code></a>.</p>
 </section>
 </section>
 <section id="instruction-files">
 <h2>Instruction files<a class="headerlink" href="#instruction-files" title="Link to this heading">#</a></h2>
 <p>Files agents read before working in this repository.</p>
 <ul class="simple">
-<li><p><a class="reference external" href="https://github.com/thorwhalen/lacing/tree/HEAD/CLAUDE.md"><code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code></a>: read by Claude Code</p></li>
+<li><p><a class="reference external" href="https://github.com/reeleehq/lacing/tree/HEAD/CLAUDE.md"><code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code></a>: read by Claude Code</p></li>
 </ul>
 </section>
 <section id="machine-readable-documentation">
 <h2>Machine-readable documentation<a class="headerlink" href="#machine-readable-documentation" title="Link to this heading">#</a></h2>
 <p>This site publishes the same documentation in forms that fit an agent’s context window:</p>
 <ul class="simple">
-<li><p><a class="reference external" href="https://thorwhalen.github.io/lacing/llms.txt"><code class="docutils literal notranslate"><span class="pre">llms.txt</span></code></a>: an index of every page with a one-line description (<a class="reference external" href="https://llmstxt.org">llms.txt</a> format)</p></li>
-<li><p><a class="reference external" href="https://thorwhalen.github.io/lacing/lacing.md"><code class="docutils literal notranslate"><span class="pre">lacing.md</span></code></a>: the whole documentation as one Markdown file</p></li>
+<li><p><a class="reference external" href="https://reeleehq.github.io/lacing/llms.txt"><code class="docutils literal notranslate"><span class="pre">llms.txt</span></code></a>: an index of every page with a one-line description (<a class="reference external" href="https://llmstxt.org">llms.txt</a> format)</p></li>
+<li><p><a class="reference external" href="https://reeleehq.github.io/lacing/lacing.md"><code class="docutils literal notranslate"><span class="pre">lacing.md</span></code></a>: the whole documentation as one Markdown file</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;page&gt;.html.md</span></code>: a rendered Markdown twin of every page, advertised from each page’s <code class="docutils literal notranslate"><span class="pre">&lt;head&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">&lt;link</span> <span class="pre">rel=&quot;alternate&quot;</span> <span class="pre">type=&quot;text/markdown&quot;&gt;</span></code></p></li>
-<li><p><a class="reference external" href="https://thorwhalen.github.io/lacing/objects.inv"><code class="docutils literal notranslate"><span class="pre">objects.inv</span></code></a>: the Sphinx inventory: a symbol-to-URL index (<code class="docutils literal notranslate"><span class="pre">sphobjinv</span> <span class="pre">convert</span> <span class="pre">plain</span> <span class="pre">objects.inv</span> <span class="pre">-</span></code>)</p></li>
+<li><p><a class="reference external" href="https://reeleehq.github.io/lacing/objects.inv"><code class="docutils literal notranslate"><span class="pre">objects.inv</span></code></a>: the Sphinx inventory: a symbol-to-URL index (<code class="docutils literal notranslate"><span class="pre">sphobjinv</span> <span class="pre">convert</span> <span class="pre">plain</span> <span class="pre">objects.inv</span> <span class="pre">-</span></code>)</p></li>
 </ul>
 </section>
 </section>

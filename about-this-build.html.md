@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-08 14:09 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142"><code>260c8f5</code></a> on branch <code>main</code>, for **lacing 0.0.137** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:52 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46</code></a> on branch <code>main</code>, for **lacing 0.0.139** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,9 +11,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142"><code>260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46de8f666c1ed0e0a202ed8b4befe2bd403</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.139</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/lacing</code>                                                                                                        |
 
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48077627635">48077627635</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48607438744">48607438744</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142</code> (in the history of the built commit) |
+| Event commit | <code>e0fad496302ab0563257de2ef03a4f73bc28f147</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.137/">0.0.137</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.139/">0.0.139</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 260c8f5a939ab8f3d265ebe772d7bfc8bbbe0142
+git checkout 1329f46de8f666c1ed0e0a202ed8b4befe2bd403
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
