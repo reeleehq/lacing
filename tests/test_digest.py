@@ -1,6 +1,6 @@
 """Tests for lacing.digest — the annotation value/body content digests.
 
-The acceptance criteria of thorwhalen/lacing#16 are the first four classes:
+The acceptance criteria of reeleehq/lacing#16 are the first four classes:
 regeneration-invariance, value-sensitivity, cross-process + round-trip
 stability, and FastAPI-free importability.
 """

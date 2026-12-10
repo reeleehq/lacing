@@ -28,7 +28,7 @@ annotation being judged (lacing#18).
    schema are a different matter: reelee-web's generated Zod type is
    ``.strict()`` and its JSON Schema is ``additionalProperties: false``,
    so an additive field here is a *breaking* change there until the
-   mirror is regenerated — tracked as thorwhalen/reelee-web#234.
+   mirror is regenerated — tracked as reeleehq/reelee-web#234.
 
 References:
 - ``reelee/docs/Narrative to Storyboard.md`` §6.5–6.6.
