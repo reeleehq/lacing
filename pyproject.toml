@@ -26,9 +26,9 @@ dependencies = [
 lacing = "lacing.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/lacing"
-Repository = "https://github.com/thorwhalen/lacing"
-Documentation = "https://thorwhalen.github.io/lacing"
+Homepage = "https://github.com/reeleehq/lacing"
+Repository = "https://github.com/reeleehq/lacing"
+Documentation = "https://reeleehq.github.io/lacing"
 
 [project.optional-dependencies]
 dev = [
