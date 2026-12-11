@@ -83,6 +83,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
+from lacing.store.base import StoreRefusedError
 from lacing.store.locking import advisory_lock_id
 from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import LossyTimeConversionError, RationalTime, TimeInterval
@@ -603,7 +604,7 @@ class PostgresStore:
         """
         sql = self._sql
 
-        with self._cursor() as cur:
+        with self._cursor() as cur, self._refusing():
             cur.execute(
                 "INSERT INTO tiers "
                 "  (owner_id, project_id, name, stereotype, parent, metadata, "
@@ -730,7 +731,8 @@ class PostgresStore:
     def add(self, annotation: Annotation) -> None:
         """Add an annotation to the store."""
         try:
-            self._do_add(annotation)
+            with self._refusing():
+                self._do_add(annotation)
         except self._psycopg.errors.ExclusionViolation as exc:
             raise TierOverlapError(
                 f"annotation {annotation.id} would overlap an existing one in tier "
@@ -788,7 +790,7 @@ class PostgresStore:
         scope, params = self._scope()
         assignments = ", ".join(f"{c} = %s" for c, _ in changing)
         try:
-            with self._cursor() as cur:
+            with self._cursor() as cur, self._refusing():
                 cur.execute(
                     f"UPDATE annotations SET {assignments} WHERE id = %s AND {scope}",
                     (*(v for _, v in changing), annotation.id, *params),
@@ -1072,6 +1074,19 @@ class PostgresStore:
         """
         with self._conn_lock, self._conn.cursor() as cur:
             yield cur
+
+    @contextmanager
+    def _refusing(self):
+        """Raise a write a constraint refuses as :class:`StoreRefusedError`
+        (lacing#240): a foreign key, a duplicate id. An ``EXCLUDE`` violation is
+        left as it is, for the caller's :class:`TierOverlapError`."""
+        errors = self._psycopg.errors
+        try:
+            yield
+        except errors.ExclusionViolation:
+            raise
+        except errors.IntegrityError as exc:
+            raise StoreRefusedError(f"store refused: {exc}") from exc
 
     @contextmanager
     def _transaction(self):

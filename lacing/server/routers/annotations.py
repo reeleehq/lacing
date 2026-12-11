@@ -10,7 +10,6 @@ DELETE /annotations/{id}            remove
 
 from __future__ import annotations
 
-import sqlite3
 from contextlib import contextmanager
 from typing import Any
 from uuid import UUID, uuid4
@@ -28,6 +27,7 @@ from lacing.model import (
     Reference,
 )
 from lacing.server.deps import get_oplog, get_store, get_trash
+from lacing.store.base import StoreRefusedError
 from lacing.store.locking import writing
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.trash_bin import remove_keeping_copy
@@ -161,7 +161,8 @@ def create_annotation(
                 status.HTTP_409_CONFLICT,
                 detail=f"annotation {payload.id} already exists",
             )
-        store.add(annotation)
+        with _refusals_as_http():  # a tier the store lacks is a 422, not a 500
+            store.add(annotation)
         annotation = _as_stored(store, annotation)
         clock = oplog.append(
             "add_annotation",
@@ -344,8 +345,8 @@ def _refusals_as_http():
         ) from exc
     except TierOverlapError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(_UNPROCESSABLE, detail=f"store refused: {exc}") from exc
+    except StoreRefusedError as exc:  # every backend's integrity refusal (lacing#240)
+        raise HTTPException(_UNPROCESSABLE, detail=str(exc)) from exc
 
 
 def _log_update(oplog: Any, updated: Annotation) -> int:

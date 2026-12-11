@@ -16,8 +16,12 @@ from pydantic import BaseModel, Field
 from lacing.server.deps import get_oplog, get_store
 from lacing.store.locking import writing
 from lacing.server.operations import remove_tier
+from lacing.store.base import StoreRefusedError
 from lacing.tier import Tier, TierInUseError, TierStereotype
 
+
+#: Starlette renamed the 422 constant; the number is the stable spelling.
+_UNPROCESSABLE = 422
 
 router = APIRouter(prefix="/tiers", tags=["tiers"])
 
@@ -60,13 +64,21 @@ def create_tier(
 ) -> TierOut:
     """Create a tier."""
     with writing(store):
-        tier = Tier(
-            payload.name,
-            stereotype=payload.stereotype,
-            parent=payload.parent,
-            metadata=payload.metadata,
-        )
-        store.add_tier(tier)
+        # A stereotype that takes no parent, or a parent the store lacks, is
+        # the client's request: a 422, not a 500 (lacing#240).
+        try:
+            tier = Tier(
+                payload.name,
+                stereotype=payload.stereotype,
+                parent=payload.parent,
+                metadata=payload.metadata,
+            )
+        except ValueError as exc:  # the tier's own rules (Tier.__init__)
+            raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
+        try:
+            store.add_tier(tier)
+        except StoreRefusedError as exc:
+            raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
         clock = oplog.append(
             "add_tier",
             target_id=tier.name,

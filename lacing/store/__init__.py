@@ -7,7 +7,7 @@ Public surface: ``IntervalAnnotationStore`` (the facade), ``MemoryStore``,
 (:mod:`lacing.store.migrations`).
 """
 
-from lacing.store.base import IntervalAnnotationStore
+from lacing.store.base import IntervalAnnotationStore, StoreRefusedError
 from lacing.store.mapping import (
     DICT_CODEC,
     JSON_BYTES_CODEC,
@@ -45,6 +45,7 @@ except ImportError:  # pragma: no cover  — covered indirectly
     _HAS_POSTGRES = False
 
 __all__ = [
+    "StoreRefusedError",
     "IntervalAnnotationStore",
     "MemoryStore",
     "MappingStore",

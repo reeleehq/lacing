@@ -890,11 +890,17 @@ def test_a_full_bin_prunes_to_a_low_water_mark_so_puts_do_not_all_scan():
 
     bin = BoundedTrash(Counting(), max_entries=10, max_age=None, prune_to=0.5)
     for i in range(11):
-        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+        bin[f"{i:02}"] = {
+            "annotation": {},
+            "deleted_at": f"2026-01-01T00:00:{i:02}+00:00",
+        }
     assert len(bin) == 5  # pruned to half on going over
     reads.clear()
     for i in range(11, 16):
-        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+        bin[f"{i:02}"] = {
+            "annotation": {},
+            "deleted_at": f"2026-01-01T00:00:{i:02}+00:00",
+        }
     assert reads == []  # back under the cap: no scan
 
 
@@ -905,7 +911,10 @@ def test_a_corrupt_file_in_a_persistent_bin_is_dropped_and_skipped(tmp_path):
     (tmp_path / "bin" / "broken.json").write_text("{not json")
     assert list(readable_entries(bin)) == []  # GET /trash lists around it
     for day in (1, 2, 3):
-        bin[f"k{day}"] = {"annotation": {}, "deleted_at": f"2026-01-0{day}T00:00:00+00:00"}
+        bin[f"k{day}"] = {
+            "annotation": {},
+            "deleted_at": f"2026-01-0{day}T00:00:00+00:00",
+        }
     assert "broken" not in bin and len(bin) <= 2
 
 
@@ -982,3 +991,68 @@ def test_a_persistent_bin_refuses_other_bounds_for_its_folder(tmp_path):
     assert persistent_trash(None, folder=tmp_path / "bin", max_entries=5) is bin
     with pytest.raises(ValueError, match="made with"):
         persistent_trash(None, folder=tmp_path / "bin", max_entries=500)
+
+
+@pytest.fixture
+def sqlite_client(oplog) -> TestClient:
+    """A client over a SqliteStore, whose foreign keys refuse what MemoryStore takes."""
+    from lacing.store import SqliteStore
+
+    app = create_app()
+    store = SqliteStore(":memory:", check_same_thread=False)
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def test_a_refused_tier_is_a_422_not_a_500(sqlite_client):
+    """lacing#240: a stereotype that takes no parent, or a parent the store lacks."""
+    assert (
+        sqlite_client.post(
+            "/tiers", json={"name": "words", "stereotype": "NONE"}
+        ).status_code
+        == 201
+    )
+    for body in (
+        {"name": "a", "stereotype": "NONE", "parent": "words"},
+        {"name": "b", "stereotype": "SYMBOLIC_ASSOCIATION", "parent": "nowhere"},
+    ):
+        response = sqlite_client.post("/tiers", json=body)
+        assert response.status_code == 422, (body, response.text)
+        assert response.json()["detail"].startswith("tier refused:")
+
+
+def test_an_annotation_on_a_tier_the_store_lacks_is_a_422(sqlite_client):
+    """lacing#240: the store's foreign key refuses it; that is the client's error."""
+    annotation = {
+        "tier": "nowhere",
+        "reference": {
+            "kind": "media",
+            "asset_id": "sha256:x",
+            "interval": {"start": {"v": 0, "r": 1}, "end": {"v": 1, "r": 1}},
+        },
+        "body": {"text": "x"},
+        "body_schema_uri": "annot://schema/word/v1",
+    }
+    response = sqlite_client.post("/annotations", json=annotation)
+    assert response.status_code == 422, response.text
+    assert sqlite_client.get("/annotations").json() == []
+
+
+def test_every_store_refusal_is_one_typed_error():
+    """lacing#240: a backend's integrity error reaches callers as StoreRefusedError
+    (still a ValueError), so the server never imports a driver to map it."""
+    import sqlite3
+
+    from lacing.store import SqliteStore, StoreRefusedError
+    from lacing.tier import Tier, TierStereotype
+
+    store = SqliteStore(":memory:")
+    child = Tier(
+        "child", stereotype=TierStereotype.SYMBOLIC_ASSOCIATION, parent="nowhere"
+    )
+    with pytest.raises(StoreRefusedError) as caught:
+        store.add_tier(child)
+    # Still what a caller caught before: a ValueError, and SQLite's own error.
+    assert isinstance(caught.value, ValueError)
+    assert isinstance(caught.value, sqlite3.IntegrityError)

@@ -21,6 +21,17 @@ from lacing.tier import Tier
 from lacing.time import TimeInterval
 
 
+class StoreRefusedError(ValueError):
+    """A write the store's integrity rules refuse (lacing#240): an annotation on
+    a tier it lacks, a tier whose parent it lacks, an id it already holds.
+
+    Every backend raises this one type for it, whatever its own error is
+    (``sqlite3.IntegrityError``, psycopg's ``IntegrityError``), so a caller (the
+    server maps it to 422) never imports a backend's driver to tell a refused
+    request from a failure.
+    """
+
+
 @runtime_checkable
 class IntervalAnnotationStore(Protocol):
     """Protocol for any interval-keyed annotation store.
