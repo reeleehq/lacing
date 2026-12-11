@@ -92,8 +92,11 @@ def get_trash(store: Any = Depends(get_store)) -> MutableMapping:
     """FastAPI dependency: where deleted annotations are kept, ``id -> entry``.
 
     The default (:func:`~lacing.server.trash_bin.trash_for`) is in memory. For one
-    that survives a restart, override this with a persistent mapping, and make the
-    override depend on :func:`get_store` or the request so projects stay apart.
+    that survives a restart, override this with
+    :func:`~lacing.server.trash_bin.persistent_trash` (a folder of JSON files beside
+    the store's file) or another mapping, depending on :func:`get_store` or the
+    request so projects stay apart. Either way a bin keeps the last
+    ``DFLT_MAX_ENTRIES`` deletions of the last ``DFLT_MAX_AGE`` (lacing#217).
     """
     return trash_for(store)
 

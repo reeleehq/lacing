@@ -96,7 +96,11 @@ class TestTiers:
     def test_create(self, client):
         r = client.post(
             "/tiers",
-            json={"name": "phonemes", "stereotype": "TIME_SUBDIVISION", "parent": "words"},
+            json={
+                "name": "phonemes",
+                "stereotype": "TIME_SUBDIVISION",
+                "parent": "words",
+            },
         )
         assert r.status_code == 201
         body = r.json()
@@ -526,7 +530,9 @@ class TestPatchReference:
         assert r.status_code == 400
         bad = self._moved(6000, 5000)  # end before start
         r = client.patch(
-            f"/annotations/{ann_id}", headers={"If-Match": etag}, json={"reference": bad}
+            f"/annotations/{ann_id}",
+            headers={"If-Match": etag},
+            json={"reference": bad},
         )
         assert r.status_code == 422
         assert client.get(f"/annotations/{ann_id}").headers["ETag"] == etag
@@ -732,3 +738,76 @@ def test_a_delete_outside_http_is_recoverable_and_a_failed_one_leaves_no_entry(o
         else:
             operations.remove_annotation(store, oplog, ann_id)
             assert str(ann_id) in trash_for(store)
+
+
+def test_a_persistent_trash_survives_a_restart(oplog, tmp_path):
+    """lacing#217: a bin in a folder beside the .annot file outlives the process."""
+    from fastapi import Depends
+
+    from lacing.server.deps import get_trash
+    from lacing.server.trash_bin import TRASH_FOLDER_SUFFIX, persistent_trash
+    from lacing.store.sqlite import SqliteStore
+    from lacing.tier import Tier
+
+    path = str(tmp_path / "a.annot")
+    with SqliteStore(path) as setup:
+        setup.add_tier(Tier(_annotation_payload()["tier"]))
+
+    def serve():
+        store = SqliteStore(path, check_same_thread=False)
+        app = create_app()
+        app.dependency_overrides[get_store] = lambda: store
+        app.dependency_overrides[get_oplog] = lambda: oplog
+        app.dependency_overrides[get_trash] = lambda s=Depends(get_store): (
+            persistent_trash(s)
+        )
+        return TestClient(app), store
+
+    first, store = serve()
+    ann_id = first.post("/annotations", json=_annotation_payload()).json()["id"]
+    assert first.delete(f"/annotations/{ann_id}").status_code == 204
+    store.close()
+    assert (tmp_path / f"a.annot{TRASH_FOLDER_SUFFIX}").is_dir()
+
+    second, store = serve()  # a new process would see the same folder
+    [entry] = second.get("/trash").json()
+    assert entry["annotation"]["id"] == ann_id
+    assert second.post(f"/trash/{ann_id}/restore").status_code == 201
+    assert second.get("/trash").json() == []
+    store.close()
+
+
+def test_a_persistent_trash_needs_a_folder_when_the_store_has_no_file():
+    from lacing.server.trash_bin import persistent_trash
+
+    with pytest.raises(ValueError, match="folder="):
+        persistent_trash(MemoryStore())
+
+
+def test_a_bin_forgets_old_and_excess_deletions():
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    t0 = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    bin = BoundedTrash({}, max_entries=3, max_age=timedelta(days=2), now=lambda: t0)
+
+    def put(key, days_ago):
+        at = (t0 - timedelta(days=days_ago)).isoformat()
+        bin[key] = {"annotation": {}, "deleted_at": at}
+
+    put("stale", 5)
+    put("fresh", 0)
+    assert sorted(bin) == ["fresh"]  # the stale one expired on the next put
+    for key in ("a", "b", "c"):
+        put(key, 1)
+    assert len(bin) == 3 and "fresh" in bin  # the newest kept, past the cap
+    put("late", 3)  # an entry put already expired is still kept until the next put
+    assert "late" in bin
+
+
+def test_the_default_bin_is_bounded():
+    from lacing.server.trash_bin import DFLT_MAX_ENTRIES, BoundedTrash, trash_for
+
+    bin = trash_for(MemoryStore())
+    assert isinstance(bin, BoundedTrash) and bin.max_entries == DFLT_MAX_ENTRIES
