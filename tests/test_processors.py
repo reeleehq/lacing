@@ -413,3 +413,29 @@ class TestArqIntegration:
                 sys.modules["arq"] = original
             else:
                 sys.modules.pop("arq", None)
+
+
+@pytest.mark.parametrize(
+    "name", ["low_confidence_review", "detect_density_change_points"]
+)
+def test_a_builtin_processor_waits_for_the_store_write_lock(name):
+    """The built-ins write under the store's lock, like the server (lacing#226)."""
+    import threading
+    import time
+
+    from lacing.processors import run_sync
+    from lacing.store.locking import WRITE_LOCK_KEY
+
+    store, finished = MemoryStore(), threading.Event()
+
+    def run():
+        run_sync(name, store=store, oplog=InMemoryOpLog())
+        finished.set()
+
+    with store.lock(WRITE_LOCK_KEY):  # another writer holds it
+        worker = threading.Thread(target=run)
+        worker.start()
+        time.sleep(0.3)
+        assert not finished.is_set(), f"{name} did not wait for the lock"
+    worker.join(timeout=10)
+    assert finished.is_set()

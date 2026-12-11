@@ -28,6 +28,14 @@ Example built-ins:
   window.
 
 Register your own with :func:`register_processor`.
+
+**Writing.** The built-ins hold the store's write lock
+(:func:`lacing.store.locking.writing`) for their whole run, scans included, so
+they never interleave with the server, the MCP tools or another process
+(lacing#226). A processor of your own that writes should do the same. The wait
+for that lock blocks the thread: under Arq, while another process holds it,
+the worker's event loop stalls with it (other jobs, ``job_timeout``), so keep
+writers' critical sections short.
 """
 
 from __future__ import annotations
