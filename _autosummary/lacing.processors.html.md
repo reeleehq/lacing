@@ -31,6 +31,14 @@ Example built-ins:
 
 Register your own with [`register_processor()`](#lacing.processors.register_processor).
 
+**Writing.** The built-ins hold the store’s write lock
+([`lacing.store.locking.writing()`](lacing.store.locking.html.md#lacing.store.locking.writing)) for their whole run, scans included, so
+they never interleave with the server, the MCP tools or another process
+(lacing#226). A processor of your own that writes should do the same. The wait
+for that lock blocks the thread: under Arq, while another thread or process holds it,
+the worker’s event loop stalls with it (other jobs, `job_timeout`), so keep
+writers’ critical sections short.
+
 ### Functions
 
 | [`clear_processors`](#lacing.processors.clear_processors)()                             | Drop every registered processor.                                      |

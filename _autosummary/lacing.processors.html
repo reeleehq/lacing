@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=8a967ab3"></script>
+    <script src="../_static/documentation_options.js?v=e863fa38"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.139" />
+  <meta name="docsearch:version" content="0.0.140" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -488,6 +488,13 @@ annotation density changes more than <code class="docutils literal notranslate">
 window.</p></li>
 </ul>
 <p>Register your own with <a class="reference internal" href="#lacing.processors.register_processor" title="lacing.processors.register_processor"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_processor()</span></code></a>.</p>
+<p><strong>Writing.</strong> The built-ins hold the store’s write lock
+(<a class="reference internal" href="lacing.store.locking.html#lacing.store.locking.writing" title="lacing.store.locking.writing"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.store.locking.writing()</span></code></a>) for their whole run, scans included, so
+they never interleave with the server, the MCP tools or another process
+(lacing#226). A processor of your own that writes should do the same. The wait
+for that lock blocks the thread: under Arq, while another thread or process holds it,
+the worker’s event loop stalls with it (other jobs, <code class="docutils literal notranslate"><span class="pre">job_timeout</span></code>), so keep
+writers’ critical sections short.</p>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>

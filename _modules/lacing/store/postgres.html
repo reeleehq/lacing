@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=8a967ab3"></script>
+    <script src="../../../_static/documentation_options.js?v=e863fa38"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.139" />
+  <meta name="docsearch:version" content="0.0.140" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1249,6 +1249,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        released in ``finally``. If the holder crashes, Postgres drops the lock</span>
 <span class="sd">        when its connection dies, so nothing can go stale. Blocks until</span>
 <span class="sd">        available; not re-entrant.</span>
+
+<span class="sd">        Every write through the server or the worker holds one</span>
+<span class="sd">        (:func:`lacing.store.locking.writing`), so a write costs a connection</span>
+<span class="sd">        set-up. Needs a direct connection or a *session*-mode pooler: behind a</span>
+<span class="sd">        transaction-mode pooler (pgbouncer, Supabase's port 6543) the lock and</span>
+<span class="sd">        the unlock can reach different backends and the lock is never freed.</span>
 <span class="sd">        """</span>
         <span class="n">lock_id</span> <span class="o">=</span> <span class="n">advisory_lock_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
         <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conninfo</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

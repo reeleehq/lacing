@@ -1,4 +1,4 @@
-> built 2026-12-11 08:18 UTC from 66ccbf1 (main) · lacing 0.0.139. Details: build_info.json
+> built 2026-12-11 08:29 UTC from 26efa24 (main) · lacing 0.0.140. Details: build_info.json
 
 # index.html.md
 
@@ -339,6 +339,8 @@ GET    /state-at?clock=N                   replay log to clock N → snapshot
 ```
 
 Every mutation gets a Lamport clock returned in the `X-Lacing-Clock` response header. The op-log + `/state-at` endpoint give you full time-travel debug — pick any past clock value and reconstruct exactly what the system saw.
+
+Every write (each mutating route, each MCP tool, the built-in processors) holds the store’s write lock, `lacing.store.locking.writing(store)`, from its read and `If-Match` check to its op-log append, so an edit is never overtaken. The lock reaches every process sharing the data: other processes on the host for a `.annot` file (a `<file>.<hex>.lock` sidecar appears beside it), every client for Postgres (an advisory lock, which needs a direct connection or a session-mode pooler, not a transaction-mode one). A program or processor of your own that writes the same store holds it too: `with writing(store): ...`. The wait blocks the calling thread, an event loop’s included.
 
 ### MCP server — agents as first-class clients
 
@@ -9930,6 +9932,14 @@ Example built-ins:
 
 Register your own with [`register_processor()`](_autosummary/lacing.processors.html.md#lacing.processors.register_processor).
 
+**Writing.** The built-ins hold the store’s write lock
+([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)) for their whole run, scans included, so
+they never interleave with the server, the MCP tools or another process
+(lacing#226). A processor of your own that writes should do the same. The wait
+for that lock blocks the thread: under Arq, while another thread or process holds it,
+the worker’s event loop stalls with it (other jobs, `job_timeout`), so keep
+writers’ critical sections short.
+
 ### Functions
 
 | [`clear_processors`](_autosummary/lacing.processors.html.md#lacing.processors.clear_processors)()                             | Drop every registered processor.                                      |
@@ -11543,6 +11553,12 @@ released in `finally`. If the holder crashes, Postgres drops the lock
 when its connection dies, so nothing can go stale. Blocks until
 available; not re-entrant.
 
+Every write through the server or the worker holds one
+([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so a write costs a connection
+set-up. Needs a direct connection or a *session*-mode pooler: behind a
+transaction-mode pooler (pgbouncer, Supabase’s port 6543) the lock and
+the unlock can reach different backends and the lock is never freed.
+
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
@@ -12013,9 +12029,11 @@ without holding a thread (lacing#194).
 
 ### Module Attributes
 
-| [`KEY_DIGEST_BYTES`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KEY_DIGEST_BYTES)   | Bytes of the blake2b digest used to name a key (file name / advisory id).   |
-|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| [`DFLT_TURN_POLL_S`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.DFLT_TURN_POLL_S)   | Seconds between tries of another process's hold on a turn.                  |
+| [`KEY_DIGEST_BYTES`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KEY_DIGEST_BYTES)   | Bytes of the blake2b digest used to name a key (file name / advisory id).                                                 |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_TURN_POLL_S`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.DFLT_TURN_POLL_S)   | Seconds between tries of another process's hold on a turn.                                                                |
+| [`WRITE_LOCK_KEY`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.WRITE_LOCK_KEY)     | Name of the store lock every writer of a store's data holds ([`writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)). |
+| [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock)         | serialises the threads of one process.                                                                                    |
 
 ### Functions
 
@@ -12026,6 +12044,7 @@ without holding a thread (lacing#194).
 | [`keyed_turn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.keyed_turn)(directory, key, \*[, name_of]) | The one [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) per `(directory, key)` in this process: every caller that takes a key's turn must share one, or their thread locks would not order them. |
 | [`sidecar_lock_path`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.sidecar_lock_path)(db_path, key)           | Lock file for `key` beside the database at `db_path`.                                                                                                                                                       |
 | [`turn_file_name`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.turn_file_name)(key)                       | The lock file a [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) of `key` holds: its digest, so a key may hold any character (an email, a path) and never names a file itself.                    |
+| [`writing`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)(store)                            | Hold `store`'s write lock across a read, check, write and op-log append.                                                                                                                                    |
 
 ### Classes
 
@@ -12114,6 +12133,10 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Process-local named exclusive locks (a registry of `threading.Lock`).
 
+### lacing.store.locking.WRITE_LOCK_KEY *= 'lacing-writes'*
+
+Name of the store lock every writer of a store’s data holds ([`writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)).
+
 ### lacing.store.locking.advisory_lock_id(\*parts)
 
 A signed 64-bit integer for `parts`: the argument of `pg_advisory_lock`.
@@ -12172,6 +12195,43 @@ hold any character (an email, a path) and never names a file itself.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### lacing.store.locking.write_lock *= <unlocked \_thread.RLock object owner=0 count=0>*
+
+serialises the threads of one process.
+
+* **Type:**
+  The in-process half of [`writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)
+
+### lacing.store.locking.writing(store)
+
+Hold `store`’s write lock across a read, check, write and op-log append.
+
+Every writer of a store’s data holds it: the server’s mutating routes, its
+MCP tools, the worker’s processors (lacing#226), so an `If-Match` check
+cannot be overtaken and the op-log keeps the order of the writes. Two locks,
+taken in this order: [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock) for the threads of this process, then
+`store.lock(WRITE_LOCK_KEY)` for other processes on the same data (its reach
+is the backend’s: other processes on the host for a `SqliteStore` file, every
+client of the database for `PostgresStore`). Re-entrant within a thread,
+though `store.lock` is not: a nested `writing(store)` takes only the first.
+A store without `lock` gets the in-process half alone.
+
+Hold it in a coroutine only around code with no `await`: the thread’s lock
+would let another coroutine of the same loop in. The wait itself blocks the
+thread, so on an event loop’s thread it stalls the loop while another thread
+or process holds the lock.
+
+```pycon
+>>> from lacing.store import MemoryStore
+>>> store = MemoryStore()
+>>> with writing(store):
+...     with writing(store):  # nested: no deadlock
+...         pass
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 
 # _autosummary/lacing.store.mapping.html.md
@@ -12995,6 +13055,12 @@ A session-level `pg_advisory_lock` keyed on a 64-bit hash of
 released in `finally`. If the holder crashes, Postgres drops the lock
 when its connection dies, so nothing can go stale. Blocks until
 available; not re-entrant.
+
+Every write through the server or the worker holds one
+([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so a write costs a connection
+set-up. Needs a direct connection or a *session*-mode pooler: behind a
+transaction-mode pooler (pgbouncer, Supabase’s port 6543) the lock and
+the unlock can reach different backends and the lock is never freed.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -14729,16 +14795,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-11 08:18 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a"><code>66ccbf1</code></a> on branch <code>main</code>, for **lacing 0.0.139** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-11 08:29 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/26efa242dec061ae30dd77f09386ed1292d828e1"><code>26efa24</code></a> on branch <code>main</code>, for **lacing 0.0.140** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.140) is behind the latest release on PyPI (0.0.141): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a"><code>66ccbf11419f08cced068e894471229ae3fe876a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/26efa242dec061ae30dd77f09386ed1292d828e1"><code>26efa242dec061ae30dd77f09386ed1292d828e1</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14749,9 +14817,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48743211145">48743211145</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48744925184">48744925184</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>66ccbf11419f08cced068e894471229ae3fe876a</code> (in the history of the built commit) |
+| Event commit | <code>26efa242dec061ae30dd77f09386ed1292d828e1</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14776,13 +14844,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.139/">0.0.139</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.141/">0.0.141</a>, newer than the documented version (0.0.140).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 66ccbf11419f08cced068e894471229ae3fe876a
+git checkout 26efa242dec061ae30dd77f09386ed1292d828e1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

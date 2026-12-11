@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=8a967ab3"></script>
+    <script src="../_static/documentation_options.js?v=e863fa38"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.139" />
+  <meta name="docsearch:version" content="0.0.140" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -484,6 +484,12 @@ without holding a thread (lacing#194).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.locking.DFLT_TURN_POLL_S" title="lacing.store.locking.DFLT_TURN_POLL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_TURN_POLL_S</span></code></a></p></td>
 <td><p>Seconds between tries of another process's hold on a turn.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.locking.WRITE_LOCK_KEY" title="lacing.store.locking.WRITE_LOCK_KEY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WRITE_LOCK_KEY</span></code></a></p></td>
+<td><p>Name of the store lock every writer of a store's data holds (<a class="reference internal" href="#lacing.store.locking.writing" title="lacing.store.locking.writing"><code class="xref py py-func docutils literal notranslate"><span class="pre">writing()</span></code></a>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.locking.write_lock" title="lacing.store.locking.write_lock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_lock</span></code></a></p></td>
+<td><p>serialises the threads of one process.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -507,6 +513,9 @@ without holding a thread (lacing#194).</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.locking.turn_file_name" title="lacing.store.locking.turn_file_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">turn_file_name</span></code></a>(key)</p></td>
 <td><p>The lock file a <a class="reference internal" href="#lacing.store.locking.KeyedTurn" title="lacing.store.locking.KeyedTurn"><code class="xref py py-class docutils literal notranslate"><span class="pre">KeyedTurn</span></code></a> of <code class="docutils literal notranslate"><span class="pre">key</span></code> holds: its digest, so a key may hold any character (an email, a path) and never names a file itself.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.locking.writing" title="lacing.store.locking.writing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writing</span></code></a>(store)</p></td>
+<td><p>Hold <code class="docutils literal notranslate"><span class="pre">store</span></code>'s write lock across a read, check, write and op-log append.</p></td>
 </tr>
 </tbody>
 </table>
@@ -628,6 +637,12 @@ nothing.</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="lacing.store.locking.WRITE_LOCK_KEY">
+<span class="sig-prename descclassname"><span class="pre">lacing.store.locking.</span></span><span class="sig-name descname"><span class="pre">WRITE_LOCK_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'lacing-writes'</span></span><a class="headerlink" href="#lacing.store.locking.WRITE_LOCK_KEY" title="Link to this definition">#</a></dt>
+<dd><p>Name of the store lock every writer of a store’s data holds (<a class="reference internal" href="#lacing.store.locking.writing" title="lacing.store.locking.writing"><code class="xref py py-func docutils literal notranslate"><span class="pre">writing()</span></code></a>).</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="lacing.store.locking.advisory_lock_id">
 <span class="sig-prename descclassname"><span class="pre">lacing.store.locking.</span></span><span class="sig-name descname"><span class="pre">advisory_lock_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">parts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/locking.html#advisory_lock_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.locking.advisory_lock_id" title="Link to this definition">#</a></dt>
@@ -709,6 +724,48 @@ hold any character (an email, a path) and never names a file itself.</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="lacing.store.locking.write_lock">
+<span class="sig-prename descclassname"><span class="pre">lacing.store.locking.</span></span><span class="sig-name descname"><span class="pre">write_lock</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;unlocked</span> <span class="pre">_thread.RLock</span> <span class="pre">object</span> <span class="pre">owner=0</span> <span class="pre">count=0&gt;</span></span><a class="headerlink" href="#lacing.store.locking.write_lock" title="Link to this definition">#</a></dt>
+<dd><p>serialises the threads of one process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The in-process half of <a class="reference internal" href="#lacing.store.locking.writing" title="lacing.store.locking.writing"><code class="xref py py-func docutils literal notranslate"><span class="pre">writing()</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.store.locking.writing">
+<span class="sig-prename descclassname"><span class="pre">lacing.store.locking.</span></span><span class="sig-name descname"><span class="pre">writing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/locking.html#writing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.locking.writing" title="Link to this definition">#</a></dt>
+<dd><p>Hold <code class="docutils literal notranslate"><span class="pre">store</span></code>’s write lock across a read, check, write and op-log append.</p>
+<p>Every writer of a store’s data holds it: the server’s mutating routes, its
+MCP tools, the worker’s processors (lacing#226), so an <code class="docutils literal notranslate"><span class="pre">If-Match</span></code> check
+cannot be overtaken and the op-log keeps the order of the writes. Two locks,
+taken in this order: <a class="reference internal" href="#lacing.store.locking.write_lock" title="lacing.store.locking.write_lock"><code class="xref py py-data docutils literal notranslate"><span class="pre">write_lock</span></code></a> for the threads of this process, then
+<code class="docutils literal notranslate"><span class="pre">store.lock(WRITE_LOCK_KEY)</span></code> for other processes on the same data (its reach
+is the backend’s: other processes on the host for a <code class="docutils literal notranslate"><span class="pre">SqliteStore</span></code> file, every
+client of the database for <code class="docutils literal notranslate"><span class="pre">PostgresStore</span></code>). Re-entrant within a thread,
+though <code class="docutils literal notranslate"><span class="pre">store.lock</span></code> is not: a nested <code class="docutils literal notranslate"><span class="pre">writing(store)</span></code> takes only the first.
+A store without <code class="docutils literal notranslate"><span class="pre">lock</span></code> gets the in-process half alone.</p>
+<p>Hold it in a coroutine only around code with no <code class="docutils literal notranslate"><span class="pre">await</span></code>: the thread’s lock
+would let another coroutine of the same loop in. The wait itself blocks the
+thread, so on an event loop’s thread it stalls the loop while another thread
+or process holds the lock.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">lacing.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryStore</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span> <span class="o">=</span> <span class="n">MemoryStore</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">writing</span><span class="p">(</span><span class="n">store</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="k">with</span> <span class="n">writing</span><span class="p">(</span><span class="n">store</span><span class="p">):</span>  <span class="c1"># nested: no deadlock</span>
+<span class="gp">... </span>        <span class="k">pass</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
 
@@ -769,12 +826,15 @@ hold any character (an email, a path) and never names a file itself.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.NamedLocks"><code class="docutils literal notranslate"><span class="pre">NamedLocks</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.WRITE_LOCK_KEY"><code class="docutils literal notranslate"><span class="pre">WRITE_LOCK_KEY</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.advisory_lock_id"><code class="docutils literal notranslate"><span class="pre">advisory_lock_id()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.file_lock"><code class="docutils literal notranslate"><span class="pre">file_lock()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.key_digest"><code class="docutils literal notranslate"><span class="pre">key_digest()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.keyed_turn"><code class="docutils literal notranslate"><span class="pre">keyed_turn()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.sidecar_lock_path"><code class="docutils literal notranslate"><span class="pre">sidecar_lock_path()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.turn_file_name"><code class="docutils literal notranslate"><span class="pre">turn_file_name()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.write_lock"><code class="docutils literal notranslate"><span class="pre">write_lock</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.locking.writing"><code class="docutils literal notranslate"><span class="pre">writing()</span></code></a></li>
 </ul>
   </nav></div>
 

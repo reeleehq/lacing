@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=8a967ab3"></script>
+    <script src="../../../_static/documentation_options.js?v=e863fa38"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.139" />
+  <meta name="docsearch:version" content="0.0.140" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1046,6 +1046,70 @@ window.runMermaid = runMermaid;</script>
             <span class="n">turn</span> <span class="o">=</span> <span class="n">_KEYED_TURNS</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span> <span class="o">=</span> <span class="n">KeyedTurn</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">name_of</span><span class="o">=</span><span class="n">name_of</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">turn</span></div>
 
+
+
+<span class="c1">#: Name of the store lock every writer of a store's data holds (:func:`writing`).</span>
+<span class="n">WRITE_LOCK_KEY</span> <span class="o">=</span> <span class="s2">"lacing-writes"</span>
+
+<span class="c1">#: The in-process half of :func:`writing`: serialises the threads of one process.</span>
+<span class="n">write_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">()</span>
+
+<span class="c1"># Stores whose named lock this process already holds, id -&gt; depth. Read and</span>
+<span class="c1"># written only under ``write_lock``, so one thread at a time.</span>
+<span class="n">_store_lock_depth</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<div class="viewcode-block" id="writing">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.locking.html#lacing.store.locking.writing">[docs]</a>
+<span class="nd">@contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">writing</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Hold ``store``'s write lock across a read, check, write and op-log append.</span>
+
+<span class="sd">    Every writer of a store's data holds it: the server's mutating routes, its</span>
+<span class="sd">    MCP tools, the worker's processors (lacing#226), so an ``If-Match`` check</span>
+<span class="sd">    cannot be overtaken and the op-log keeps the order of the writes. Two locks,</span>
+<span class="sd">    taken in this order: :data:`write_lock` for the threads of this process, then</span>
+<span class="sd">    ``store.lock(WRITE_LOCK_KEY)`` for other processes on the same data (its reach</span>
+<span class="sd">    is the backend's: other processes on the host for a ``SqliteStore`` file, every</span>
+<span class="sd">    client of the database for ``PostgresStore``). Re-entrant within a thread,</span>
+<span class="sd">    though ``store.lock`` is not: a nested ``writing(store)`` takes only the first.</span>
+<span class="sd">    A store without ``lock`` gets the in-process half alone.</span>
+
+<span class="sd">    Hold it in a coroutine only around code with no ``await``: the thread's lock</span>
+<span class="sd">    would let another coroutine of the same loop in. The wait itself blocks the</span>
+<span class="sd">    thread, so on an event loop's thread it stalls the loop while another thread</span>
+<span class="sd">    or process holds the lock.</span>
+
+<span class="sd">    &gt;&gt;&gt; from lacing.store import MemoryStore</span>
+<span class="sd">    &gt;&gt;&gt; store = MemoryStore()</span>
+<span class="sd">    &gt;&gt;&gt; with writing(store):</span>
+<span class="sd">    ...     with writing(store):  # nested: no deadlock</span>
+<span class="sd">    ...         pass</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="n">write_lock</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">id</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_store_lock_depth</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"lock"</span><span class="p">):</span>
+            <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_store_lock_depth</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">yield</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">_release_depth</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">with</span> <span class="n">store</span><span class="o">.</span><span class="n">lock</span><span class="p">(</span><span class="n">WRITE_LOCK_KEY</span><span class="p">):</span>
+            <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">yield</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">_release_depth</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_release_depth</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">depth</span><span class="p">:</span>
+        <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">depth</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">del</span> <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
 </pre></div>
 
                 </article>

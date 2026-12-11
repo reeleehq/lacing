@@ -18,9 +18,11 @@ without holding a thread (lacing#194).
 
 ### Module Attributes
 
-| [`KEY_DIGEST_BYTES`](#lacing.store.locking.KEY_DIGEST_BYTES)   | Bytes of the blake2b digest used to name a key (file name / advisory id).   |
-|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| [`DFLT_TURN_POLL_S`](#lacing.store.locking.DFLT_TURN_POLL_S)   | Seconds between tries of another process's hold on a turn.                  |
+| [`KEY_DIGEST_BYTES`](#lacing.store.locking.KEY_DIGEST_BYTES)   | Bytes of the blake2b digest used to name a key (file name / advisory id).                                                 |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_TURN_POLL_S`](#lacing.store.locking.DFLT_TURN_POLL_S)   | Seconds between tries of another process's hold on a turn.                                                                |
+| [`WRITE_LOCK_KEY`](#lacing.store.locking.WRITE_LOCK_KEY)     | Name of the store lock every writer of a store's data holds ([`writing()`](#lacing.store.locking.writing)). |
+| [`write_lock`](#lacing.store.locking.write_lock)         | serialises the threads of one process.                                                                                    |
 
 ### Functions
 
@@ -31,6 +33,7 @@ without holding a thread (lacing#194).
 | [`keyed_turn`](#lacing.store.locking.keyed_turn)(directory, key, \*[, name_of]) | The one [`KeyedTurn`](#lacing.store.locking.KeyedTurn) per `(directory, key)` in this process: every caller that takes a key's turn must share one, or their thread locks would not order them. |
 | [`sidecar_lock_path`](#lacing.store.locking.sidecar_lock_path)(db_path, key)           | Lock file for `key` beside the database at `db_path`.                                                                                                                                                       |
 | [`turn_file_name`](#lacing.store.locking.turn_file_name)(key)                       | The lock file a [`KeyedTurn`](#lacing.store.locking.KeyedTurn) of `key` holds: its digest, so a key may hold any character (an email, a path) and never names a file itself.                    |
+| [`writing`](#lacing.store.locking.writing)(store)                            | Hold `store`'s write lock across a read, check, write and op-log append.                                                                                                                                    |
 
 ### Classes
 
@@ -119,6 +122,10 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Process-local named exclusive locks (a registry of `threading.Lock`).
 
+### lacing.store.locking.WRITE_LOCK_KEY *= 'lacing-writes'*
+
+Name of the store lock every writer of a store’s data holds ([`writing()`](#lacing.store.locking.writing)).
+
 ### lacing.store.locking.advisory_lock_id(\*parts)
 
 A signed 64-bit integer for `parts`: the argument of `pg_advisory_lock`.
@@ -177,3 +184,40 @@ hold any character (an email, a path) and never names a file itself.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### lacing.store.locking.write_lock *= <unlocked \_thread.RLock object owner=0 count=0>*
+
+serialises the threads of one process.
+
+* **Type:**
+  The in-process half of [`writing()`](#lacing.store.locking.writing)
+
+### lacing.store.locking.writing(store)
+
+Hold `store`’s write lock across a read, check, write and op-log append.
+
+Every writer of a store’s data holds it: the server’s mutating routes, its
+MCP tools, the worker’s processors (lacing#226), so an `If-Match` check
+cannot be overtaken and the op-log keeps the order of the writes. Two locks,
+taken in this order: [`write_lock`](#lacing.store.locking.write_lock) for the threads of this process, then
+`store.lock(WRITE_LOCK_KEY)` for other processes on the same data (its reach
+is the backend’s: other processes on the host for a `SqliteStore` file, every
+client of the database for `PostgresStore`). Re-entrant within a thread,
+though `store.lock` is not: a nested `writing(store)` takes only the first.
+A store without `lock` gets the in-process half alone.
+
+Hold it in a coroutine only around code with no `await`: the thread’s lock
+would let another coroutine of the same loop in. The wait itself blocks the
+thread, so on an event loop’s thread it stalls the loop while another thread
+or process holds the lock.
+
+```pycon
+>>> from lacing.store import MemoryStore
+>>> store = MemoryStore()
+>>> with writing(store):
+...     with writing(store):  # nested: no deadlock
+...         pass
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]

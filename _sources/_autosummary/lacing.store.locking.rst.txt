@@ -10,6 +10,8 @@ lacing.store.locking
    
       KEY_DIGEST_BYTES
       DFLT_TURN_POLL_S
+      WRITE_LOCK_KEY
+      write_lock
    
    .. rubric:: Functions
 
@@ -21,6 +23,7 @@ lacing.store.locking
       keyed_turn
       sidecar_lock_path
       turn_file_name
+      writing
    
    .. rubric:: Classes
 

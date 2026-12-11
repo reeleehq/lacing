@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8a967ab3"></script>
+    <script src="_static/documentation_options.js?v=e863fa38"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.139" />
+  <meta name="docsearch:version" content="0.0.140" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -651,6 +651,7 @@ GET    /state-at?clock=N                   replay log to clock N → snapshot
 </pre></div>
 </div>
 <p>Every mutation gets a Lamport clock returned in the <code class="docutils literal notranslate"><span class="pre">X-Lacing-Clock</span></code> response header. The op-log + <code class="docutils literal notranslate"><span class="pre">/state-at</span></code> endpoint give you full time-travel debug — pick any past clock value and reconstruct exactly what the system saw.</p>
+<p>Every write (each mutating route, each MCP tool, the built-in processors) holds the store’s write lock, <code class="docutils literal notranslate"><span class="pre">lacing.store.locking.writing(store)</span></code>, from its read and <code class="docutils literal notranslate"><span class="pre">If-Match</span></code> check to its op-log append, so an edit is never overtaken. The lock reaches every process sharing the data: other processes on the host for a <code class="docutils literal notranslate"><span class="pre">.annot</span></code> file (a <code class="docutils literal notranslate"><span class="pre">&lt;file&gt;.&lt;hex&gt;.lock</span></code> sidecar appears beside it), every client for Postgres (an advisory lock, which needs a direct connection or a session-mode pooler, not a transaction-mode one). A program or processor of your own that writes the same store holds it too: <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">writing(store):</span> <span class="pre">...</span></code>. The wait blocks the calling thread, an event loop’s included.</p>
 </section>
 <section id="mcp-server-agents-as-first-class-clients">
 <span id="mcp-server--agents-as-first-class-clients"></span><h3>MCP server — agents as first-class clients<a class="headerlink" href="#mcp-server-agents-as-first-class-clients" title="Link to this heading">#</a></h3>
@@ -753,7 +754,7 @@ GET    /state-at?clock=N                   replay log to clock N → snapshot
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-11 08:18 UTC from <a href="https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a">66ccbf1</a> (main) · lacing 0.0.139 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-11 08:29 UTC from <a href="https://github.com/reeleehq/lacing/commit/26efa242dec061ae30dd77f09386ed1292d828e1">26efa24</a> (main) · lacing 0.0.140 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
