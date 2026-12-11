@@ -325,8 +325,8 @@ def writing(store: object) -> Iterator[None]:
 
     Hold it in a coroutine only around code with no ``await``: the thread's lock
     would let another coroutine of the same loop in. The wait itself blocks the
-    thread, so on an event loop's thread it stalls the loop while another process
-    holds the lock.
+    thread, so on an event loop's thread it stalls the loop while another thread
+    or process holds the lock.
 
     >>> from lacing.store import MemoryStore
     >>> store = MemoryStore()

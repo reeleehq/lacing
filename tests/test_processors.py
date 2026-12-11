@@ -433,7 +433,7 @@ def test_a_builtin_processor_waits_for_the_store_write_lock(name):
         finished.set()
 
     with store.lock(WRITE_LOCK_KEY):  # another writer holds it
-        worker = threading.Thread(target=run)
+        worker = threading.Thread(target=run, daemon=True)
         worker.start()
         time.sleep(0.3)
         assert not finished.is_set(), f"{name} did not wait for the lock"
