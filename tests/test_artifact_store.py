@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import stat
 import threading
@@ -1233,3 +1234,55 @@ def test_a_catalog_without_check_write_saves_as_before():
     art = _artifact()
     assert not hasattr(store.catalog, "check_write")
     assert store.save(art.asset_id, art, data=b"png-bytes") == hash_bytes(b"png-bytes")
+
+
+# --- verify and repair a blob whose bytes went bad (lacing#232) -----------------
+
+
+def test_verify_finds_a_same_size_corrupt_blob_and_repair_fixes_it(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    good = store.put_blob(b"bytes that matter")
+    bad = store.put_blob(b"zeroed by a power loss")
+    blob_file = tmp_path / "blobs" / bad
+    blob_file.write_bytes(b"\0" * blob_file.stat().st_size)
+    assert store.put_blob(b"zeroed by a power loss") == bad  # a re-put keeps it bad
+    assert list(store.verify_blobs()) == [bad]
+
+    assert store.repair_blob(bad, b"zeroed by a power loss") is True
+    assert store.get_blob(bad) == b"zeroed by a power loss"
+    if os.name == "posix":
+        assert stat.S_IMODE(blob_file.stat().st_mode) == 0o600
+    assert list(store.verify_blobs()) == []
+    assert store.repair_blob(good, b"bytes that matter") is False
+    assert store.interrupted_writes() == []
+
+
+def test_repair_refuses_bytes_that_do_not_hash_to_the_name(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    h = store.put_blob(b"right")
+    with pytest.raises(ValueError):
+        store.repair_blob(h, b"wrong")
+    assert store.get_blob(h) == b"right"
+
+
+def test_repair_puts_back_a_missing_blob(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    h = hashlib.sha256(b"lost").hexdigest()
+    assert store.repair_blob(h, b"lost") is True
+    assert store.get_blob(h) == b"lost"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="symlinks")
+def test_repair_replaces_a_link_without_writing_through_it(tmp_path):
+    """A link under a blob's name to another blob: the other blob is left alone."""
+    store = ArtifactStore.from_directory(tmp_path)
+    other = store.put_blob(b"the other blob")
+    h = hashlib.sha256(b"mine").hexdigest()
+    (tmp_path / "blobs" / h).symlink_to(tmp_path / "blobs" / other)
+    assert list(store.verify_blobs()) == [h]
+
+    assert store.repair_blob(h, b"mine") is True
+    assert not (tmp_path / "blobs" / h).is_symlink()
+    assert store.get_blob(h) == b"mine"
+    assert store.get_blob(other) == b"the other blob"
+    assert sorted(store.verify_blobs()) == []
