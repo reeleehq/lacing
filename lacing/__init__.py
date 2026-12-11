@@ -88,6 +88,7 @@ from lacing.generator_id import (
     MODEL_PREFIXES,
     generated_by_model,
     generator_id_findings,
+    owes_ai_disclosure,
     parse_generator_id,
     warn_if_malformed,
 )
@@ -177,6 +178,7 @@ __all__ = [
     "MODEL_PREFIXES",
     "generated_by_model",
     "generator_id_findings",
+    "owes_ai_disclosure",
     # id slugs — the one traversal-safe path-segment rule (lacing#165)
     "ID_SLUG_JSON_PATTERN",
     "ID_SLUG_PATTERN",

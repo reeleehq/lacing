@@ -57,6 +57,7 @@ __all__ = [
     "parse_generator_id",
     "generated_by_model",
     "generator_id_findings",
+    "owes_ai_disclosure",
     "warn_if_malformed",
 ]
 
@@ -164,18 +165,41 @@ def parse_generator_id(value: str) -> GeneratorId | None:
 
 def generated_by_model(
     was_generated_by: str, *, prefixes: Collection[str] = MODEL_PREFIXES
-) -> bool:
-    """Whether ``was_generated_by`` names a model or service: the AI disclosure a
-    generated artifact owes, derived from provenance rather than stored beside it
-    (lacing#98, #61). ``False`` for a value that is not of the generator-id shape.
+) -> bool | None:
+    """Whether ``was_generated_by`` names a model or service, or ``None`` when it
+    cannot be told: the fact the AI disclosure a generated artifact owes is derived
+    from, read from provenance rather than stored beside it (lacing#98, #61).
+
+    ``None`` for a value that is not of the generator-id shape (written before the
+    convention, or by a tool that ignores it: ``"fal-ai/flux"``, ``""``), so "cannot
+    tell" never reads as "no" (lacing#231). ``None`` is falsy: to decide whether to
+    disclose, use :func:`owes_ai_disclosure`, which fails closed, not ``if``.
 
     >>> generated_by_model("agent:stable-audio-open@sha256:9f2c")
     True
-    >>> generated_by_model("user:thor"), generated_by_model("thor")
-    (False, False)
+    >>> generated_by_model("user:thor")
+    False
+    >>> generated_by_model("fal-ai/flux") is None  # a model, maybe: cannot tell
+    True
     """
     parsed = parse_generator_id(was_generated_by)
-    return parsed is not None and parsed.prefix in prefixes
+    return None if parsed is None else parsed.prefix in prefixes
+
+
+def owes_ai_disclosure(
+    was_generated_by: str, *, prefixes: Collection[str] = MODEL_PREFIXES
+) -> bool:
+    """Whether an artifact with this provenance must be disclosed as AI-made.
+
+    Fails closed: ``True`` unless :func:`generated_by_model` can tell it was not
+    made by a model, so a provenance that does not parse is disclosed (lacing#231).
+
+    >>> owes_ai_disclosure("agent:flux@sha256:9f2c"), owes_ai_disclosure("fal-ai/flux")
+    (True, True)
+    >>> owes_ai_disclosure("user:thor")
+    False
+    """
+    return generated_by_model(was_generated_by, prefixes=prefixes) is not False
 
 
 def generator_id_findings(
