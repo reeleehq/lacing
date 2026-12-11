@@ -351,8 +351,10 @@ class TestTierFilter:
 
 class TestConstraints:
     def test_unknown_tier_rejected(self, postgres_store):
-        # add() raises ForeignKeyViolation; we let it propagate.
-        with pytest.raises(Exception):
+        # psycopg's ForeignKeyViolation reaches callers as StoreRefusedError (lacing#240).
+        from lacing.store import StoreRefusedError
+
+        with pytest.raises(StoreRefusedError):
             postgres_store.add(_ann(_ti(0, 10), tier="bogus_tier"))
 
 

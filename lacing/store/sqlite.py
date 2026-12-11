@@ -151,13 +151,18 @@ CREATE VIRTUAL TABLE IF NOT EXISTS annotations_rtree USING rtree(
 """
 
 
+class SqliteStoreRefusedError(StoreRefusedError, sqlite3.IntegrityError):
+    """SQLite's refusal: a :class:`StoreRefusedError`, and still the
+    ``sqlite3.IntegrityError`` callers caught before lacing#240."""
+
+
 @contextmanager
 def _refusing():
     """Raise a write the schema's constraints refuse as :class:`StoreRefusedError`."""
     try:
         yield
     except sqlite3.IntegrityError as exc:
-        raise StoreRefusedError(f"store refused: {exc}") from exc
+        raise SqliteStoreRefusedError(f"store refused: {exc}") from exc
 
 
 class SqliteStore:
