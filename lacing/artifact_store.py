@@ -657,10 +657,11 @@ class ArtifactStore(MutableMapping):
         Idempotent: identical bytes always map to the same hash. On a
         filesystem store a blob already there with the same size is kept, not
         rewritten (lacing#192), so a re-put does not repair a same-size blob
-        whose bytes went bad on disk; ``resolve`` with a pin and ``read=True``
-        is what checks the hash. Its file mode is kept too. Delegates to :meth:`put_blob_stream` so there is
-        exactly one write path — and therefore one atomicity story
-        (lacing#25).
+        whose bytes went bad on disk; :meth:`verify_blobs` finds such a blob
+        and :meth:`repair_blob` rewrites it. Its file mode is kept too.
+        Delegates to :meth:`put_blob_stream` so there is one write path for new
+        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`,
+        which overwrites a bad one, is the only other.
 
         Raises:
             RuntimeError: no blob store is configured.
@@ -691,7 +692,7 @@ class ArtifactStore(MutableMapping):
           unlinked);
         - a blob already stored with the same size is kept, not rewritten
           (lacing#192): a re-put neither repairs a same-size blob whose bytes
-          went bad nor resets its file mode.
+          went bad (:meth:`repair_blob` does) nor resets its file mode.
 
         Backends without a ``rootdir`` (plain ``dict``, object-store
         mappings) fall back to buffering the payload and assigning it whole —
@@ -881,6 +882,106 @@ class ArtifactStore(MutableMapping):
             yield from self.blobs
             return
         yield from _ContainedDirStore(self.blobs)
+
+    def verify_blobs(self) -> Iterator[str]:
+        """Yield the name of every blob whose bytes do not hash to that name.
+
+        The check plain reads skip (lacing#232): :meth:`get_blob` serves what is
+        on disk, and :meth:`put_blob` keeps a same-size blob already there
+        rather than rewriting it, so a flipped byte or a zero-filled file after
+        a power loss would otherwise go unnoticed until a pinned
+        :meth:`resolve`. Re-hashes every entry listed by :meth:`iter_blobs`,
+        streaming a filesystem blob in chunks. Repair one with
+        :meth:`repair_blob`.
+
+        It reports entries, not only blobs: a stray file in the blob folder has
+        a name no content hashes to, so it is yielded too, as is an entry that
+        is there but cannot be read (refused, an I/O error). An entry gone by
+        the time it is hashed is skipped: it is missing, not corrupt, and
+        repairing it would bring back a blob deleted on purpose.
+
+        >>> store = ArtifactStore.in_memory()
+        >>> good = store.put_blob(b"hello")
+        >>> store.blobs[good[::-1]] = b"hello"  # a name its bytes do not match
+        >>> list(store.verify_blobs()) == [good[::-1]]
+        True
+        """
+        rootdir = getattr(self.blobs, "rootdir", None)
+        for content_hash in self.iter_blobs():
+            try:
+                stored = self._stored_sha256(content_hash)
+            except OSError:  # opened, then failed mid-read: a bad sector
+                yield content_hash
+                continue
+            if stored is None:  # gone, or there and unreadable
+                still_there = (
+                    content_hash in self.blobs
+                    if rootdir is None
+                    else os.path.lexists(Path(rootdir) / content_hash)
+                )
+                if still_there:
+                    yield content_hash
+            elif stored != content_hash:
+                yield content_hash
+
+    def repair_blob(self, content_hash: str, data: bytes) -> bool:
+        """Rewrite blob ``content_hash`` with ``data`` if its stored bytes are bad.
+
+        ``data`` must hash to ``content_hash`` (``ValueError`` otherwise), so a
+        repair can only ever put back the right bytes. Returns ``False`` when
+        the stored blob already hashes to its name (nothing written), ``True``
+        when it was missing or corrupt and has been rewritten. On a filesystem
+        store the rewrite is atomic (``dol.atomic_write``: a reader sees the
+        old bytes or the new, never a mix), synced to disk, with the blob file
+        mode; a symlink under the blob's name is replaced by a file rather than
+        written through. That check is point-in-time, like :meth:`blob_path`'s:
+        a party that can write into the blob folder could plant a link again
+        between it and the write.
+
+        >>> store = ArtifactStore.in_memory()
+        >>> h = store.put_blob(b"hello")
+        >>> store.blobs[h] = b"hellO"  # went bad
+        >>> store.repair_blob(h, b"hello"), store.get_blob(h)
+        (True, b'hello')
+        >>> store.repair_blob(h, b"hello")
+        False
+
+        Raises:
+            ValueError: ``data`` does not hash to ``content_hash``.
+            RuntimeError: no blob store is configured.
+            OSError: something other than a file holds the name (a folder).
+        """
+        if hashlib.sha256(data).hexdigest() != content_hash:
+            raise ValueError(f"data does not hash to {content_hash}")
+        if self.blobs is None:
+            raise RuntimeError("ArtifactStore has no blob store configured.")
+        if self._stored_sha256(content_hash) == content_hash:
+            return False
+        rootdir = getattr(self.blobs, "rootdir", None)
+        if rootdir is None:
+            self.blobs[content_hash] = data
+            return True
+        target = Path(rootdir) / content_hash  # a hex digest: a flat name
+        if target.is_symlink():
+            target.unlink(missing_ok=True)  # the link only: atomic_write follows one
+        with dir_made(rootdir):  # the blob folder may be gone, as put_blob allows
+            atomic_write(target, data, perms=_BLOB_MODE, fsync=True)
+        return True
+
+    def _stored_sha256(self, content_hash: str) -> str | None:
+        """SHA-256 hex of the bytes stored under ``content_hash``, or ``None``."""
+        rootdir = getattr(self.blobs, "rootdir", None)
+        if rootdir is None:
+            data = self.get_blob(content_hash)
+            return None if data is None else hashlib.sha256(data).hexdigest()
+        opened = _open_within(rootdir, content_hash)
+        if opened is None:
+            return None
+        hasher = hashlib.sha256()
+        with os.fdopen(opened[1], "rb") as blob_file:
+            for chunk in iter(lambda: blob_file.read(_HASH_CHUNK_BYTES), b""):
+                hasher.update(chunk)
+        return hasher.hexdigest()
 
     def interrupted_writes(self) -> list[Path]:
         """The staging files of writes that never finished (lacing#104, #118).
@@ -1637,6 +1738,9 @@ temp name (what ``write_content_addressed`` stages under) or the older
 
 _BLOB_MODE = 0o600
 """Blobs are private to their owner; dol's default would follow the umask."""
+
+_HASH_CHUNK_BYTES = 1 << 20
+"""Bytes read at a time when re-hashing a stored blob (:meth:`ArtifactStore.verify_blobs`)."""
 
 
 def _spool_chunks_to_dir(chunks: Iterable[bytes], rootdir: Path) -> str:
