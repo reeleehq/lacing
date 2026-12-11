@@ -751,6 +751,8 @@ def test_a_provenance_that_does_not_parse_is_disclosed_not_read_as_human_made():
         "braidio:ingest",  # an undocumented prefix
         "transform:panel_to_clip.fal@1",  # a transform may call a model
         "server:tts",
+        "processor:lacing.tracks.subtitle",  # a processor may wrap ASR
+        "fetch:openverse",
     )
     for value in cannot_tell:
         assert generated_by_model(value) is None, value
@@ -760,3 +762,4 @@ def test_a_provenance_that_does_not_parse_is_disclosed_not_read_as_human_made():
         assert owes_ai_disclosure(not_a_model) is False
     assert owes_ai_disclosure("tts:x", prefixes={"tts"}) is True
     assert owes_ai_disclosure("tts:x", non_model={"tts"}) is False
+    assert generated_by_model("user:x", prefixes={"user"}) is True  # both: a model

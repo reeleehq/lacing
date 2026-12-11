@@ -185,8 +185,10 @@ def generated_by_model(
     generator-id shape (written before the convention, or by a tool that ignores
     it: ``"fal-ai/flux"``, ``""``), and a prefix that may or may not wrap a model
     call (``transform:``, ``server:``, an undocumented one). So "cannot tell" never
-    reads as "no" (lacing#231). ``None`` is falsy: to decide whether to disclose,
-    use :func:`owes_ai_disclosure`, which fails closed, not ``if``.
+    reads as "no" (lacing#231). A prefix in both sets reads as a model (fail
+    closed). ``None`` is falsy: to decide whether to disclose, use
+    :func:`owes_ai_disclosure`, which fails closed, not ``if``. A caller that knows
+    its own ``fetch:`` or ``server:`` sources are not models widens ``non_model``.
 
     >>> generated_by_model("agent:stable-audio-open@sha256:9f2c")
     True
