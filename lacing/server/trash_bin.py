@@ -24,6 +24,9 @@ DFLT_MAX_ENTRIES = 1000
 #: How often, at most, a put scans the whole bin for expired entries; a bin past
 #: ``max_entries`` is pruned on every put regardless.
 DFLT_PRUNE_EVERY = timedelta(hours=1)
+#: Past ``max_entries``, a prune keeps this share of it, so the next full scan is
+#: some puts away rather than on every put.
+DFLT_PRUNE_TO = 0.9
 #: Suffix of the folder :func:`persistent_trash` keeps beside a store's file.
 TRASH_FOLDER_SUFFIX = ".trash"
 #: The field of a bin entry that holds when the annotation was deleted (ISO 8601).
@@ -41,12 +44,16 @@ class BoundedTrash(MutableMapping):
     otherwise at most once per ``prune_every``; so an expired entry can still be
     listed until the next deletion. It never fails the put: an entry whose
     ``deleted_at`` is missing or unreadable ranks as the oldest, a naive one is
-    read as UTC, and an entry another process removes meanwhile is skipped. Keys
-    are ``str(UUID)``: a backend of files needs flat names.
+    read as UTC, an unreadable one is dropped first, and an entry another process
+    removes meanwhile is skipped. Going over ``max_entries`` prunes down to
+    ``prune_to`` of it, so the scans stay rare in a full bin. Keys are
+    ``str(UUID)``: a backend of files needs flat names.
 
     >>> from datetime import datetime, timedelta, timezone
     >>> t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    >>> bin = BoundedTrash({}, max_entries=2, max_age=timedelta(days=1), now=lambda: t0)
+    >>> bin = BoundedTrash(
+    ...     {}, max_entries=2, max_age=timedelta(days=1), prune_to=1.0, now=lambda: t0
+    ... )
     >>> for i in range(3):
     ...     bin[str(i)] = {"annotation": {}, "deleted_at": (t0 + timedelta(seconds=i)).isoformat()}
     >>> sorted(bin)  # the oldest deletion went
@@ -60,6 +67,7 @@ class BoundedTrash(MutableMapping):
         max_entries: int | None = DFLT_MAX_ENTRIES,
         max_age: timedelta | None = DFLT_MAX_AGE,
         prune_every: timedelta = DFLT_PRUNE_EVERY,
+        prune_to: float = DFLT_PRUNE_TO,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ) -> None:
         if max_entries is not None and max_entries < 1:
@@ -70,6 +78,7 @@ class BoundedTrash(MutableMapping):
         self.max_entries = max_entries
         self.max_age = max_age
         self.prune_every = prune_every
+        self.prune_to = prune_to
         self._now = now
         self._last_scan: datetime | None = None
 
@@ -95,28 +104,59 @@ class BoundedTrash(MutableMapping):
     def _prune_if_due(self, *, keep: str) -> None:
         now = self._now()
         over = self.max_entries is not None and len(self.entries) > self.max_entries
-        due = self._last_scan is None or now - self._last_scan >= self.prune_every
+        due = (
+            self._last_scan is None
+            or now < self._last_scan  # the clock went back
+            or now - self._last_scan >= self.prune_every
+        )
         if over or (due and self.max_age is not None):
             self._last_scan = now
-            self._prune(keep=keep, now=now)
+            keep_count = None
+            if self.max_entries is not None:
+                keep_count = self.max_entries
+                if over:  # down to a low-water mark, so the next puts do not scan
+                    keep_count = max(1, int(self.max_entries * self.prune_to))
+            self._prune(keep=keep, now=now, keep_count=keep_count)
 
-    def _prune(self, *, keep: str, now: datetime) -> None:
+    def _prune(self, *, keep: str, now: datetime, keep_count: int | None) -> None:
         dated = []
         for key in list(self.entries):
             try:
-                dated.append((_deleted_at(self.entries[key]), key))
+                dated.append((deleted_at_of(self.entries[key]), key))
             except KeyError:  # removed by another process meanwhile
                 continue
+            except Exception:  # an unreadable entry (a corrupt file): drop it first
+                dated.append((_OLDEST, key))
         dated.sort(reverse=True)  # newest first
         cutoff = None if self.max_age is None else now - self.max_age
         for rank, (deleted_at, key) in enumerate(dated):
-            too_many = self.max_entries is not None and rank >= self.max_entries
+            too_many = keep_count is not None and rank >= keep_count
             too_old = cutoff is not None and deleted_at < cutoff
             if key != keep and (too_many or too_old):
-                self.entries.pop(key, None)
+                discard(self.entries, key)
 
 
-def _deleted_at(entry: Any) -> datetime:
+def readable_entries(trash: MutableMapping) -> Iterator[dict]:
+    """The entries of ``trash`` that can be read, skipping a corrupt or vanished one."""
+    for key in list(trash):
+        try:
+            entry = trash[key]
+        except Exception:
+            _log.warning("skipping unreadable trash entry %r", key, exc_info=True)
+            continue
+        if isinstance(entry, dict):
+            yield entry
+
+
+def discard(trash: MutableMapping, key: str) -> None:
+    """``del trash[key]`` if it is there: another process may have pruned it."""
+    try:
+        del trash[key]
+    except KeyError:
+        pass
+
+
+def deleted_at_of(entry: Any) -> datetime:
     """When ``entry`` was deleted, aware; the oldest possible time if unreadable."""
     try:
         at = datetime.fromisoformat(entry[DELETED_AT])
@@ -137,8 +177,11 @@ def persistent_trash(
     no file (Postgres, in memory) needs one given. The folder is created on the
     first call. Each file is written atomically, and a forgotten entry's file is
     removed, not moved to the OS trash. ``bounds`` are :class:`BoundedTrash`'s
-    keywords. One bin per folder and bounds is kept for the process, so calling
-    this per request is cheap. Install it in a server::
+    keywords, applied when the folder's bin is first made: one bin per folder is
+    kept for the process, so calling this per request is cheap. One process per
+    folder: :func:`lacing.store.locking.writing` orders the writers of a store,
+    not of its trash folder. Install it in a server (and pass the same bin to
+    :func:`lacing.server.mcp.build_mcp_server` as ``trash=``)::
 
         app.dependency_overrides[get_trash] = (
             lambda store=Depends(get_store): persistent_trash(store)
@@ -152,14 +195,13 @@ def persistent_trash(
             )
         folder = identity[1] + TRASH_FOLDER_SUFFIX
     folder = os.path.realpath(folder)
-    key = (folder, tuple(sorted(bounds.items())))
-    bin = _PERSISTENT.get(key)
+    os.makedirs(folder, exist_ok=True)  # again on each call: it may have been removed
+    bin = _PERSISTENT.get(folder)
     if bin is None:
         from dol import Jsons
 
-        os.makedirs(folder, exist_ok=True)
         files = Jsons(folder, atomic=True, delete_func=os.remove)
-        bin = _PERSISTENT[key] = BoundedTrash(files, **bounds)
+        bin = _PERSISTENT[folder] = BoundedTrash(files, **bounds)
     return bin
 
 
@@ -216,5 +258,5 @@ def remove_keeping_copy(store: Any, trash: MutableMapping, annotation_id: UUID):
         removed = store.remove(annotation_id)
     finally:
         if removed is None:
-            trash.pop(key, None)
+            discard(trash, key)
     return removed

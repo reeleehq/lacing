@@ -108,6 +108,7 @@ def build_mcp_server(
     *,
     name: str = "lacing",
     instructions: str | None = None,
+    trash: Any = None,
 ):
     """Build a FastMCP server with lacing's tools registered.
 
@@ -116,6 +117,10 @@ def build_mcp_server(
         oplog: An ``OpLog`` (memory or sqlite).
         name: Server name advertised over MCP.
         instructions: Optional natural-language hint shown to clients.
+        trash: Where ``delete_annotation`` keeps a copy (default: the store's
+            in-memory bin, :func:`~lacing.server.trash_bin.trash_for`). Pass the
+            HTTP server's bin (e.g. ``persistent_trash(store)``) so both surfaces
+            share one.
 
     Returns:
         A ``FastMCP`` instance. Call ``.run()`` to start it (stdio by default).
@@ -234,7 +239,9 @@ def build_mcp_server(
     def delete_annotation(annotation_id: str, actor: str = "anonymous") -> bool:
         """Remove an annotation. Returns True if it existed, False otherwise."""
         with writing(store):
-            removed = remove_annotation(store, oplog, UUID(annotation_id), actor=actor)
+            removed = remove_annotation(
+                store, oplog, UUID(annotation_id), actor=actor, trash=trash
+            )
         return removed is not None
 
     @server.tool()

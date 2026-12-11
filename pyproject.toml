@@ -19,7 +19,7 @@ dependencies = [
     "pydantic>=2.6",
     "intervaltree>=3.1",
     "cw>=0.1.1,<0.2",
-    "dol>=0.3.117",  # dol.atomic: atomic_write (lacing#118), interrupted_writes (lacing#141), TEMP_NAME_PATTERN, write_content_addressed (lacing#192); dol.dir_made (lacing#191)
+    "dol>=0.4.6",  # Jsons(atomic=True) (lacing#217); dol.atomic: atomic_write (lacing#118), interrupted_writes (lacing#141), TEMP_NAME_PATTERN, write_content_addressed (lacing#192); dol.dir_made (lacing#191)
 ]
 
 [project.scripts]

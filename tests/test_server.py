@@ -794,7 +794,12 @@ def test_a_bin_forgets_old_and_excess_deletions():
 
     t0 = datetime(2026, 1, 10, tzinfo=timezone.utc)
     bin = BoundedTrash(
-        {}, max_entries=3, max_age=timedelta(days=2), prune_every=timedelta(0), now=lambda: t0
+        {},
+        max_entries=3,
+        max_age=timedelta(days=2),
+        prune_every=timedelta(0),
+        prune_to=1.0,
+        now=lambda: t0,
     )
 
     def put(key, days_ago):
@@ -869,5 +874,51 @@ def test_a_bin_under_its_cap_scans_for_expiry_at_most_once_per_interval():
     bin["x"] = old
     assert "old" in bin  # no scan within the hour
     clock[0] += bin.prune_every
+    bin["y"] = old
+    assert sorted(bin) == ["y"]
+
+
+def test_a_full_bin_prunes_to_a_low_water_mark_so_puts_do_not_all_scan():
+    from lacing.server.trash_bin import BoundedTrash
+
+    reads = []
+
+    class Counting(dict):
+        def __getitem__(self, key):
+            reads.append(key)
+            return super().__getitem__(key)
+
+    bin = BoundedTrash(Counting(), max_entries=10, max_age=None, prune_to=0.5)
+    for i in range(11):
+        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+    assert len(bin) == 5  # pruned to half on going over
+    reads.clear()
+    for i in range(11, 16):
+        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+    assert reads == []  # back under the cap: no scan
+
+
+def test_a_corrupt_file_in_a_persistent_bin_is_dropped_and_skipped(tmp_path):
+    from lacing.server.trash_bin import persistent_trash, readable_entries
+
+    bin = persistent_trash(None, folder=tmp_path / "bin", max_entries=2)
+    (tmp_path / "bin" / "broken.json").write_text("{not json")
+    assert list(readable_entries(bin)) == []  # GET /trash lists around it
+    for day in (1, 2, 3):
+        bin[f"k{day}"] = {"annotation": {}, "deleted_at": f"2026-01-0{day}T00:00:00+00:00"}
+    assert "broken" not in bin and len(bin) <= 2
+
+
+def test_a_bin_scans_again_when_the_clock_goes_back():
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    clock = [datetime(2026, 1, 10, tzinfo=timezone.utc)]
+    bin = BoundedTrash({}, max_age=timedelta(days=1), now=lambda: clock[0])
+    old = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    bin["old"] = old  # the first scan spares what it put
+    bin["x"] = old  # within the hour: no scan
+    clock[0] -= timedelta(days=3)  # the clock goes back
     bin["y"] = old
     assert sorted(bin) == ["y"]
