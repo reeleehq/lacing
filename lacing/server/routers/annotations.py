@@ -161,7 +161,8 @@ def create_annotation(
                 status.HTTP_409_CONFLICT,
                 detail=f"annotation {payload.id} already exists",
             )
-        store.add(annotation)
+        with _refusals_as_http():  # a tier the store lacks is a 422, not a 500
+            store.add(annotation)
         annotation = _as_stored(store, annotation)
         clock = oplog.append(
             "add_annotation",

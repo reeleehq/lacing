@@ -8,6 +8,7 @@ DELETE /tiers/{name}   delete an unused tier (idempotent; 409 while in use)
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -18,6 +19,9 @@ from lacing.store.locking import writing
 from lacing.server.operations import remove_tier
 from lacing.tier import Tier, TierInUseError, TierStereotype
 
+
+#: Starlette renamed the 422 constant; the number is the stable spelling.
+_UNPROCESSABLE = 422
 
 router = APIRouter(prefix="/tiers", tags=["tiers"])
 
@@ -60,13 +64,18 @@ def create_tier(
 ) -> TierOut:
     """Create a tier."""
     with writing(store):
-        tier = Tier(
-            payload.name,
-            stereotype=payload.stereotype,
-            parent=payload.parent,
-            metadata=payload.metadata,
-        )
-        store.add_tier(tier)
+        try:
+            tier = Tier(
+                payload.name,
+                stereotype=payload.stereotype,
+                parent=payload.parent,
+                metadata=payload.metadata,
+            )
+            store.add_tier(tier)
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            # A stereotype that takes no parent, or a parent the store lacks
+            # (lacing#240): the client's request, so a 422, not a 500.
+            raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
         clock = oplog.append(
             "add_tier",
             target_id=tier.name,

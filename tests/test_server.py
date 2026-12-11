@@ -982,3 +982,44 @@ def test_a_persistent_bin_refuses_other_bounds_for_its_folder(tmp_path):
     assert persistent_trash(None, folder=tmp_path / "bin", max_entries=5) is bin
     with pytest.raises(ValueError, match="made with"):
         persistent_trash(None, folder=tmp_path / "bin", max_entries=500)
+
+
+@pytest.fixture
+def sqlite_client(oplog) -> TestClient:
+    """A client over a SqliteStore, whose foreign keys refuse what MemoryStore takes."""
+    from lacing.store import SqliteStore
+
+    app = create_app()
+    store = SqliteStore(":memory:", check_same_thread=False)
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def test_a_refused_tier_is_a_422_not_a_500(sqlite_client):
+    """lacing#240: a stereotype that takes no parent, or a parent the store lacks."""
+    assert sqlite_client.post("/tiers", json={"name": "words", "stereotype": "NONE"}).status_code == 201
+    for body in (
+        {"name": "a", "stereotype": "NONE", "parent": "words"},
+        {"name": "b", "stereotype": "SYMBOLIC_ASSOCIATION", "parent": "nowhere"},
+    ):
+        response = sqlite_client.post("/tiers", json=body)
+        assert response.status_code == 422, (body, response.text)
+        assert response.json()["detail"].startswith("tier refused:")
+
+
+def test_an_annotation_on_a_tier_the_store_lacks_is_a_422(sqlite_client):
+    """lacing#240: the store's foreign key refuses it; that is the client's error."""
+    annotation = {
+        "tier": "nowhere",
+        "reference": {
+            "kind": "media",
+            "asset_id": "sha256:x",
+            "interval": {"start": {"v": 0, "r": 1}, "end": {"v": 1, "r": 1}},
+        },
+        "body": {"text": "x"},
+        "body_schema_uri": "annot://schema/word/v1",
+    }
+    response = sqlite_client.post("/annotations", json=annotation)
+    assert response.status_code == 422, response.text
+    assert sqlite_client.get("/annotations").json() == []
