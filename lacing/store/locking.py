@@ -296,3 +296,62 @@ def keyed_turn(
         if turn is None:
             turn = _KEYED_TURNS[ident] = KeyedTurn(directory, key, name_of=name_of)
         return turn
+
+
+#: Name of the store lock every writer of a store's data holds (:func:`writing`).
+WRITE_LOCK_KEY = "lacing-writes"
+
+#: The in-process half of :func:`writing`: serialises the threads of one process.
+write_lock = threading.RLock()
+
+# Stores whose named lock this process already holds, id -> depth. Read and
+# written only under ``write_lock``, so one thread at a time.
+_store_lock_depth: dict[int, int] = {}
+
+
+@contextmanager
+def writing(store: object) -> Iterator[None]:
+    """Hold ``store``'s write lock across a read, check, write and op-log append.
+
+    Every writer of a store's data holds it: the server's mutating routes, its
+    MCP tools, the worker's processors (lacing#226), so an ``If-Match`` check
+    cannot be overtaken and the op-log keeps the order of the writes. Two locks,
+    taken in this order: :data:`write_lock` for the threads of this process, then
+    ``store.lock(WRITE_LOCK_KEY)`` for other processes on the same data (its reach
+    is the backend's: other processes on the host for a ``SqliteStore`` file, every
+    client of the database for ``PostgresStore``). Re-entrant within a thread,
+    though ``store.lock`` is not: a nested ``writing(store)`` takes only the first.
+    A store without ``lock`` gets the in-process half alone.
+
+    Hold it in a coroutine only around code with no ``await``: the thread's lock
+    would let another coroutine of the same loop in.
+
+    >>> from lacing.store import MemoryStore
+    >>> store = MemoryStore()
+    >>> with writing(store):
+    ...     with writing(store):  # nested: no deadlock
+    ...         pass
+    """
+    with write_lock:
+        key = id(store)
+        if key in _store_lock_depth or not hasattr(store, "lock"):
+            _store_lock_depth[key] = _store_lock_depth.get(key, 0) + 1
+            try:
+                yield
+            finally:
+                _release_depth(key)
+            return
+        with store.lock(WRITE_LOCK_KEY):
+            _store_lock_depth[key] = 1
+            try:
+                yield
+            finally:
+                _release_depth(key)
+
+
+def _release_depth(key: int) -> None:
+    depth = _store_lock_depth[key] - 1
+    if depth:
+        _store_lock_depth[key] = depth
+    else:
+        del _store_lock_depth[key]

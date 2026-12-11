@@ -516,6 +516,12 @@ class PostgresStore:
         released in ``finally``. If the holder crashes, Postgres drops the lock
         when its connection dies, so nothing can go stale. Blocks until
         available; not re-entrant.
+
+        Every write through the server or the worker holds one
+        (:func:`lacing.store.locking.writing`), so a write costs a connection
+        set-up. Needs a direct connection or a *session*-mode pooler: behind a
+        transaction-mode pooler (pgbouncer, Supabase's port 6543) the lock and
+        the unlock can reach different backends and the lock is never freed.
         """
         lock_id = advisory_lock_id(self._owner_id, self._project_id, key)
         conn = self._psycopg.connect(self._conninfo, autocommit=True)

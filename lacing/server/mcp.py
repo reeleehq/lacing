@@ -45,7 +45,7 @@ from uuid import UUID
 
 from lacing.adapters import registered as registered_adapters
 from lacing.oplog import replay
-from lacing.server.deps import writes
+from lacing.store.locking import writing
 from lacing.server.operations import (
     DFLT_REVIEW_TIER,
     accept_ai_suggestion as _accept_ai_suggestion,
@@ -142,7 +142,7 @@ def build_mcp_server(
         actor: str = "anonymous",
     ) -> dict[str, Any]:
         """Create or update a tier."""
-        with writes(store):
+        with writing(store):
             tier = _add_tier(
                 store,
                 oplog,
@@ -187,7 +187,7 @@ def build_mcp_server(
         actor: str = "anonymous",
     ) -> dict[str, Any]:
         """Create one annotation. Returns the created annotation as JSON."""
-        with writes(store):
+        with writing(store):
             annotation = add_annotation_from_seconds(
                 store,
                 oplog,
@@ -233,7 +233,7 @@ def build_mcp_server(
     @server.tool()
     def delete_annotation(annotation_id: str, actor: str = "anonymous") -> bool:
         """Remove an annotation. Returns True if it existed, False otherwise."""
-        with writes(store):
+        with writing(store):
             removed = remove_annotation(store, oplog, UUID(annotation_id), actor=actor)
         return removed is not None
 
@@ -258,7 +258,7 @@ def build_mcp_server(
         or None if ``annotation_id`` is unknown. Reviewing twice records
         two reviews — that is the audit trail, not a bug.
         """
-        with writes(store):
+        with writing(store):
             outcome = _accept_ai_suggestion(
                 store,
                 oplog,

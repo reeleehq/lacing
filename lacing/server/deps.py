@@ -26,70 +26,16 @@ This pattern lets the same server code run on top of ``MemoryStore``,
 
 from __future__ import annotations
 
-import threading
-from collections.abc import Iterator, MutableMapping
-from contextlib import contextmanager
+from collections.abc import MutableMapping
 from typing import Any
 
 from fastapi import Depends
 
 from lacing.server.trash_bin import trash_for
 
-#: The in-process half of :func:`writes`: serialises the threads of one process.
-#: Hold :func:`writes` rather than this alone, which leaves other processes that
-#: share the database free to write in between (lacing#226).
-write_lock = threading.RLock()
-
-#: Name of the store lock (``store.lock(WRITE_LOCK_KEY)``) every writer holds.
-WRITE_LOCK_KEY = "lacing-writes"
-
-# Stores whose named lock this process already holds, id -> depth. Read and
-# written only under ``write_lock``, so one thread at a time.
-_store_lock_depth: dict[int, int] = {}
-
-
-@contextmanager
-def writes(store: Any) -> Iterator[None]:
-    """Hold ``store``'s write lock across read, check, write and op-log append.
-
-    Every mutating route and MCP tool holds it, so an ``If-Match`` check cannot be
-    overtaken and the log keeps the order of the writes. Two locks, taken in this
-    order: :data:`write_lock` for the threads of this process, then
-    ``store.lock(WRITE_LOCK_KEY)`` for other processes sharing the same data (its
-    reach is the backend's: other processes on the host for a ``SqliteStore`` file,
-    every client of the database for ``PostgresStore``). Re-entrant within a thread,
-    though ``store.lock`` is not: a nested ``writes(store)`` takes only the first.
-    A store without ``lock`` gets the in-process half alone.
-
-    >>> from lacing.store import MemoryStore
-    >>> store = MemoryStore()
-    >>> with writes(store):
-    ...     with writes(store):  # nested: no deadlock
-    ...         pass
-    """
-    with write_lock:
-        key = id(store)
-        if key in _store_lock_depth or not hasattr(store, "lock"):
-            _store_lock_depth[key] = _store_lock_depth.get(key, 0) + 1
-            try:
-                yield
-            finally:
-                _release(key)
-            return
-        with store.lock(WRITE_LOCK_KEY):
-            _store_lock_depth[key] = 1
-            try:
-                yield
-            finally:
-                _release(key)
-
-
-def _release(key: int) -> None:
-    depth = _store_lock_depth[key] - 1
-    if depth:
-        _store_lock_depth[key] = depth
-    else:
-        del _store_lock_depth[key]
+# The write lock every mutating route holds lives with the stores, so writers
+# outside the server take the same one: lacing.store.locking.writing (lacing#226).
+from lacing.store.locking import write_lock  # noqa: F401  (re-export)
 
 
 # A module-level singleton holds the active store for the lifetime of the app.

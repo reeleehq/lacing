@@ -17,7 +17,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from lacing.model import Annotation
-from lacing.server.deps import get_oplog, get_store, get_trash, write_lock, writes
+from lacing.server.deps import get_oplog, get_store, get_trash
+from lacing.store.locking import write_lock, writing
 from lacing.server.etag import annotation_etag
 from lacing.server.routers.annotations import _as_stored, _lookup, _refusals_as_http
 
@@ -55,7 +56,7 @@ def restore(
     409 if that id is in the store again; 422 if the store refuses it because its
     tier is gone (stores that accept unregistered tiers just take it back).
     """
-    with writes(store):
+    with writing(store):
         annotation = Annotation.model_validate(
             _entry(trash, annotation_id)["annotation"]
         )
@@ -96,7 +97,7 @@ def purge(
 
     Not an erasure: the op-log still holds the annotation as it was added.
     """
-    with writes(store):
+    with writing(store):
         _entry(trash, annotation_id)
         del trash[str(annotation_id)]
     return Response(status_code=status.HTTP_204_NO_CONTENT)
