@@ -96,7 +96,11 @@ class TestTiers:
     def test_create(self, client):
         r = client.post(
             "/tiers",
-            json={"name": "phonemes", "stereotype": "TIME_SUBDIVISION", "parent": "words"},
+            json={
+                "name": "phonemes",
+                "stereotype": "TIME_SUBDIVISION",
+                "parent": "words",
+            },
         )
         assert r.status_code == 201
         body = r.json()
@@ -526,7 +530,9 @@ class TestPatchReference:
         assert r.status_code == 400
         bad = self._moved(6000, 5000)  # end before start
         r = client.patch(
-            f"/annotations/{ann_id}", headers={"If-Match": etag}, json={"reference": bad}
+            f"/annotations/{ann_id}",
+            headers={"If-Match": etag},
+            json={"reference": bad},
         )
         assert r.status_code == 422
         assert client.get(f"/annotations/{ann_id}").headers["ETag"] == etag
@@ -732,3 +738,247 @@ def test_a_delete_outside_http_is_recoverable_and_a_failed_one_leaves_no_entry(o
         else:
             operations.remove_annotation(store, oplog, ann_id)
             assert str(ann_id) in trash_for(store)
+
+
+def test_a_persistent_trash_survives_a_restart(oplog, tmp_path):
+    """lacing#217: a bin in a folder beside the .annot file outlives the process."""
+    from fastapi import Depends
+
+    from lacing.server.deps import get_trash
+    from lacing.server.trash_bin import TRASH_FOLDER_SUFFIX, persistent_trash
+    from lacing.store.sqlite import SqliteStore
+    from lacing.tier import Tier
+
+    path = str(tmp_path / "a.annot")
+    with SqliteStore(path) as setup:
+        setup.add_tier(Tier(_annotation_payload()["tier"]))
+
+    def serve():
+        store = SqliteStore(path, check_same_thread=False)
+        app = create_app()
+        app.dependency_overrides[get_store] = lambda: store
+        app.dependency_overrides[get_oplog] = lambda: oplog
+        app.dependency_overrides[get_trash] = lambda s=Depends(get_store): (
+            persistent_trash(s)
+        )
+        return TestClient(app), store
+
+    first, store = serve()
+    ann_id = first.post("/annotations", json=_annotation_payload()).json()["id"]
+    assert first.delete(f"/annotations/{ann_id}").status_code == 204
+    store.close()
+    assert (tmp_path / f"a.annot{TRASH_FOLDER_SUFFIX}").is_dir()
+
+    from lacing.server import trash_bin
+
+    trash_bin._PERSISTENT.clear()  # as a new process would start
+    second, store = serve()
+    [entry] = second.get("/trash").json()
+    assert entry["annotation"]["id"] == ann_id
+    assert second.post(f"/trash/{ann_id}/restore").status_code == 201
+    assert second.get("/trash").json() == []
+    store.close()
+
+
+def test_a_persistent_trash_needs_a_folder_when_the_store_has_no_file():
+    from lacing.server.trash_bin import persistent_trash
+
+    with pytest.raises(ValueError, match="folder="):
+        persistent_trash(MemoryStore())
+
+
+def test_a_bin_forgets_old_and_excess_deletions():
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    t0 = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    bin = BoundedTrash(
+        {},
+        max_entries=3,
+        max_age=timedelta(days=2),
+        prune_every=timedelta(0),
+        prune_to=1.0,
+        now=lambda: t0,
+    )
+
+    def put(key, days_ago):
+        at = (t0 - timedelta(days=days_ago)).isoformat()
+        bin[key] = {"annotation": {}, "deleted_at": at}
+
+    put("stale", 5)
+    put("fresh", 0)
+    assert sorted(bin) == ["fresh"]  # the stale one expired on the next put
+    for key in ("a", "b", "c"):
+        put(key, 1)
+    assert len(bin) == 3 and "fresh" in bin  # the newest kept, past the cap
+    put("late", 3)  # an entry put already expired is kept until a later prune
+    assert "late" in bin
+
+
+def test_the_default_bin_is_bounded():
+    from lacing.server.trash_bin import DFLT_MAX_ENTRIES, BoundedTrash, trash_for
+
+    bin = trash_for(MemoryStore())
+    assert isinstance(bin, BoundedTrash) and bin.max_entries == DFLT_MAX_ENTRIES
+
+
+def test_a_malformed_entry_never_breaks_a_delete(tmp_path):
+    """A naive, missing or garbage ``deleted_at`` ranks as oldest; the put succeeds."""
+    from lacing.server.trash_bin import BoundedTrash
+
+    bin = BoundedTrash({}, max_entries=2)
+    bin.entries["naive"] = {"annotation": {}, "deleted_at": "2000-01-01T00:00:00"}
+    bin.entries["missing"] = {"annotation": {}}
+    bin.entries["garbage"] = "not an entry"
+    bin["new"] = {"annotation": {}, "deleted_at": "2099-01-01T00:00:00+00:00"}
+    assert "new" in bin and len(bin) <= 2
+
+
+def test_a_persistent_bin_removes_forgotten_files_rather_than_trashing_them(
+    tmp_path, monkeypatch
+):
+    from lacing.server.trash_bin import persistent_trash
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    bin = persistent_trash(None, folder=tmp_path / "bin", max_entries=1)
+    bin["a"] = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    bin["b"] = {"annotation": {}, "deleted_at": "2026-01-02T00:00:00+00:00"}
+    del bin["b"]
+    assert list(bin) == [] and list((tmp_path / "bin").iterdir()) == []
+    leftovers = [p for p in tmp_path.rglob("*.json") if "bin" not in p.parts]
+    assert leftovers == []  # nothing went to an OS trash
+
+
+def test_a_bin_refuses_bounds_that_keep_nothing():
+    from datetime import timedelta
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    with pytest.raises(ValueError):
+        BoundedTrash({}, max_entries=0)
+    with pytest.raises(ValueError):
+        BoundedTrash({}, max_age=timedelta(0))
+
+
+def test_a_bin_under_its_cap_scans_for_expiry_at_most_once_per_interval():
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    clock = [datetime(2026, 1, 10, tzinfo=timezone.utc)]
+    bin = BoundedTrash({}, max_age=timedelta(days=1), now=lambda: clock[0])
+    old = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    bin["old"] = old  # the first put scans, sparing what it put
+    bin["x"] = old
+    assert "old" in bin  # no scan within the hour
+    clock[0] += bin.prune_every
+    bin["y"] = old
+    assert sorted(bin) == ["y"]
+
+
+def test_a_full_bin_prunes_to_a_low_water_mark_so_puts_do_not_all_scan():
+    from lacing.server.trash_bin import BoundedTrash
+
+    reads = []
+
+    class Counting(dict):
+        def __getitem__(self, key):
+            reads.append(key)
+            return super().__getitem__(key)
+
+    bin = BoundedTrash(Counting(), max_entries=10, max_age=None, prune_to=0.5)
+    for i in range(11):
+        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+    assert len(bin) == 5  # pruned to half on going over
+    reads.clear()
+    for i in range(11, 16):
+        bin[f"{i:02}"] = {"annotation": {}, "deleted_at": f"2026-01-01T00:00:{i:02}+00:00"}
+    assert reads == []  # back under the cap: no scan
+
+
+def test_a_corrupt_file_in_a_persistent_bin_is_dropped_and_skipped(tmp_path):
+    from lacing.server.trash_bin import persistent_trash, readable_entries
+
+    bin = persistent_trash(None, folder=tmp_path / "bin", max_entries=2)
+    (tmp_path / "bin" / "broken.json").write_text("{not json")
+    assert list(readable_entries(bin)) == []  # GET /trash lists around it
+    for day in (1, 2, 3):
+        bin[f"k{day}"] = {"annotation": {}, "deleted_at": f"2026-01-0{day}T00:00:00+00:00"}
+    assert "broken" not in bin and len(bin) <= 2
+
+
+def test_a_bin_scans_again_when_the_clock_goes_back():
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    clock = [datetime(2026, 1, 10, tzinfo=timezone.utc)]
+    bin = BoundedTrash({}, max_age=timedelta(days=1), now=lambda: clock[0])
+    old = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    bin["old"] = old  # the first scan spares what it put
+    bin["x"] = old  # within the hour: no scan
+    clock[0] -= timedelta(days=3)  # the clock goes back
+    bin["y"] = old
+    assert sorted(bin) == ["y"]
+
+
+def test_a_read_that_fails_keeps_the_entry_and_a_corrupt_one_goes():
+    """Only a corrupt entry is dropped: a transient read error (file handles,
+    permissions) never deletes a restorable deletion (review of #217)."""
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    class Flaky(dict):
+        def __getitem__(self, key):
+            if key == "flaky":
+                raise OSError(24, "Too many open files")
+            if key == "corrupt":
+                raise ValueError("not JSON")
+            return super().__getitem__(key)
+
+    t0 = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    entry = {"annotation": {}, "deleted_at": t0.isoformat()}
+    files = Flaky(flaky=entry, corrupt=entry)
+    bin = BoundedTrash(files, max_age=timedelta(days=1), now=lambda: t0)
+    bin["new"] = entry
+    assert sorted(dict.keys(files)) == ["flaky", "new"]
+
+
+def test_a_file_that_cannot_be_removed_does_not_stop_the_prune():
+    from lacing.server.trash_bin import BoundedTrash
+
+    class Stuck(dict):
+        def __delitem__(self, key):
+            if key == "stuck":
+                raise PermissionError(13, "Permission denied")
+            super().__delitem__(key)
+
+    old = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    new = {"annotation": {}, "deleted_at": "2026-01-02T00:00:00+00:00"}
+    files = Stuck(stuck=old, a=old, b=old)
+    bin = BoundedTrash(files, max_entries=2, max_age=None, prune_to=0.5)
+    bin["c"] = new
+    assert sorted(files) == ["c", "stuck"]
+
+
+@pytest.mark.parametrize("prune_to", [0, -0.5, 1.5, float("nan")])
+def test_a_prune_to_outside_its_range_is_refused(prune_to):
+    from lacing.server.trash_bin import BoundedTrash
+
+    with pytest.raises(ValueError, match="prune_to"):
+        BoundedTrash({}, prune_to=prune_to)
+
+
+def test_a_persistent_bin_refuses_other_bounds_for_its_folder(tmp_path):
+    from lacing.server import trash_bin
+    from lacing.server.trash_bin import persistent_trash
+
+    trash_bin._PERSISTENT.clear()
+    bin = persistent_trash(None, folder=tmp_path / "bin", max_entries=5)
+    assert persistent_trash(None, folder=tmp_path / "bin") is bin
+    assert persistent_trash(None, folder=tmp_path / "bin", max_entries=5) is bin
+    with pytest.raises(ValueError, match="made with"):
+        persistent_trash(None, folder=tmp_path / "bin", max_entries=500)

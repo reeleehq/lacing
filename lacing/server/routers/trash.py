@@ -20,6 +20,7 @@ from lacing.model import Annotation
 from lacing.server.deps import get_oplog, get_store, get_trash
 from lacing.store.locking import write_lock, writing
 from lacing.server.etag import annotation_etag
+from lacing.server.trash_bin import deleted_at_of, discard, readable_entries
 from lacing.server.routers.annotations import _as_stored, _lookup, _refusals_as_http
 
 router = APIRouter(prefix="/trash", tags=["trash"])
@@ -39,8 +40,8 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
 def list_trash(trash=Depends(get_trash)) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
     with write_lock:  # a delete in this process must not resize the bin mid-read
-        entries = list(trash.values())
-    return sorted(entries, key=lambda e: e["deleted_at"], reverse=True)
+        entries = list(readable_entries(trash))
+    return sorted(entries, key=deleted_at_of, reverse=True)
 
 
 @router.post("/{annotation_id}/restore", status_code=status.HTTP_201_CREATED)
@@ -83,7 +84,7 @@ def restore(
             payload={"annotation": annotation.model_dump(mode="json")},
             actor=annotation.provenance.was_attributed_to,
         )
-        del trash[str(annotation_id)]
+        discard(trash, str(annotation_id))  # another process may have pruned it
     response.headers["ETag"] = annotation_etag(annotation)
     response.headers["X-Lacing-Clock"] = str(clock)
     return annotation.model_dump(mode="json")
@@ -99,5 +100,5 @@ def purge(
     """
     with writing(store):
         _entry(trash, annotation_id)
-        del trash[str(annotation_id)]
+        discard(trash, str(annotation_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

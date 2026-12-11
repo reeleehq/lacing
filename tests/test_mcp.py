@@ -650,3 +650,14 @@ def test_every_mutating_tool_waits_for_the_store_write_lock(server, store, tool)
         assert not finished.is_set(), f"{tool} did not wait for the lock"
     worker.join(timeout=10)
     assert finished.is_set()
+
+
+def test_delete_keeps_its_copy_in_the_bin_it_is_given(store, oplog):
+    """So the MCP and HTTP surfaces can share a persistent bin (lacing#217)."""
+    import asyncio
+
+    bin: dict = {}
+    server = build_mcp_server(store, oplog, trash=bin)
+    created = asyncio.run(_call(server, "add_annotation", _add_args()))
+    asyncio.run(_call(server, "delete_annotation", {"annotation_id": created["id"]}))
+    assert list(bin) == [created["id"]]
