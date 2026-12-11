@@ -40,7 +40,7 @@ def list_trash(trash=Depends(get_trash)) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
     with write_lock:  # a delete in this process must not resize the bin mid-read
         entries = list(trash.values())
-    return sorted(entries, key=lambda e: e["deleted_at"], reverse=True)
+    return sorted(entries, key=lambda e: e.get("deleted_at") or "", reverse=True)
 
 
 @router.post("/{annotation_id}/restore", status_code=status.HTTP_201_CREATED)
@@ -83,7 +83,7 @@ def restore(
             payload={"annotation": annotation.model_dump(mode="json")},
             actor=annotation.provenance.was_attributed_to,
         )
-        del trash[str(annotation_id)]
+        trash.pop(str(annotation_id), None)  # another process may have pruned it
     response.headers["ETag"] = annotation_etag(annotation)
     response.headers["X-Lacing-Clock"] = str(clock)
     return annotation.model_dump(mode="json")
@@ -99,5 +99,5 @@ def purge(
     """
     with writing(store):
         _entry(trash, annotation_id)
-        del trash[str(annotation_id)]
+        trash.pop(str(annotation_id), None)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
