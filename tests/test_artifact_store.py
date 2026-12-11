@@ -1248,6 +1248,7 @@ def test_verify_finds_a_same_size_corrupt_blob_and_repair_fixes_it(tmp_path):
     assert store.put_blob(b"zeroed by a power loss") == bad  # a re-put keeps it bad
     assert list(store.verify_blobs()) == [bad]
 
+    blob_file.chmod(0o644)  # so the mode check below tests repair's own
     assert store.repair_blob(bad, b"zeroed by a power loss") is True
     assert store.get_blob(bad) == b"zeroed by a power loss"
     if os.name == "posix":
@@ -1285,4 +1286,27 @@ def test_repair_replaces_a_link_without_writing_through_it(tmp_path):
     assert not (tmp_path / "blobs" / h).is_symlink()
     assert store.get_blob(h) == b"mine"
     assert store.get_blob(other) == b"the other blob"
-    assert sorted(store.verify_blobs()) == []
+    assert list(store.verify_blobs()) == []
+
+
+def test_verify_skips_a_blob_deleted_before_it_is_hashed(tmp_path, monkeypatch):
+    """Missing is not corrupt: a repair loop must not bring back a deleted blob."""
+    store = ArtifactStore.from_directory(tmp_path)
+    h = store.put_blob(b"about to go")
+    listed = list(store.iter_blobs())
+    store.delete_blob(h)
+    monkeypatch.setattr(store, "iter_blobs", lambda: iter(listed))
+    assert list(store.verify_blobs()) == []
+
+
+@pytest.mark.skipif(os.name != "posix", reason="symlinks")
+def test_repair_replaces_a_link_pointing_outside_the_store(tmp_path):
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"not yours")
+    store = ArtifactStore.from_directory(tmp_path / "store")
+    store.put_blob(b"x")  # the blob folder exists
+    h = hashlib.sha256(b"mine").hexdigest()
+    (tmp_path / "store" / "blobs" / h).symlink_to(outside)
+    assert store.repair_blob(h, b"mine") is True
+    assert outside.read_bytes() == b"not yours"
+    assert store.get_blob(h) == b"mine"
