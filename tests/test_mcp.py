@@ -593,3 +593,29 @@ class TestAdapterIntrospection:
         formats = await _call(server, "list_formats")
         names = {f["name"] for f in formats}
         assert "webvtt" in names
+
+
+# ---------------------------------------------------------------------------
+# writes are serialised with every other writer of the store (lacing#226)
+# ---------------------------------------------------------------------------
+
+
+def test_a_mutating_tool_waits_for_the_store_write_lock(server, store):
+    """An MCP server is its own process: it must take the store's lock, not only its own."""
+    import asyncio
+    import threading
+    import time
+
+    from lacing.server.deps import WRITE_LOCK_KEY
+
+    def call():
+        asyncio.run(_call(server, "add_annotation", _add_args()))
+
+    with store.lock(WRITE_LOCK_KEY):  # another writer of the same data holds it
+        worker = threading.Thread(target=call)
+        worker.start()
+        time.sleep(0.3)
+        assert worker.is_alive() and not list(store.all())
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(list(store.all())) == 1

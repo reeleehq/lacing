@@ -62,3 +62,58 @@ def test_only_one_of_two_edits_of_the_same_version_is_accepted(route):
         with ThreadPoolExecutor(2) as pool:
             codes = sorted(pool.map(edit, [0.1, 0.9]))
     assert codes == [200, 412]
+
+
+_HOLDER = (
+    "import sys\n"
+    "from lacing.server.deps import writes\n"
+    "from lacing.store import SqliteStore\n"
+    "s = SqliteStore(sys.argv[1])\n"
+    "with writes(s):\n"
+    "    print('holding', flush=True)\n"
+    "    sys.stdin.readline()\n"
+)
+
+
+def test_a_write_waits_for_another_process_writing_the_same_file(tmp_path):
+    """The write lock reaches other processes on the same ``.annot`` file."""
+    import subprocess
+    import sys
+
+    from lacing.store import SqliteStore
+    from lacing.tier import Tier
+
+    path = tmp_path / "shared.annot"
+    store = SqliteStore(path, check_same_thread=False)
+    store.add_tier(Tier("words"))
+    app = create_app()
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = InMemoryOpLog
+    payload = {
+        "tier": "words",
+        "reference": {
+            "kind": "media",
+            "asset_id": "a",
+            "interval": {"start": {"v": 0, "r": 1000}, "end": {"v": 9, "r": 1000}},
+        },
+        "body": {},
+        "body_schema_uri": "annot://schema/test/v1",
+    }
+    holder = subprocess.Popen(
+        [sys.executable, "-c", _HOLDER, str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert holder.stdout.readline().strip() == "holding"
+        with TestClient(app) as client, ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(client.post, "/annotations", json=payload)
+            time.sleep(0.3)
+            assert not pending.done()  # waiting on the other process
+            holder.communicate("\n", timeout=30)  # it lets go
+            assert pending.result(timeout=30).status_code == 201
+    finally:
+        if holder.poll() is None:
+            holder.kill()
+        store.close()

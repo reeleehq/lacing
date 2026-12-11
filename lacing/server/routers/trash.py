@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from lacing.model import Annotation
-from lacing.server.deps import get_oplog, get_store, get_trash, write_lock
+from lacing.server.deps import get_oplog, get_store, get_trash, write_lock, writes
 from lacing.server.etag import annotation_etag
 from lacing.server.routers.annotations import _as_stored, _lookup, _refusals_as_http
 
@@ -37,7 +37,7 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
 @router.get("")
 def list_trash(trash=Depends(get_trash)) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
-    with write_lock:  # a delete must not resize the bin while it is read
+    with write_lock:  # a delete in this process must not resize the bin mid-read
         entries = list(trash.values())
     return sorted(entries, key=lambda e: e["deleted_at"], reverse=True)
 
@@ -55,7 +55,7 @@ def restore(
     409 if that id is in the store again; 422 if the store refuses it because its
     tier is gone (stores that accept unregistered tiers just take it back).
     """
-    with write_lock:
+    with writes(store):
         annotation = Annotation.model_validate(
             _entry(trash, annotation_id)["annotation"]
         )
@@ -89,12 +89,14 @@ def restore(
 
 
 @router.delete("/{annotation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def purge(annotation_id: UUID, trash=Depends(get_trash)) -> Response:
+def purge(
+    annotation_id: UUID, store=Depends(get_store), trash=Depends(get_trash)
+) -> Response:
     """Drop an entry from the trash.
 
     Not an erasure: the op-log still holds the annotation as it was added.
     """
-    with write_lock:
+    with writes(store):
         _entry(trash, annotation_id)
         del trash[str(annotation_id)]
     return Response(status_code=status.HTTP_204_NO_CONTENT)

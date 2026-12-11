@@ -13,7 +13,7 @@ from lacing.schema import (
     json_schema as registered_json_schema,
     registered_uris,
 )
-from lacing.server.deps import get_store, write_lock
+from lacing.server.deps import get_store, writes
 
 
 router = APIRouter(tags=["meta"])
@@ -63,7 +63,7 @@ def set_meta(key: str, payload: MetaSet, store=Depends(get_store)) -> dict[str, 
             status.HTTP_405_METHOD_NOT_ALLOWED,
             detail="this store does not expose set_meta()",
         )
-    with write_lock:
+    with writes(store):
         set_fn(key, payload.value)
     return {key: payload.value}
 
