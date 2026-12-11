@@ -30,6 +30,7 @@ lacing.store
 
    .. autosummary::
    
+      StoreRefusedError
       SchemaMismatchError
       StoreMigrationError
       PgSchemaMismatchError

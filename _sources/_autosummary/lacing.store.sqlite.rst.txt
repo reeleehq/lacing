@@ -28,4 +28,5 @@ lacing.store.sqlite
    .. autosummary::
    
       SchemaMismatchError
+      SqliteStoreRefusedError
    

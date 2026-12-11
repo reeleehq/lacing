@@ -30,12 +30,13 @@ Public surface: `IntervalAnnotationStore` (the facade), `MemoryStore`,
 
 ### Exceptions
 
-| [`SchemaMismatchError`](#lacing.store.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.                |
-|------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`StoreMigrationError`](#lacing.store.StoreMigrationError)   | Raised when a store migration step is missing or fails.                         |
-| [`PgSchemaMismatchError`](#lacing.store.PgSchemaMismatchError) | Raised on opening a database whose schema_version differs.                      |
-| [`TierOverlapError`](#lacing.store.TierOverlapError)      | Raised when an insert would violate a per-tier no-overlap constraint.           |
-| [`RateMismatchError`](#lacing.store.RateMismatchError)     | Raised when an annotation's interval cannot be represented at the project rate. |
+| [`StoreRefusedError`](#lacing.store.StoreRefusedError)     | A write the store's integrity rules refuse (lacing#240): an annotation on a tier it lacks, a tier whose parent it lacks, an id it already holds.   |
+|------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SchemaMismatchError`](#lacing.store.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.                                                                                   |
+| [`StoreMigrationError`](#lacing.store.StoreMigrationError)   | Raised when a store migration step is missing or fails.                                                                                            |
+| [`PgSchemaMismatchError`](#lacing.store.PgSchemaMismatchError) | Raised on opening a database whose schema_version differs.                                                                                         |
+| [`TierOverlapError`](#lacing.store.TierOverlapError)      | Raised when an insert would violate a per-tier no-overlap constraint.                                                                              |
+| [`RateMismatchError`](#lacing.store.RateMismatchError)     | Raised when an annotation's interval cannot be represented at the project rate.                                                                    |
 
 ### *class* lacing.store.IntervalAnnotationStore(\*args, \*\*kwargs)
 
@@ -805,7 +806,7 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; [`StoreRefusedError`](#lacing.store.StoreRefusedError) for a parent it lacks.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -1011,6 +1012,18 @@ new one, never neither (lacing#66).
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
 Raised when a store migration step is missing or fails.
+
+### *exception* lacing.store.StoreRefusedError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A write the store’s integrity rules refuse (lacing#240): an annotation on
+a tier it lacks, a tier whose parent it lacks, an id it already holds.
+
+Every backend raises this one type for it, whatever its own error is
+(`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
+server maps it to 422) never imports a backend’s driver to tell a refused
+request from a failure.
 
 ### *exception* lacing.store.TierOverlapError
 

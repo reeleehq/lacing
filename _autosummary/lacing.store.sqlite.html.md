@@ -48,8 +48,9 @@ See `lacing-architecture` (Phase 1) and BACK-DOC §3.1 for the why.
 
 ### Exceptions
 
-| [`SchemaMismatchError`](#lacing.store.sqlite.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.   |
-|------------------------------------------------------------------------|--------------------------------------------------------------------|
+| [`SchemaMismatchError`](#lacing.store.sqlite.SchemaMismatchError)     | Raised when opening a `.annot` file with an incompatible schema.                                                  |
+|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`SqliteStoreRefusedError`](#lacing.store.sqlite.SqliteStoreRefusedError) | SQLite's refusal: a `StoreRefusedError`, and still the `sqlite3.IntegrityError` callers caught before lacing#240. |
 
 ### lacing.store.sqlite.SCHEMA_VERSION *= 3*
 
@@ -116,7 +117,7 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; `StoreRefusedError` for a parent it lacks.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -316,6 +317,13 @@ new one, never neither (lacing#66).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### *exception* lacing.store.sqlite.SqliteStoreRefusedError
+
+Bases: [`StoreRefusedError`](lacing.store.base.html.md#lacing.store.base.StoreRefusedError), [`IntegrityError`](https://docs.python.org/3/library/sqlite3.html#sqlite3.IntegrityError)
+
+SQLite’s refusal: a `StoreRefusedError`, and still the
+`sqlite3.IntegrityError` callers caught before lacing#240.
 
 ### lacing.store.sqlite.from_memory(memory_store, target)
 

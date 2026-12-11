@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=7be3f44b"></script>
+    <script src="../_static/documentation_options.js?v=df9b7052"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.142" />
+  <meta name="docsearch:version" content="0.0.143" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -517,19 +517,22 @@
 <p class="rubric">Exceptions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.SchemaMismatchError" title="lacing.store.SchemaMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaMismatchError</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.StoreRefusedError" title="lacing.store.StoreRefusedError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a></p></td>
+<td><p>A write the store's integrity rules refuse (lacing#240): an annotation on a tier it lacks, a tier whose parent it lacks, an id it already holds.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.SchemaMismatchError" title="lacing.store.SchemaMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaMismatchError</span></code></a></p></td>
 <td><p>Raised when opening a <code class="docutils literal notranslate"><span class="pre">.annot</span></code> file with an incompatible schema.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.StoreMigrationError" title="lacing.store.StoreMigrationError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StoreMigrationError</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.StoreMigrationError" title="lacing.store.StoreMigrationError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StoreMigrationError</span></code></a></p></td>
 <td><p>Raised when a store migration step is missing or fails.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.PgSchemaMismatchError" title="lacing.store.PgSchemaMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PgSchemaMismatchError</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.PgSchemaMismatchError" title="lacing.store.PgSchemaMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PgSchemaMismatchError</span></code></a></p></td>
 <td><p>Raised on opening a database whose schema_version differs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.TierOverlapError" title="lacing.store.TierOverlapError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TierOverlapError</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.TierOverlapError" title="lacing.store.TierOverlapError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TierOverlapError</span></code></a></p></td>
 <td><p>Raised when an insert would violate a per-tier no-overlap constraint.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.RateMismatchError" title="lacing.store.RateMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RateMismatchError</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.RateMismatchError" title="lacing.store.RateMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RateMismatchError</span></code></a></p></td>
 <td><p>Raised when an annotation's interval cannot be represented at the project rate.</p></td>
 </tr>
 </tbody>
@@ -1641,7 +1644,7 @@ chains the ladder’s <code class="docutils literal notranslate"><span class="pr
 <dl class="py method">
 <dt class="sig sig-object py" id="lacing.store.SqliteStore.add_tier">
 <span class="sig-name descname"><span class="pre">add_tier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tier</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.add_tier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.SqliteStore.add_tier" title="Link to this definition">#</a></dt>
-<dd><p>Register a tier.</p>
+<dd><p>Register a tier; <a class="reference internal" href="#lacing.store.StoreRefusedError" title="lacing.store.StoreRefusedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a> for a parent it lacks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -1953,6 +1956,18 @@ new one, never neither (lacing#66).</p>
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.store.</span></span><span class="sig-name descname"><span class="pre">StoreMigrationError</span></span><a class="reference internal" href="../_modules/lacing/store/migrations.html#StoreMigrationError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.StoreMigrationError" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
 <p>Raised when a store migration step is missing or fails.</p>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="lacing.store.StoreRefusedError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.store.</span></span><span class="sig-name descname"><span class="pre">StoreRefusedError</span></span><a class="reference internal" href="../_modules/lacing/store/base.html#StoreRefusedError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.StoreRefusedError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>A write the store’s integrity rules refuse (lacing#240): an annotation on
+a tier it lacks, a tier whose parent it lacks, an id it already holds.</p>
+<p>Every backend raises this one type for it, whatever its own error is
+(<code class="docutils literal notranslate"><span class="pre">sqlite3.IntegrityError</span></code>, psycopg’s <code class="docutils literal notranslate"><span class="pre">IntegrityError</span></code>), so a caller (the
+server maps it to 422) never imports a backend’s driver to tell a refused
+request from a failure.</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -2275,6 +2290,7 @@ previous entry.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.StoreMigrationError"><code class="docutils literal notranslate"><span class="pre">StoreMigrationError</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.StoreRefusedError"><code class="docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.TierOverlapError"><code class="docutils literal notranslate"><span class="pre">TierOverlapError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.close_all_pools"><code class="docutils literal notranslate"><span class="pre">close_all_pools()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.get_pool"><code class="docutils literal notranslate"><span class="pre">get_pool()</span></code></a></li>

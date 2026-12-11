@@ -10,3 +10,9 @@ lacing.store.base
    
       IntervalAnnotationStore
    
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      StoreRefusedError
+   

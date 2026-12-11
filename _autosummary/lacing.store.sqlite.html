@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=7be3f44b"></script>
+    <script src="../_static/documentation_options.js?v=df9b7052"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.142" />
+  <meta name="docsearch:version" content="0.0.143" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -530,6 +530,9 @@ unless asked to migrate (<code class="docutils literal notranslate"><span class=
 <tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.sqlite.SchemaMismatchError" title="lacing.store.sqlite.SchemaMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaMismatchError</span></code></a></p></td>
 <td><p>Raised when opening a <code class="docutils literal notranslate"><span class="pre">.annot</span></code> file with an incompatible schema.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.store.sqlite.SqliteStoreRefusedError" title="lacing.store.sqlite.SqliteStoreRefusedError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SqliteStoreRefusedError</span></code></a></p></td>
+<td><p>SQLite's refusal: a <code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code>, and still the <code class="docutils literal notranslate"><span class="pre">sqlite3.IntegrityError</span></code> callers caught before lacing#240.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -606,7 +609,7 @@ chains the ladder’s <code class="docutils literal notranslate"><span class="pr
 <dl class="py method">
 <dt class="sig sig-object py" id="lacing.store.sqlite.SqliteStore.add_tier">
 <span class="sig-name descname"><span class="pre">add_tier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tier</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.add_tier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.sqlite.SqliteStore.add_tier" title="Link to this definition">#</a></dt>
-<dd><p>Register a tier.</p>
+<dd><p>Register a tier; <code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code> for a parent it lacks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -913,6 +916,14 @@ new one, never neither (lacing#66).</p>
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="lacing.store.sqlite.SqliteStoreRefusedError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">lacing.store.sqlite.</span></span><span class="sig-name descname"><span class="pre">SqliteStoreRefusedError</span></span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStoreRefusedError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.sqlite.SqliteStoreRefusedError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="lacing.store.base.html#lacing.store.base.StoreRefusedError" title="lacing.store.base.StoreRefusedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/sqlite3.html#sqlite3.IntegrityError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntegrityError</span></code></a></p>
+<p>SQLite’s refusal: a <code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code>, and still the
+<code class="docutils literal notranslate"><span class="pre">sqlite3.IntegrityError</span></code> callers caught before lacing#240.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="lacing.store.sqlite.from_memory">
 <span class="sig-prename descclassname"><span class="pre">lacing.store.sqlite.</span></span><span class="sig-name descname"><span class="pre">from_memory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">memory_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#from_memory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.sqlite.from_memory" title="Link to this definition">#</a></dt>
@@ -1015,6 +1026,7 @@ new one, never neither (lacing#66).</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStore.update_many"><code class="docutils literal notranslate"><span class="pre">SqliteStore.update_many()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.SqliteStoreRefusedError"><code class="docutils literal notranslate"><span class="pre">SqliteStoreRefusedError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.from_memory"><code class="docutils literal notranslate"><span class="pre">from_memory()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.sqlite.to_memory"><code class="docutils literal notranslate"><span class="pre">to_memory()</span></code></a></li>
 </ul>

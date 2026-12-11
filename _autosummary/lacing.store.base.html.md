@@ -16,6 +16,11 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 | [`IntervalAnnotationStore`](#lacing.store.base.IntervalAnnotationStore)(\*args, \*\*kwargs)   | Protocol for any interval-keyed annotation store.   |
 |------------------------------------------------------------------------------------------------|-----------------------------------------------------|
 
+### Exceptions
+
+| [`StoreRefusedError`](#lacing.store.base.StoreRefusedError)   | A write the store's integrity rules refuse (lacing#240): an annotation on a tier it lacks, a tier whose parent it lacks, an id it already holds.   |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+
 ### *class* lacing.store.base.IntervalAnnotationStore(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
@@ -194,3 +199,15 @@ for a new one.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### *exception* lacing.store.base.StoreRefusedError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A write the store’s integrity rules refuse (lacing#240): an annotation on
+a tier it lacks, a tier whose parent it lacks, an id it already holds.
+
+Every backend raises this one type for it, whatever its own error is
+(`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
+server maps it to 422) never imports a backend’s driver to tell a refused
+request from a failure.

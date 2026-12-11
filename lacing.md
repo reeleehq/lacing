@@ -1,4 +1,4 @@
-> built 2026-12-11 09:01 UTC from f8b5ac0 (main) · lacing 0.0.142. Details: build_info.json
+> built 2026-12-11 09:25 UTC from 7ae771f (main) · lacing 0.0.143. Details: build_info.json
 
 # index.html.md
 
@@ -7597,7 +7597,7 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; `StoreRefusedError` for a parent it lacks.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -10794,6 +10794,11 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 | [`IntervalAnnotationStore`](_autosummary/lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)(\*args, \*\*kwargs)   | Protocol for any interval-keyed annotation store.   |
 |------------------------------------------------------------------------------------------------|-----------------------------------------------------|
 
+### Exceptions
+
+| [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError)   | A write the store's integrity rules refuse (lacing#240): an annotation on a tier it lacks, a tier whose parent it lacks, an id it already holds.   |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+
 ### *class* lacing.store.base.IntervalAnnotationStore(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
@@ -10973,6 +10978,18 @@ for a new one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### *exception* lacing.store.base.StoreRefusedError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A write the store’s integrity rules refuse (lacing#240): an annotation on
+a tier it lacks, a tier whose parent it lacks, an id it already holds.
+
+Every backend raises this one type for it, whatever its own error is
+(`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
+server maps it to 422) never imports a backend’s driver to tell a refused
+request from a failure.
+
 
 # _autosummary/lacing.store.html.md
 
@@ -11008,12 +11025,13 @@ Public surface: `IntervalAnnotationStore` (the facade), `MemoryStore`,
 
 ### Exceptions
 
-| [`SchemaMismatchError`](_autosummary/lacing.store.html.md#lacing.store.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.                |
-|------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`StoreMigrationError`](_autosummary/lacing.store.html.md#lacing.store.StoreMigrationError)   | Raised when a store migration step is missing or fails.                         |
-| [`PgSchemaMismatchError`](_autosummary/lacing.store.html.md#lacing.store.PgSchemaMismatchError) | Raised on opening a database whose schema_version differs.                      |
-| [`TierOverlapError`](_autosummary/lacing.store.html.md#lacing.store.TierOverlapError)      | Raised when an insert would violate a per-tier no-overlap constraint.           |
-| [`RateMismatchError`](_autosummary/lacing.store.html.md#lacing.store.RateMismatchError)     | Raised when an annotation's interval cannot be represented at the project rate. |
+| [`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError)     | A write the store's integrity rules refuse (lacing#240): an annotation on a tier it lacks, a tier whose parent it lacks, an id it already holds.   |
+|------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SchemaMismatchError`](_autosummary/lacing.store.html.md#lacing.store.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.                                                                                   |
+| [`StoreMigrationError`](_autosummary/lacing.store.html.md#lacing.store.StoreMigrationError)   | Raised when a store migration step is missing or fails.                                                                                            |
+| [`PgSchemaMismatchError`](_autosummary/lacing.store.html.md#lacing.store.PgSchemaMismatchError) | Raised on opening a database whose schema_version differs.                                                                                         |
+| [`TierOverlapError`](_autosummary/lacing.store.html.md#lacing.store.TierOverlapError)      | Raised when an insert would violate a per-tier no-overlap constraint.                                                                              |
+| [`RateMismatchError`](_autosummary/lacing.store.html.md#lacing.store.RateMismatchError)     | Raised when an annotation's interval cannot be represented at the project rate.                                                                    |
 
 ### *class* lacing.store.IntervalAnnotationStore(\*args, \*\*kwargs)
 
@@ -11783,7 +11801,7 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; [`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a parent it lacks.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11989,6 +12007,18 @@ new one, never neither (lacing#66).
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
 Raised when a store migration step is missing or fails.
+
+### *exception* lacing.store.StoreRefusedError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A write the store’s integrity rules refuse (lacing#240): an annotation on
+a tier it lacks, a tier whose parent it lacks, an id it already holds.
+
+Every backend raises this one type for it, whatever its own error is
+(`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
+server maps it to 422) never imports a backend’s driver to tell a refused
+request from a failure.
 
 ### *exception* lacing.store.TierOverlapError
 
@@ -13370,8 +13400,9 @@ See `lacing-architecture` (Phase 1) and BACK-DOC §3.1 for the why.
 
 ### Exceptions
 
-| [`SchemaMismatchError`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SchemaMismatchError)   | Raised when opening a `.annot` file with an incompatible schema.   |
-|------------------------------------------------------------------------|--------------------------------------------------------------------|
+| [`SchemaMismatchError`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SchemaMismatchError)     | Raised when opening a `.annot` file with an incompatible schema.                                                  |
+|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`SqliteStoreRefusedError`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SqliteStoreRefusedError) | SQLite's refusal: a `StoreRefusedError`, and still the `sqlite3.IntegrityError` callers caught before lacing#240. |
 
 ### lacing.store.sqlite.SCHEMA_VERSION *= 3*
 
@@ -13438,7 +13469,7 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; `StoreRefusedError` for a parent it lacks.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -13638,6 +13669,13 @@ new one, never neither (lacing#66).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### *exception* lacing.store.sqlite.SqliteStoreRefusedError
+
+Bases: [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError), [`IntegrityError`](https://docs.python.org/3/library/sqlite3.html#sqlite3.IntegrityError)
+
+SQLite’s refusal: a `StoreRefusedError`, and still the
+`sqlite3.IntegrityError` callers caught before lacing#240.
 
 ### lacing.store.sqlite.from_memory(memory_store, target)
 
@@ -14878,18 +14916,16 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-11 09:01 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/f8b5ac0a588dcae2b417f23b0b128db079e4704d"><code>f8b5ac0</code></a> on branch <code>main</code>, for **lacing 0.0.142** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-11 09:25 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/7ae771f51a164179167cb803345e3e4698ab25b1"><code>7ae771f</code></a> on branch <code>main</code>, for **lacing 0.0.143** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.142) is behind the latest release on PyPI (0.0.143): `pip install lacing` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/f8b5ac0a588dcae2b417f23b0b128db079e4704d"><code>f8b5ac0a588dcae2b417f23b0b128db079e4704d</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/7ae771f51a164179167cb803345e3e4698ab25b1"><code>7ae771f51a164179167cb803345e3e4698ab25b1</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14900,9 +14936,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48749672715">48749672715</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48753421447">48753421447</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>f8b5ac0a588dcae2b417f23b0b128db079e4704d</code> (in the history of the built commit) |
+| Event commit | <code>7ae771f51a164179167cb803345e3e4698ab25b1</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14927,13 +14963,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.143/">0.0.143</a>, newer than the documented version (0.0.142).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.143/">0.0.143</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout f8b5ac0a588dcae2b417f23b0b128db079e4704d
+git checkout 7ae771f51a164179167cb803345e3e4698ab25b1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
