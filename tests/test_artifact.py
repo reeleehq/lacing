@@ -738,3 +738,28 @@ def test_the_revenue_cap_is_enforced_from_the_recorded_restriction():
     assert restriction_breach(cap, Use(revenue_usd=10_000)) is None
     assert restriction_breach(cap, Use(revenue_usd=2_000_000)) is not None
     assert restriction_breach(cap, Use()) is not None  # unstated revenue: fail closed
+
+
+def test_a_provenance_that_does_not_parse_is_disclosed_not_read_as_human_made():
+    """lacing#231: "cannot tell" must not read as "not a model"."""
+    from lacing import generated_by_model, owes_ai_disclosure
+
+    cannot_tell = (
+        "fal-ai/flux",  # not of the shape
+        "stable-audio-open",
+        "",
+        "braidio:ingest",  # an undocumented prefix
+        "transform:panel_to_clip.fal@1",  # a transform may call a model
+        "server:tts",
+        "processor:lacing.tracks.subtitle",  # a processor may wrap ASR
+        "fetch:openverse",
+    )
+    for value in cannot_tell:
+        assert generated_by_model(value) is None, value
+        assert owes_ai_disclosure(value) is True, value
+    assert owes_ai_disclosure("agent:flux@sha256:9f2c") is True
+    for not_a_model in ("user:test", "adapter:textgrid", "system:init"):
+        assert owes_ai_disclosure(not_a_model) is False
+    assert owes_ai_disclosure("tts:x", prefixes={"tts"}) is True
+    assert owes_ai_disclosure("tts:x", non_model={"tts"}) is False
+    assert generated_by_model("user:x", prefixes={"user"}) is True  # both: a model
