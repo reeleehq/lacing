@@ -593,3 +593,60 @@ class TestAdapterIntrospection:
         formats = await _call(server, "list_formats")
         names = {f["name"] for f in formats}
         assert "webvtt" in names
+
+
+# ---------------------------------------------------------------------------
+# writes are serialised with every other writer of the store (lacing#226)
+# ---------------------------------------------------------------------------
+
+
+def test_a_mutating_tool_waits_for_the_store_write_lock(server, store):
+    """An MCP server is its own process: it must take the store's lock, not only its own."""
+    import asyncio
+    import threading
+    import time
+
+    from lacing.store.locking import WRITE_LOCK_KEY
+
+    def call():
+        asyncio.run(_call(server, "add_annotation", _add_args()))
+
+    with store.lock(WRITE_LOCK_KEY):  # another writer of the same data holds it
+        worker = threading.Thread(target=call)
+        worker.start()
+        time.sleep(0.3)
+        assert worker.is_alive() and not list(store.all())
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(list(store.all())) == 1
+
+
+@pytest.mark.parametrize(
+    "tool", ["add_tier", "add_annotation", "delete_annotation", "accept_ai_suggestion"]
+)
+def test_every_mutating_tool_waits_for_the_store_write_lock(server, store, tool):
+    import asyncio
+    import threading
+    import time
+
+    from lacing.store.locking import WRITE_LOCK_KEY
+
+    args = {
+        "add_tier": {"name": "new"},
+        "add_annotation": _add_args(),
+        "delete_annotation": {"annotation_id": str(uuid4())},
+        "accept_ai_suggestion": {"annotation_id": str(uuid4())},
+    }[tool]
+    finished = threading.Event()
+
+    def call():
+        asyncio.run(_call(server, tool, args))
+        finished.set()
+
+    with store.lock(WRITE_LOCK_KEY):
+        worker = threading.Thread(target=call)
+        worker.start()
+        time.sleep(0.3)
+        assert not finished.is_set(), f"{tool} did not wait for the lock"
+    worker.join(timeout=10)
+    assert finished.is_set()

@@ -24,7 +24,8 @@ from fastapi import (
 )
 from fastapi.concurrency import run_in_threadpool
 
-from lacing.server.deps import get_oplog, get_store, write_lock
+from lacing.server.deps import get_oplog, get_store
+from lacing.store.locking import writing
 
 
 router = APIRouter(tags=["adapters"])
@@ -83,7 +84,7 @@ def _merge_into(store: Any, oplog: Any, parsed_store: Any) -> tuple[int, int]:
     Each addition is op-logged, so a replay of the log includes imported data.
     """
     n_tiers = n_added = 0
-    with write_lock:
+    with writing(store):
         for tier in parsed_store.tiers():
             if store.get_tier(tier.name) is None:
                 store.add_tier(tier)

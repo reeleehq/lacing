@@ -13,7 +13,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from lacing.server.deps import get_oplog, get_store, write_lock
+from lacing.server.deps import get_oplog, get_store
+from lacing.store.locking import writing
 from lacing.server.operations import remove_tier
 from lacing.tier import Tier, TierInUseError, TierStereotype
 
@@ -58,7 +59,7 @@ def create_tier(
     oplog=Depends(get_oplog),
 ) -> TierOut:
     """Create a tier."""
-    with write_lock:
+    with writing(store):
         tier = Tier(
             payload.name,
             stereotype=payload.stereotype,
@@ -102,7 +103,7 @@ def delete_tier(
     name: str, store=Depends(get_store), oplog=Depends(get_oplog)
 ) -> Response:
     """Delete a tier that nothing refers to. Deleting an absent one also succeeds."""
-    with write_lock:
+    with writing(store):
         if not hasattr(store, "remove_tier"):
             raise HTTPException(
                 status.HTTP_501_NOT_IMPLEMENTED, detail="store cannot remove tiers"

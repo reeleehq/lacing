@@ -45,6 +45,7 @@ from uuid import UUID
 
 from lacing.adapters import registered as registered_adapters
 from lacing.oplog import replay
+from lacing.store.locking import writing
 from lacing.server.operations import (
     DFLT_REVIEW_TIER,
     accept_ai_suggestion as _accept_ai_suggestion,
@@ -141,15 +142,16 @@ def build_mcp_server(
         actor: str = "anonymous",
     ) -> dict[str, Any]:
         """Create or update a tier."""
-        tier = _add_tier(
-            store,
-            oplog,
-            name=name,
-            stereotype=stereotype,
-            parent=parent,
-            metadata=metadata or {},
-            actor=actor,
-        )
+        with writing(store):
+            tier = _add_tier(
+                store,
+                oplog,
+                name=name,
+                stereotype=stereotype,
+                parent=parent,
+                metadata=metadata or {},
+                actor=actor,
+            )
         return {
             "name": tier.name,
             "stereotype": tier.stereotype.value,
@@ -185,19 +187,20 @@ def build_mcp_server(
         actor: str = "anonymous",
     ) -> dict[str, Any]:
         """Create one annotation. Returns the created annotation as JSON."""
-        annotation = add_annotation_from_seconds(
-            store,
-            oplog,
-            tier=tier,
-            asset_id=asset_id,
-            start_seconds=start_seconds,
-            end_seconds=end_seconds,
-            body=body,
-            body_schema_uri=body_schema_uri,
-            rate=rate,
-            confidence=confidence,
-            actor=actor,
-        )
+        with writing(store):
+            annotation = add_annotation_from_seconds(
+                store,
+                oplog,
+                tier=tier,
+                asset_id=asset_id,
+                start_seconds=start_seconds,
+                end_seconds=end_seconds,
+                body=body,
+                body_schema_uri=body_schema_uri,
+                rate=rate,
+                confidence=confidence,
+                actor=actor,
+            )
         return annotation.model_dump(mode="json")
 
     @server.tool()
@@ -230,7 +233,8 @@ def build_mcp_server(
     @server.tool()
     def delete_annotation(annotation_id: str, actor: str = "anonymous") -> bool:
         """Remove an annotation. Returns True if it existed, False otherwise."""
-        removed = remove_annotation(store, oplog, UUID(annotation_id), actor=actor)
+        with writing(store):
+            removed = remove_annotation(store, oplog, UUID(annotation_id), actor=actor)
         return removed is not None
 
     @server.tool()
@@ -254,14 +258,15 @@ def build_mcp_server(
         or None if ``annotation_id`` is unknown. Reviewing twice records
         two reviews — that is the audit trail, not a bug.
         """
-        outcome = _accept_ai_suggestion(
-            store,
-            oplog,
-            UUID(annotation_id),
-            accept=accept,
-            actor=actor,
-            review_tier=review_tier,
-        )
+        with writing(store):
+            outcome = _accept_ai_suggestion(
+                store,
+                oplog,
+                UUID(annotation_id),
+                accept=accept,
+                actor=actor,
+                review_tier=review_tier,
+            )
         if outcome is None:
             return None
         return {

@@ -28,6 +28,14 @@ Example built-ins:
   window.
 
 Register your own with :func:`register_processor`.
+
+**Writing.** The built-ins hold the store's write lock
+(:func:`lacing.store.locking.writing`) for their whole run, scans included, so
+they never interleave with the server, the MCP tools or another process
+(lacing#226). A processor of your own that writes should do the same. The wait
+for that lock blocks the thread: under Arq, while another thread or process holds it,
+the worker's event loop stalls with it (other jobs, ``job_timeout``), so keep
+writers' critical sections short.
 """
 
 from __future__ import annotations
@@ -41,6 +49,7 @@ from uuid import uuid4
 from lacing.model import Annotation, MediaRef, Provenance
 from lacing.tier import Tier
 from lacing.time import RationalTime, TimeInterval
+from lacing.store.locking import writing
 
 
 # ---------------------------------------------------------------------------
@@ -181,92 +190,95 @@ async def low_confidence_review(
     Returns:
         ``{"flagged": <count>, "review_tier": <name>}``.
     """
-    if store.get_tier(review_tier) is None:
-        review_tier_obj = Tier(review_tier)
-        store.add_tier(review_tier_obj)
-        oplog.append(
-            "add_tier",
-            target_id=review_tier,
-            payload={
-                "name": review_tier,
-                "stereotype": "NONE",
-                "parent": None,
-                "metadata": {},
-            },
-            actor=actor,
-        )
+    with writing(store):  # one writer of the store at a time (lacing#226)
+        if store.get_tier(review_tier) is None:
+            review_tier_obj = Tier(review_tier)
+            store.add_tier(review_tier_obj)
+            oplog.append(
+                "add_tier",
+                target_id=review_tier,
+                payload={
+                    "name": review_tier,
+                    "stereotype": "NONE",
+                    "parent": None,
+                    "metadata": {},
+                },
+                actor=actor,
+            )
 
-    iter_all = getattr(store, "all", None)
-    if not callable(iter_all):
-        raise ProcessorError("store does not expose .all()")
+        iter_all = getattr(store, "all", None)
+        if not callable(iter_all):
+            raise ProcessorError("store does not expose .all()")
 
-    # Idempotence: collect source ids that already have review entries
-    # so a re-run doesn't duplicate them.
-    already_reviewed: set[str] = set()
-    for ann in iter_all():
-        if ann.tier == review_tier:
-            source = ann.body.get("source_id") if isinstance(ann.body, dict) else None
-            if source:
-                already_reviewed.add(str(source))
+        # Idempotence: collect source ids that already have review entries
+        # so a re-run doesn't duplicate them.
+        already_reviewed: set[str] = set()
+        for ann in iter_all():
+            if ann.tier == review_tier:
+                source = (
+                    ann.body.get("source_id") if isinstance(ann.body, dict) else None
+                )
+                if source:
+                    already_reviewed.add(str(source))
 
-    flagged = 0
-    for ann in list(iter_all()):
-        if ann.tier == review_tier:
-            continue  # don't recurse on our own output
-        if str(ann.id) in already_reviewed:
-            continue  # already flagged on a previous run
-        if ann.confidence is None:
-            continue
-        if ann.confidence >= threshold:
-            continue
-        iv = ann.interval
-        if iv is None:
-            continue
+        flagged = 0
+        for ann in list(iter_all()):
+            if ann.tier == review_tier:
+                continue  # don't recurse on our own output
+            if str(ann.id) in already_reviewed:
+                continue  # already flagged on a previous run
+            if ann.confidence is None:
+                continue
+            if ann.confidence >= threshold:
+                continue
+            iv = ann.interval
+            if iv is None:
+                continue
 
-        ref = ann.reference
-        asset_id = getattr(ref, "asset_id", None)
-        if asset_id is None:
-            # Only ``MediaRef`` annotations carry a stable asset_id.
-            continue
+            ref = ann.reference
+            asset_id = getattr(ref, "asset_id", None)
+            if asset_id is None:
+                # Only ``MediaRef`` annotations carry a stable asset_id.
+                continue
 
-        # A CANDIDATE, not a review: "look at this one" is a queue pointer,
-        # not a note or verdict, and stamping ``review/v1`` on this body made
-        # every row fail validation against that URI's registered model in
-        # five ways at once (lacing#37). One URI per body shape.
-        from lacing.bodies.review_candidate import (
-            REVIEW_CANDIDATE_BODY_SCHEMA_URI,
-            ReviewCandidateBodyV1,
-        )
+            # A CANDIDATE, not a review: "look at this one" is a queue pointer,
+            # not a note or verdict, and stamping ``review/v1`` on this body made
+            # every row fail validation against that URI's registered model in
+            # five ways at once (lacing#37). One URI per body shape.
+            from lacing.bodies.review_candidate import (
+                REVIEW_CANDIDATE_BODY_SCHEMA_URI,
+                ReviewCandidateBodyV1,
+            )
 
-        review_ann = Annotation(
-            id=uuid4(),
-            tier=review_tier,
-            reference=MediaRef(asset_id=asset_id, interval=iv),
-            body=ReviewCandidateBodyV1(
-                reason="low_confidence",
-                source_id=str(ann.id),
-                source_confidence=ann.confidence,
-                source_tier=ann.tier,
-            ).model_dump(),
-            body_schema_uri=REVIEW_CANDIDATE_BODY_SCHEMA_URI,
-            provenance=Provenance(
-                was_generated_by=actor,
-                was_attributed_to=actor,
-                was_derived_from=[ann.id],
-                generated_at_time=RationalTime.now(),
-                activity="derive",
-            ),
-        )
-        store.add(review_ann)
-        oplog.append(
-            "add_annotation",
-            target_id=str(review_ann.id),
-            payload={"annotation": review_ann.model_dump(mode="json")},
-            actor=actor,
-        )
-        flagged += 1
+            review_ann = Annotation(
+                id=uuid4(),
+                tier=review_tier,
+                reference=MediaRef(asset_id=asset_id, interval=iv),
+                body=ReviewCandidateBodyV1(
+                    reason="low_confidence",
+                    source_id=str(ann.id),
+                    source_confidence=ann.confidence,
+                    source_tier=ann.tier,
+                ).model_dump(),
+                body_schema_uri=REVIEW_CANDIDATE_BODY_SCHEMA_URI,
+                provenance=Provenance(
+                    was_generated_by=actor,
+                    was_attributed_to=actor,
+                    was_derived_from=[ann.id],
+                    generated_at_time=RationalTime.now(),
+                    activity="derive",
+                ),
+            )
+            store.add(review_ann)
+            oplog.append(
+                "add_annotation",
+                target_id=str(review_ann.id),
+                payload={"annotation": review_ann.model_dump(mode="json")},
+                actor=actor,
+            )
+            flagged += 1
 
-    return {"flagged": flagged, "review_tier": review_tier}
+        return {"flagged": flagged, "review_tier": review_tier}
 
 
 @register_processor(name="detect_density_change_points")
@@ -306,81 +318,82 @@ async def detect_density_change_points(
     if bucket_seconds <= 0:
         raise ProcessorError(f"bucket_seconds must be positive, got {bucket_seconds!r}")
 
-    if store.get_tier(target_tier) is None:
-        store.add_tier(Tier(target_tier))
-        oplog.append(
-            "add_tier",
-            target_id=target_tier,
-            payload={
-                "name": target_tier,
-                "stereotype": "NONE",
-                "parent": None,
-                "metadata": {},
-            },
-            actor=actor,
-        )
-
-    iter_all = getattr(store, "all", None)
-    if not callable(iter_all):
-        raise ProcessorError("store does not expose .all()")
-
-    counts: dict[int, int] = {}
-    for ann in iter_all():
-        if ann.tier == target_tier:
-            continue
-        ref = ann.reference
-        asset = getattr(ref, "asset_id", None)
-        if asset is None:
-            continue
-        if asset_id is not None and asset != asset_id:
-            continue
-        iv = ann.interval
-        if iv is None:
-            continue
-        start_s = float(iv.start.to_fraction())
-        bucket = int(start_s // bucket_seconds)
-        counts[bucket] = counts.get(bucket, 0) + 1
-
-    if not counts:
-        return {"markers": 0, "target_tier": target_tier}
-
-    sorted_buckets = sorted(counts)
-    emitted = 0
-    asset_for_marker = asset_id or "density-change-points:any"
-
-    prev_count = 0
-    for bucket in range(sorted_buckets[0], sorted_buckets[-1] + 1):
-        cur_count = counts.get(bucket, 0)
-        if abs(cur_count - prev_count) >= min_delta and bucket != sorted_buckets[0]:
-            t_seconds = bucket * bucket_seconds
-            t = RationalTime.from_seconds(str(t_seconds), rate=rate)
-            marker = Annotation(
-                id=uuid4(),
-                tier=target_tier,
-                reference=MediaRef(
-                    asset_id=asset_for_marker,
-                    interval=TimeInterval.point(t),
-                ),
-                body={
-                    "delta": cur_count - prev_count,
-                    "bucket_seconds": bucket_seconds,
-                },
-                body_schema_uri="annot://schema/density-change-point/v1",
-                provenance=Provenance(
-                    was_generated_by=actor,
-                    was_attributed_to=actor,
-                    generated_at_time=RationalTime.now(),
-                    activity="derive",
-                ),
-            )
-            store.add(marker)
+    with writing(store):  # one writer of the store at a time (lacing#226)
+        if store.get_tier(target_tier) is None:
+            store.add_tier(Tier(target_tier))
             oplog.append(
-                "add_annotation",
-                target_id=str(marker.id),
-                payload={"annotation": marker.model_dump(mode="json")},
+                "add_tier",
+                target_id=target_tier,
+                payload={
+                    "name": target_tier,
+                    "stereotype": "NONE",
+                    "parent": None,
+                    "metadata": {},
+                },
                 actor=actor,
             )
-            emitted += 1
-        prev_count = cur_count
 
-    return {"markers": emitted, "target_tier": target_tier}
+        iter_all = getattr(store, "all", None)
+        if not callable(iter_all):
+            raise ProcessorError("store does not expose .all()")
+
+        counts: dict[int, int] = {}
+        for ann in iter_all():
+            if ann.tier == target_tier:
+                continue
+            ref = ann.reference
+            asset = getattr(ref, "asset_id", None)
+            if asset is None:
+                continue
+            if asset_id is not None and asset != asset_id:
+                continue
+            iv = ann.interval
+            if iv is None:
+                continue
+            start_s = float(iv.start.to_fraction())
+            bucket = int(start_s // bucket_seconds)
+            counts[bucket] = counts.get(bucket, 0) + 1
+
+        if not counts:
+            return {"markers": 0, "target_tier": target_tier}
+
+        sorted_buckets = sorted(counts)
+        emitted = 0
+        asset_for_marker = asset_id or "density-change-points:any"
+
+        prev_count = 0
+        for bucket in range(sorted_buckets[0], sorted_buckets[-1] + 1):
+            cur_count = counts.get(bucket, 0)
+            if abs(cur_count - prev_count) >= min_delta and bucket != sorted_buckets[0]:
+                t_seconds = bucket * bucket_seconds
+                t = RationalTime.from_seconds(str(t_seconds), rate=rate)
+                marker = Annotation(
+                    id=uuid4(),
+                    tier=target_tier,
+                    reference=MediaRef(
+                        asset_id=asset_for_marker,
+                        interval=TimeInterval.point(t),
+                    ),
+                    body={
+                        "delta": cur_count - prev_count,
+                        "bucket_seconds": bucket_seconds,
+                    },
+                    body_schema_uri="annot://schema/density-change-point/v1",
+                    provenance=Provenance(
+                        was_generated_by=actor,
+                        was_attributed_to=actor,
+                        generated_at_time=RationalTime.now(),
+                        activity="derive",
+                    ),
+                )
+                store.add(marker)
+                oplog.append(
+                    "add_annotation",
+                    target_id=str(marker.id),
+                    payload={"annotation": marker.model_dump(mode="json")},
+                    actor=actor,
+                )
+                emitted += 1
+            prev_count = cur_count
+
+        return {"markers": emitted, "target_tier": target_tier}

@@ -27,7 +27,8 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.server.deps import get_oplog, get_store, get_trash, write_lock
+from lacing.server.deps import get_oplog, get_store, get_trash
+from lacing.store.locking import writing
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.trash_bin import remove_keeping_copy
 from lacing.server.operations import default_provenance
@@ -153,7 +154,7 @@ def create_annotation(
     oplog=Depends(get_oplog),
 ) -> dict[str, Any]:
     """Create an annotation from the request body."""
-    with write_lock:
+    with writing(store):
         annotation = _build_annotation(payload)
         if payload.id is not None and _lookup(store, payload.id) is not None:
             raise HTTPException(
@@ -193,7 +194,7 @@ def delete_annotation(
     trash=Depends(get_trash),
 ) -> Response:
     """Delete an annotation by id. A copy goes to the trash (see ``/trash``)."""
-    with write_lock:
+    with writing(store):
         removed = remove_keeping_copy(store, trash, annotation_id)
         if removed is None:
             raise HTTPException(
@@ -370,7 +371,7 @@ def update_annotation(
     Requires an ``If-Match`` header carrying the current ETag (or ``*``).
     Returns 412 Precondition Failed on mismatch.
     """
-    with write_lock:
+    with writing(store):
         updated = _patched(_find(store, annotation_id), patch, if_match)
         with _refusals_as_http():
             store.update(updated)  # one write: the id is never in neither place
@@ -417,7 +418,7 @@ def update_annotations(
         )
     if len({item.id for item in items}) != len(items):
         raise HTTPException(_UNPROCESSABLE, detail="an id appears more than once")
-    with write_lock:
+    with writing(store):
         current = {item.id: _lookup(store, item.id) for item in items}
 
         updated, failures = [], []
