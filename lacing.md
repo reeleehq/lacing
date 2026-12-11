@@ -1,4 +1,4 @@
-> built 2026-12-10 17:52 UTC from 1329f46 (main) · lacing 0.0.139. Details: build_info.json
+> built 2026-12-11 08:18 UTC from 66ccbf1 (main) · lacing 0.0.139. Details: build_info.json
 
 # index.html.md
 
@@ -3282,10 +3282,11 @@ Store `data` content-addressed; return its content hash.
 Idempotent: identical bytes always map to the same hash. On a
 filesystem store a blob already there with the same size is kept, not
 rewritten (lacing#192), so a re-put does not repair a same-size blob
-whose bytes went bad on disk; `resolve` with a pin and `read=True`
-is what checks the hash. Its file mode is kept too. Delegates to [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is
-exactly one write path — and therefore one atomicity story
-(lacing#25).
+whose bytes went bad on disk; [`verify_blobs()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.verify_blobs) finds such a blob
+and [`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
+Delegates to [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is one write path for new
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob),
+which overwrites a bad one, is the only other.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -3317,7 +3318,7 @@ caller may rely on:
   unlinked);
 - a blob already stored with the same size is kept, not rewritten
   (lacing#192): a re-put neither repairs a same-size blob whose bytes
-  went bad nor resets its file mode.
+  went bad ([`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob) does) nor resets its file mode.
 
 Backends without a `rootdir` (plain `dict`, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -3327,6 +3328,38 @@ their `__setitem__` is the atomicity story there.
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### repair_blob(content_hash, data)
+
+Rewrite blob `content_hash` with `data` if its stored bytes are bad.
+
+`data` must hash to `content_hash` (`ValueError` otherwise), so a
+repair can only ever put back the right bytes. Returns `False` when
+the stored blob already hashes to its name (nothing written), `True`
+when it was missing or corrupt and has been rewritten. On a filesystem
+store the rewrite is atomic (`dol.atomic_write`: a reader sees the
+old bytes or the new, never a mix), synced to disk, with the blob file
+mode; a symlink under the blob’s name is replaced by a file rather than
+written through. That check is point-in-time, like [`blob_path()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.blob_path)’s:
+a party that can write into the blob folder could plant a link again
+between it and the write.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> h = store.put_blob(b"hello")
+>>> store.blobs[h] = b"hellO"  # went bad
+>>> store.repair_blob(h, b"hello"), store.get_blob(h)
+(True, b'hello')
+>>> store.repair_blob(h, b"hello")
+False
+```
+
+* **Raises:**
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – `data` does not hash to `content_hash`.
+  * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
+  * [**OSError**](https://docs.python.org/3/builtins/exceptions.html#OSError) – something other than a file holds the name (a folder).
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### resolve(ref, , read=True)
 
@@ -3406,6 +3439,35 @@ crash never leaves the catalog pointing at missing bytes. Idempotent on
         write that fails for another reason (a read-only folder, a full
         disk) still leaves the blob, which is content-addressed and so
         harmless to keep.
+
+#### verify_blobs()
+
+Yield the name of every blob whose bytes do not hash to that name.
+
+The check plain reads skip (lacing#232): [`get_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.get_blob) serves what is
+on disk, and [`put_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob) keeps a same-size blob already there
+rather than rewriting it, so a flipped byte or a zero-filled file after
+a power loss would otherwise go unnoticed until a pinned
+[`resolve()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.resolve). Re-hashes every entry listed by [`iter_blobs()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.iter_blobs),
+streaming a filesystem blob in chunks. Repair one with
+[`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob).
+
+It reports entries, not only blobs: a stray file in the blob folder has
+a name no content hashes to, so it is yielded too, as is an entry that
+is there but cannot be read (refused, an I/O error). An entry gone by
+the time it is hashed is skipped: it is missing, not corrupt, and
+repairing it would bring back a blob deleted on purpose.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> good = store.put_blob(b"hello")
+>>> store.blobs[good[::-1]] = b"hello"  # a name its bytes do not match
+>>> list(store.verify_blobs()) == [good[::-1]]
+True
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### *class* lacing.artifact_store.ResolvedArtifact(key, record, content_hash, data)
 
@@ -6260,10 +6322,11 @@ Store `data` content-addressed; return its content hash.
 Idempotent: identical bytes always map to the same hash. On a
 filesystem store a blob already there with the same size is kept, not
 rewritten (lacing#192), so a re-put does not repair a same-size blob
-whose bytes went bad on disk; `resolve` with a pin and `read=True`
-is what checks the hash. Its file mode is kept too. Delegates to [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) so there is
-exactly one write path — and therefore one atomicity story
-(lacing#25).
+whose bytes went bad on disk; [`verify_blobs()`](_autosummary/lacing.html.md#lacing.ArtifactStore.verify_blobs) finds such a blob
+and [`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
+Delegates to [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) so there is one write path for new
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob),
+which overwrites a bad one, is the only other.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -6295,7 +6358,7 @@ caller may rely on:
   unlinked);
 - a blob already stored with the same size is kept, not rewritten
   (lacing#192): a re-put neither repairs a same-size blob whose bytes
-  went bad nor resets its file mode.
+  went bad ([`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob) does) nor resets its file mode.
 
 Backends without a `rootdir` (plain `dict`, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -6305,6 +6368,38 @@ their `__setitem__` is the atomicity story there.
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### repair_blob(content_hash, data)
+
+Rewrite blob `content_hash` with `data` if its stored bytes are bad.
+
+`data` must hash to `content_hash` (`ValueError` otherwise), so a
+repair can only ever put back the right bytes. Returns `False` when
+the stored blob already hashes to its name (nothing written), `True`
+when it was missing or corrupt and has been rewritten. On a filesystem
+store the rewrite is atomic (`dol.atomic_write`: a reader sees the
+old bytes or the new, never a mix), synced to disk, with the blob file
+mode; a symlink under the blob’s name is replaced by a file rather than
+written through. That check is point-in-time, like [`blob_path()`](_autosummary/lacing.html.md#lacing.ArtifactStore.blob_path)’s:
+a party that can write into the blob folder could plant a link again
+between it and the write.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> h = store.put_blob(b"hello")
+>>> store.blobs[h] = b"hellO"  # went bad
+>>> store.repair_blob(h, b"hello"), store.get_blob(h)
+(True, b'hello')
+>>> store.repair_blob(h, b"hello")
+False
+```
+
+* **Raises:**
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – `data` does not hash to `content_hash`.
+  * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
+  * [**OSError**](https://docs.python.org/3/builtins/exceptions.html#OSError) – something other than a file holds the name (a folder).
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### resolve(ref, , read=True)
 
@@ -6384,6 +6479,35 @@ crash never leaves the catalog pointing at missing bytes. Idempotent on
         write that fails for another reason (a read-only folder, a full
         disk) still leaves the blob, which is content-addressed and so
         harmless to keep.
+
+#### verify_blobs()
+
+Yield the name of every blob whose bytes do not hash to that name.
+
+The check plain reads skip (lacing#232): [`get_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.get_blob) serves what is
+on disk, and [`put_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob) keeps a same-size blob already there
+rather than rewriting it, so a flipped byte or a zero-filled file after
+a power loss would otherwise go unnoticed until a pinned
+[`resolve()`](_autosummary/lacing.html.md#lacing.ArtifactStore.resolve). Re-hashes every entry listed by [`iter_blobs()`](_autosummary/lacing.html.md#lacing.ArtifactStore.iter_blobs),
+streaming a filesystem blob in chunks. Repair one with
+[`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob).
+
+It reports entries, not only blobs: a stray file in the blob folder has
+a name no content hashes to, so it is yielded too, as is an entry that
+is there but cannot be read (refused, an I/O error). An entry gone by
+the time it is hashed is skipped: it is missing, not corrupt, and
+repairing it would bring back a blob deleted on purpose.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> good = store.put_blob(b"hello")
+>>> store.blobs[good[::-1]] = b"hello"  # a name its bytes do not match
+>>> list(store.verify_blobs()) == [good[::-1]]
+True
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### *exception* lacing.BodySchemaError
 
@@ -14605,7 +14729,7 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-10 17:52 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46</code></a> on branch <code>main</code>, for **lacing 0.0.139** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-11 08:18 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a"><code>66ccbf1</code></a> on branch <code>main</code>, for **lacing 0.0.139** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -14614,9 +14738,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403"><code>1329f46de8f666c1ed0e0a202ed8b4befe2bd403</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a"><code>66ccbf11419f08cced068e894471229ae3fe876a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | <code>0.0.139</code>                                                                                                                                   |
+| Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/lacing</code>                                                                                                        |
 
@@ -14625,9 +14749,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48607438744">48607438744</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48743211145">48743211145</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e0fad496302ab0563257de2ef03a4f73bc28f147</code> (in the history of the built commit) |
+| Event commit | <code>66ccbf11419f08cced068e894471229ae3fe876a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14658,7 +14782,7 @@ Latest release: <a href="https://pypi.org/project/lacing/0.0.139/">0.0.139</a>, 
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 1329f46de8f666c1ed0e0a202ed8b4befe2bd403
+git checkout 66ccbf11419f08cced068e894471229ae3fe876a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-10T17:52:57Z",
+  "built_at": "2026-12-11T08:18:34Z",
   "package": {
     "name": "lacing",
     "version": "0.0.139",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "1329f46de8f666c1ed0e0a202ed8b4befe2bd403",
-    "short_commit": "1329f46",
+    "commit": "66ccbf11419f08cced068e894471229ae3fe876a",
+    "short_commit": "66ccbf1",
     "branch": "main",
-    "tags": [
-      "0.0.139"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/lacing",
-    "commit_url": "https://github.com/reeleehq/lacing/commit/1329f46de8f666c1ed0e0a202ed8b4befe2bd403",
+    "commit_url": "https://github.com/reeleehq/lacing/commit/66ccbf11419f08cced068e894471229ae3fe876a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/lacing",
-    "sha": "e0fad496302ab0563257de2ef03a4f73bc28f147",
+    "sha": "66ccbf11419f08cced068e894471229ae3fe876a",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48607438744",
-    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48607438744",
+    "run_id": "48743211145",
+    "run_url": "https://github.com/reeleehq/lacing/actions/runs/48743211145",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -58,7 +56,7 @@
   },
   "site": {
     "modules_documented": 64,
-    "objects_documented": 959
+    "objects_documented": 963
   },
   "pypi": {
     "checked": true,
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 1329f46de8f666c1ed0e0a202ed8b4befe2bd403\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout 66ccbf11419f08cced068e894471229ae3fe876a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

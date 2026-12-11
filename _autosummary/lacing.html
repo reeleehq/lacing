@@ -1522,10 +1522,11 @@ atomic. <code class="docutils literal notranslate"><span class="pre">content_has
 <p>Idempotent: identical bytes always map to the same hash. On a
 filesystem store a blob already there with the same size is kept, not
 rewritten (lacing#192), so a re-put does not repair a same-size blob
-whose bytes went bad on disk; <code class="docutils literal notranslate"><span class="pre">resolve</span></code> with a pin and <code class="docutils literal notranslate"><span class="pre">read=True</span></code>
-is what checks the hash. Its file mode is kept too. Delegates to <a class="reference internal" href="#lacing.ArtifactStore.put_blob_stream" title="lacing.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> so there is
-exactly one write path — and therefore one atomicity story
-(lacing#25).</p>
+whose bytes went bad on disk; <a class="reference internal" href="#lacing.ArtifactStore.verify_blobs" title="lacing.ArtifactStore.verify_blobs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">verify_blobs()</span></code></a> finds such a blob
+and <a class="reference internal" href="#lacing.ArtifactStore.repair_blob" title="lacing.ArtifactStore.repair_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">repair_blob()</span></code></a> rewrites it. Its file mode is kept too.
+Delegates to <a class="reference internal" href="#lacing.ArtifactStore.put_blob_stream" title="lacing.ArtifactStore.put_blob_stream"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob_stream()</span></code></a> so there is one write path for new
+blobs, and therefore one atomicity story (lacing#25); <a class="reference internal" href="#lacing.ArtifactStore.repair_blob" title="lacing.ArtifactStore.repair_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">repair_blob()</span></code></a>,
+which overwrites a bad one, is the only other.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – no blob store is configured.</p>
@@ -1560,7 +1561,7 @@ atomic on POSIX and on Windows for same-directory renames — so
 unlinked);</p></li>
 <li><p>a blob already stored with the same size is kept, not rewritten
 (lacing#192): a re-put neither repairs a same-size blob whose bytes
-went bad nor resets its file mode.</p></li>
+went bad (<a class="reference internal" href="#lacing.ArtifactStore.repair_blob" title="lacing.ArtifactStore.repair_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">repair_blob()</span></code></a> does) nor resets its file mode.</p></li>
 </ul>
 <p>Backends without a <code class="docutils literal notranslate"><span class="pre">rootdir</span></code> (plain <code class="docutils literal notranslate"><span class="pre">dict</span></code>, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -1571,6 +1572,43 @@ their <code class="docutils literal notranslate"><span class="pre">__setitem__</
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.ArtifactStore.repair_blob">
+<span class="sig-name descname"><span class="pre">repair_blob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content_hash</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/artifact_store.html#ArtifactStore.repair_blob"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.ArtifactStore.repair_blob" title="Link to this definition">#</a></dt>
+<dd><p>Rewrite blob <code class="docutils literal notranslate"><span class="pre">content_hash</span></code> with <code class="docutils literal notranslate"><span class="pre">data</span></code> if its stored bytes are bad.</p>
+<p><code class="docutils literal notranslate"><span class="pre">data</span></code> must hash to <code class="docutils literal notranslate"><span class="pre">content_hash</span></code> (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise), so a
+repair can only ever put back the right bytes. Returns <code class="docutils literal notranslate"><span class="pre">False</span></code> when
+the stored blob already hashes to its name (nothing written), <code class="docutils literal notranslate"><span class="pre">True</span></code>
+when it was missing or corrupt and has been rewritten. On a filesystem
+store the rewrite is atomic (<code class="docutils literal notranslate"><span class="pre">dol.atomic_write</span></code>: a reader sees the
+old bytes or the new, never a mix), synced to disk, with the blob file
+mode; a symlink under the blob’s name is replaced by a file rather than
+written through. That check is point-in-time, like <a class="reference internal" href="#lacing.ArtifactStore.blob_path" title="lacing.ArtifactStore.blob_path"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blob_path()</span></code></a>’s:
+a party that can write into the blob folder could plant a link again
+between it and the write.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">store</span> <span class="o">=</span> <span class="n">ArtifactStore</span><span class="o">.</span><span class="n">in_memory</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">h</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">put_blob</span><span class="p">(</span><span class="sa">b</span><span class="s2">"hello"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">blobs</span><span class="p">[</span><span class="n">h</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"hellO"</span>  <span class="c1"># went bad</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">repair_blob</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"hello"</span><span class="p">),</span> <span class="n">store</span><span class="o">.</span><span class="n">get_blob</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="go">(True, b'hello')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">repair_blob</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"hello"</span><span class="p">)</span>
+<span class="go">False</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – <code class="docutils literal notranslate"><span class="pre">data</span></code> does not hash to <code class="docutils literal notranslate"><span class="pre">content_hash</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – no blob store is configured.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – something other than a file holds the name (a folder).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1663,6 +1701,36 @@ is responsible for also recording that hash on <code class="docutils literal not
     disk) still leaves the blob, which is content-addressed and so
     harmless to keep.</p></li>
 </ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="lacing.ArtifactStore.verify_blobs">
+<span class="sig-name descname"><span class="pre">verify_blobs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/artifact_store.html#ArtifactStore.verify_blobs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.ArtifactStore.verify_blobs" title="Link to this definition">#</a></dt>
+<dd><p>Yield the name of every blob whose bytes do not hash to that name.</p>
+<p>The check plain reads skip (lacing#232): <a class="reference internal" href="#lacing.ArtifactStore.get_blob" title="lacing.ArtifactStore.get_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_blob()</span></code></a> serves what is
+on disk, and <a class="reference internal" href="#lacing.ArtifactStore.put_blob" title="lacing.ArtifactStore.put_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_blob()</span></code></a> keeps a same-size blob already there
+rather than rewriting it, so a flipped byte or a zero-filled file after
+a power loss would otherwise go unnoticed until a pinned
+<a class="reference internal" href="#lacing.ArtifactStore.resolve" title="lacing.ArtifactStore.resolve"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve()</span></code></a>. Re-hashes every entry listed by <a class="reference internal" href="#lacing.ArtifactStore.iter_blobs" title="lacing.ArtifactStore.iter_blobs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iter_blobs()</span></code></a>,
+streaming a filesystem blob in chunks. Repair one with
+<a class="reference internal" href="#lacing.ArtifactStore.repair_blob" title="lacing.ArtifactStore.repair_blob"><code class="xref py py-meth docutils literal notranslate"><span class="pre">repair_blob()</span></code></a>.</p>
+<p>It reports entries, not only blobs: a stray file in the blob folder has
+a name no content hashes to, so it is yielded too, as is an entry that
+is there but cannot be read (refused, an I/O error). An entry gone by
+the time it is hashed is skipped: it is missing, not corrupt, and
+repairing it would bring back a blob deleted on purpose.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">store</span> <span class="o">=</span> <span class="n">ArtifactStore</span><span class="o">.</span><span class="n">in_memory</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">good</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">put_blob</span><span class="p">(</span><span class="sa">b</span><span class="s2">"hello"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">blobs</span><span class="p">[</span><span class="n">good</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"hello"</span>  <span class="c1"># a name its bytes do not match</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">verify_blobs</span><span class="p">())</span> <span class="o">==</span> <span class="p">[</span><span class="n">good</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -5070,8 +5138,10 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.on_write"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.on_write()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.put_blob"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.put_blob()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.put_blob_stream"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.put_blob_stream()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.repair_blob"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.repair_blob()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.resolve"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.resolve()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.save"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.save()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.ArtifactStore.verify_blobs"><code class="docutils literal notranslate"><span class="pre">ArtifactStore.verify_blobs()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.BodySchemaError"><code class="docutils literal notranslate"><span class="pre">BodySchemaError</span></code></a></li>

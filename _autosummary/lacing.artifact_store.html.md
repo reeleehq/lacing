@@ -576,10 +576,11 @@ Store `data` content-addressed; return its content hash.
 Idempotent: identical bytes always map to the same hash. On a
 filesystem store a blob already there with the same size is kept, not
 rewritten (lacing#192), so a re-put does not repair a same-size blob
-whose bytes went bad on disk; `resolve` with a pin and `read=True`
-is what checks the hash. Its file mode is kept too. Delegates to [`put_blob_stream()`](#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is
-exactly one write path — and therefore one atomicity story
-(lacing#25).
+whose bytes went bad on disk; [`verify_blobs()`](#lacing.artifact_store.ArtifactStore.verify_blobs) finds such a blob
+and [`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
+Delegates to [`put_blob_stream()`](#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is one write path for new
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob),
+which overwrites a bad one, is the only other.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -611,7 +612,7 @@ caller may rely on:
   unlinked);
 - a blob already stored with the same size is kept, not rewritten
   (lacing#192): a re-put neither repairs a same-size blob whose bytes
-  went bad nor resets its file mode.
+  went bad ([`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob) does) nor resets its file mode.
 
 Backends without a `rootdir` (plain `dict`, object-store
 mappings) fall back to buffering the payload and assigning it whole —
@@ -621,6 +622,38 @@ their `__setitem__` is the atomicity story there.
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### repair_blob(content_hash, data)
+
+Rewrite blob `content_hash` with `data` if its stored bytes are bad.
+
+`data` must hash to `content_hash` (`ValueError` otherwise), so a
+repair can only ever put back the right bytes. Returns `False` when
+the stored blob already hashes to its name (nothing written), `True`
+when it was missing or corrupt and has been rewritten. On a filesystem
+store the rewrite is atomic (`dol.atomic_write`: a reader sees the
+old bytes or the new, never a mix), synced to disk, with the blob file
+mode; a symlink under the blob’s name is replaced by a file rather than
+written through. That check is point-in-time, like [`blob_path()`](#lacing.artifact_store.ArtifactStore.blob_path)’s:
+a party that can write into the blob folder could plant a link again
+between it and the write.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> h = store.put_blob(b"hello")
+>>> store.blobs[h] = b"hellO"  # went bad
+>>> store.repair_blob(h, b"hello"), store.get_blob(h)
+(True, b'hello')
+>>> store.repair_blob(h, b"hello")
+False
+```
+
+* **Raises:**
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – `data` does not hash to `content_hash`.
+  * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
+  * [**OSError**](https://docs.python.org/3/builtins/exceptions.html#OSError) – something other than a file holds the name (a folder).
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### resolve(ref, , read=True)
 
@@ -700,6 +733,35 @@ crash never leaves the catalog pointing at missing bytes. Idempotent on
         write that fails for another reason (a read-only folder, a full
         disk) still leaves the blob, which is content-addressed and so
         harmless to keep.
+
+#### verify_blobs()
+
+Yield the name of every blob whose bytes do not hash to that name.
+
+The check plain reads skip (lacing#232): [`get_blob()`](#lacing.artifact_store.ArtifactStore.get_blob) serves what is
+on disk, and [`put_blob()`](#lacing.artifact_store.ArtifactStore.put_blob) keeps a same-size blob already there
+rather than rewriting it, so a flipped byte or a zero-filled file after
+a power loss would otherwise go unnoticed until a pinned
+[`resolve()`](#lacing.artifact_store.ArtifactStore.resolve). Re-hashes every entry listed by [`iter_blobs()`](#lacing.artifact_store.ArtifactStore.iter_blobs),
+streaming a filesystem blob in chunks. Repair one with
+[`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob).
+
+It reports entries, not only blobs: a stray file in the blob folder has
+a name no content hashes to, so it is yielded too, as is an entry that
+is there but cannot be read (refused, an I/O error). An entry gone by
+the time it is hashed is skipped: it is missing, not corrupt, and
+repairing it would bring back a blob deleted on purpose.
+
+```pycon
+>>> store = ArtifactStore.in_memory()
+>>> good = store.put_blob(b"hello")
+>>> store.blobs[good[::-1]] = b"hello"  # a name its bytes do not match
+>>> list(store.verify_blobs()) == [good[::-1]]
+True
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### *class* lacing.artifact_store.ResolvedArtifact(key, record, content_hash, data)
 
