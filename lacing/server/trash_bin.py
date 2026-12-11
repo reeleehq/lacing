@@ -78,6 +78,8 @@ class BoundedTrash(MutableMapping):
         self.max_entries = max_entries
         self.max_age = max_age
         self.prune_every = prune_every
+        if not 0 < prune_to <= 1:  # also refuses NaN
+            raise ValueError(f"prune_to must be in (0, 1], got {prune_to}")
         self.prune_to = prune_to
         self._now = now
         self._last_scan: datetime | None = None
@@ -125,15 +127,21 @@ class BoundedTrash(MutableMapping):
                 dated.append((deleted_at_of(self.entries[key]), key))
             except KeyError:  # removed by another process meanwhile
                 continue
-            except Exception:  # an unreadable entry (a corrupt file): drop it first
+            except ValueError:  # a corrupt entry (bad JSON or bytes): drop it first
                 dated.append((_OLDEST, key))
+            except Exception:  # a read that failed (permissions, file handles): keep it
+                _log.warning("cannot read trash entry %r", key, exc_info=True)
+                continue
         dated.sort(reverse=True)  # newest first
         cutoff = None if self.max_age is None else now - self.max_age
         for rank, (deleted_at, key) in enumerate(dated):
             too_many = keep_count is not None and rank >= keep_count
             too_old = cutoff is not None and deleted_at < cutoff
             if key != keep and (too_many or too_old):
-                discard(self.entries, key)
+                try:
+                    discard(self.entries, key)
+                except OSError:  # one undeletable file does not stop the prune
+                    _log.warning("cannot remove trash entry %r", key, exc_info=True)
 
 
 def readable_entries(trash: MutableMapping) -> Iterator[dict]:
@@ -174,10 +182,11 @@ def persistent_trash(
     """A bin kept as one JSON file per entry in ``folder``, so it survives a restart.
 
     ``folder`` defaults to ``<store file>.trash`` for a store on a file; a store with
-    no file (Postgres, in memory) needs one given. The folder is created on the
-    first call. Each file is written atomically, and a forgotten entry's file is
+    no file (Postgres, in memory) needs one given. The folder is created if missing
+    on every call. Each file is written atomically, and a forgotten entry's file is
     removed, not moved to the OS trash. ``bounds`` are :class:`BoundedTrash`'s
-    keywords, applied when the folder's bin is first made: one bin per folder is
+    keywords, applied when the folder's bin is first made (other bounds for it
+    later raise ``ValueError``): one bin per folder is
     kept for the process, so calling this per request is cheap. One process per
     folder: :func:`lacing.store.locking.writing` orders the writers of a store,
     not of its trash folder. Install it in a server (and pass the same bin to
@@ -197,6 +206,13 @@ def persistent_trash(
     folder = os.path.realpath(folder)
     os.makedirs(folder, exist_ok=True)  # again on each call: it may have been removed
     bin = _PERSISTENT.get(folder)
+    if bin is not None and bounds:
+        made = {n: getattr(bin, n, getattr(bin, "_" + n, None)) for n in bounds}
+        if made != bounds:
+            raise ValueError(
+                f"the trash bin in {folder!r} was made with {made}, not {bounds}: "
+                "a folder has one bin per process, so pass its bounds once"
+            )
     if bin is None:
         from dol import Jsons
 

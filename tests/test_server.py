@@ -922,3 +922,63 @@ def test_a_bin_scans_again_when_the_clock_goes_back():
     clock[0] -= timedelta(days=3)  # the clock goes back
     bin["y"] = old
     assert sorted(bin) == ["y"]
+
+
+def test_a_read_that_fails_keeps_the_entry_and_a_corrupt_one_goes():
+    """Only a corrupt entry is dropped: a transient read error (file handles,
+    permissions) never deletes a restorable deletion (review of #217)."""
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import BoundedTrash
+
+    class Flaky(dict):
+        def __getitem__(self, key):
+            if key == "flaky":
+                raise OSError(24, "Too many open files")
+            if key == "corrupt":
+                raise ValueError("not JSON")
+            return super().__getitem__(key)
+
+    t0 = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    entry = {"annotation": {}, "deleted_at": t0.isoformat()}
+    files = Flaky(flaky=entry, corrupt=entry)
+    bin = BoundedTrash(files, max_age=timedelta(days=1), now=lambda: t0)
+    bin["new"] = entry
+    assert sorted(dict.keys(files)) == ["flaky", "new"]
+
+
+def test_a_file_that_cannot_be_removed_does_not_stop_the_prune():
+    from lacing.server.trash_bin import BoundedTrash
+
+    class Stuck(dict):
+        def __delitem__(self, key):
+            if key == "stuck":
+                raise PermissionError(13, "Permission denied")
+            super().__delitem__(key)
+
+    old = {"annotation": {}, "deleted_at": "2026-01-01T00:00:00+00:00"}
+    new = {"annotation": {}, "deleted_at": "2026-01-02T00:00:00+00:00"}
+    files = Stuck(stuck=old, a=old, b=old)
+    bin = BoundedTrash(files, max_entries=2, max_age=None, prune_to=0.5)
+    bin["c"] = new
+    assert sorted(files) == ["c", "stuck"]
+
+
+@pytest.mark.parametrize("prune_to", [0, -0.5, 1.5, float("nan")])
+def test_a_prune_to_outside_its_range_is_refused(prune_to):
+    from lacing.server.trash_bin import BoundedTrash
+
+    with pytest.raises(ValueError, match="prune_to"):
+        BoundedTrash({}, prune_to=prune_to)
+
+
+def test_a_persistent_bin_refuses_other_bounds_for_its_folder(tmp_path):
+    from lacing.server import trash_bin
+    from lacing.server.trash_bin import persistent_trash
+
+    trash_bin._PERSISTENT.clear()
+    bin = persistent_trash(None, folder=tmp_path / "bin", max_entries=5)
+    assert persistent_trash(None, folder=tmp_path / "bin") is bin
+    assert persistent_trash(None, folder=tmp_path / "bin", max_entries=5) is bin
+    with pytest.raises(ValueError, match="made with"):
+        persistent_trash(None, folder=tmp_path / "bin", max_entries=500)

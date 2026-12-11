@@ -95,8 +95,9 @@ def get_trash(store: Any = Depends(get_store)) -> MutableMapping:
     that survives a restart, override this with
     :func:`~lacing.server.trash_bin.persistent_trash` (a folder of JSON files beside
     the store's file) or another mapping, depending on :func:`get_store` or the
-    request so projects stay apart. Either way a bin keeps the last
-    ``DFLT_MAX_ENTRIES`` deletions of the last ``DFLT_MAX_AGE`` (lacing#217).
+    request so projects stay apart. Either way a bin forgets deletions older than
+    ``DFLT_MAX_AGE``, and past ``DFLT_MAX_ENTRIES`` drops the oldest down to
+    ``DFLT_PRUNE_TO`` of it (lacing#217).
     """
     return trash_for(store)
 

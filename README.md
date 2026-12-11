@@ -336,6 +336,8 @@ Every mutation gets a Lamport clock returned in the `X-Lacing-Clock` response he
 
 Every write (each mutating route, each MCP tool, the built-in processors) holds the store's write lock, `lacing.store.locking.writing(store)`, from its read and `If-Match` check to its op-log append, so an edit is never overtaken. The lock reaches every process sharing the data: other processes on the host for a `.annot` file (a `<file>.<hex>.lock` sidecar appears beside it), every client for Postgres (an advisory lock, which needs a direct connection or a session-mode pooler, not a transaction-mode one). A program or processor of your own that writes the same store holds it too: `with writing(store): ...`. The wait blocks the calling thread, an event loop's included.
 
+A deleted annotation goes to the trash bin, which forgets an entry after 30 days and keeps at most 1000 (`lacing.server.trash_bin.BoundedTrash`, both keyword arguments). The default bin is in memory, so it empties on restart. For one that survives a restart, opt in to `persistent_trash(store)`, a folder of JSON files beside the store's file: `app.dependency_overrides[get_trash] = lambda: persistent_trash(store)`, and pass the same bin to `build_mcp_server(..., trash=...)`. One process per folder.
+
 ### MCP server — agents as first-class clients
 
 ```python
