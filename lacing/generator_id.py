@@ -54,6 +54,7 @@ __all__ = [
     "GeneratorId",
     "GeneratorIdWarning",
     "MODEL_PREFIXES",
+    "NON_MODEL_PREFIXES",
     "parse_generator_id",
     "generated_by_model",
     "generator_id_findings",
@@ -86,7 +87,13 @@ VERSIONED_PREFIXES: frozenset[str] = frozenset({"agent"})
 
 MODEL_PREFIXES: frozenset[str] = frozenset({"agent"})
 """Prefixes whose generator is a model or service, so the output is AI-generated
-for a disclosure (``user:`` is a person, ``adapter:`` a format converter)."""
+for a disclosure."""
+
+NON_MODEL_PREFIXES: frozenset[str] = frozenset({"user", "adapter", "system"})
+"""Prefixes whose generator is known not to be a model: a person, a format
+converter, the application's bookkeeping. Every other prefix (``transform:``,
+``server:``, ``fetch:``, ``processor:`` and undocumented ones) can name a model
+call or not, so the string cannot tell (lacing#231)."""
 
 _SHAPE = re.compile(
     r"(?P<prefix>[a-z][a-z0-9-]*):(?P<name>[^@\s]+)(?:@(?P<version>[^@\s]+))?"
@@ -164,16 +171,22 @@ def parse_generator_id(value: str) -> GeneratorId | None:
 
 
 def generated_by_model(
-    was_generated_by: str, *, prefixes: Collection[str] = MODEL_PREFIXES
+    was_generated_by: str,
+    *,
+    prefixes: Collection[str] = MODEL_PREFIXES,
+    non_model: Collection[str] = NON_MODEL_PREFIXES,
 ) -> bool | None:
     """Whether ``was_generated_by`` names a model or service, or ``None`` when it
-    cannot be told: the fact the AI disclosure a generated artifact owes is derived
-    from, read from provenance rather than stored beside it (lacing#98, #61).
+    cannot be told. A generated artifact's AI disclosure is derived from this,
+    read from provenance rather than stored beside it (lacing#98, #61).
 
-    ``None`` for a value that is not of the generator-id shape (written before the
-    convention, or by a tool that ignores it: ``"fal-ai/flux"``, ``""``), so "cannot
-    tell" never reads as "no" (lacing#231). ``None`` is falsy: to decide whether to
-    disclose, use :func:`owes_ai_disclosure`, which fails closed, not ``if``.
+    ``True`` for a model prefix (``prefixes``), ``False`` for a prefix known not to
+    be one (``non_model``), and ``None`` for anything else: a value not of the
+    generator-id shape (written before the convention, or by a tool that ignores
+    it: ``"fal-ai/flux"``, ``""``), and a prefix that may or may not wrap a model
+    call (``transform:``, ``server:``, an undocumented one). So "cannot tell" never
+    reads as "no" (lacing#231). ``None`` is falsy: to decide whether to disclose,
+    use :func:`owes_ai_disclosure`, which fails closed, not ``if``.
 
     >>> generated_by_model("agent:stable-audio-open@sha256:9f2c")
     True
@@ -181,25 +194,36 @@ def generated_by_model(
     False
     >>> generated_by_model("fal-ai/flux") is None  # a model, maybe: cannot tell
     True
+    >>> generated_by_model("transform:panel_to_clip.fal@1") is None
+    True
     """
     parsed = parse_generator_id(was_generated_by)
-    return None if parsed is None else parsed.prefix in prefixes
+    if parsed is None:
+        return None
+    if parsed.prefix in prefixes:
+        return True
+    return False if parsed.prefix in non_model else None
 
 
 def owes_ai_disclosure(
-    was_generated_by: str, *, prefixes: Collection[str] = MODEL_PREFIXES
+    was_generated_by: str,
+    *,
+    prefixes: Collection[str] = MODEL_PREFIXES,
+    non_model: Collection[str] = NON_MODEL_PREFIXES,
 ) -> bool:
     """Whether an artifact with this provenance must be disclosed as AI-made.
 
     Fails closed: ``True`` unless :func:`generated_by_model` can tell it was not
-    made by a model, so a provenance that does not parse is disclosed (lacing#231).
+    made by a model, so a provenance that does not parse, or whose prefix may wrap
+    a model call (``transform:``, ``server:``), is disclosed (lacing#231).
 
     >>> owes_ai_disclosure("agent:flux@sha256:9f2c"), owes_ai_disclosure("fal-ai/flux")
     (True, True)
     >>> owes_ai_disclosure("user:thor")
     False
     """
-    return generated_by_model(was_generated_by, prefixes=prefixes) is not False
+    found = generated_by_model(was_generated_by, prefixes=prefixes, non_model=non_model)
+    return found is not False
 
 
 def generator_id_findings(

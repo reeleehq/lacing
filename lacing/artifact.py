@@ -267,8 +267,9 @@ class Rights(BaseModel):
       names the tier in ``license``). ``rights is None`` then narrows to "we made it
       and nothing is owed". There is no separate field for the AI disclosure: it is
       derived from ``provenance.was_generated_by`` by
-      :func:`lacing.owes_ai_disclosure` (fail-closed: a provenance that does not
-      parse is disclosed), so the two cannot disagree, and a consumer
+      :func:`lacing.owes_ai_disclosure` (fail-closed: only a generator known not
+      to be a model, ``user:``, ``adapter:``, ``system:``, is left undisclosed),
+      so the two cannot disagree, and a consumer
       that lists credits shows the disclosure from provenance and the terms from here.
 
     - ``restrictions`` carries what a licence code cannot: a revenue cap, an
