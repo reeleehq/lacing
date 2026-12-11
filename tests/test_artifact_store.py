@@ -1310,3 +1310,21 @@ def test_repair_replaces_a_link_pointing_outside_the_store(tmp_path):
     assert store.repair_blob(h, b"mine") is True
     assert outside.read_bytes() == b"not yours"
     assert store.get_blob(h) == b"mine"
+
+
+def test_verify_reports_a_blob_it_cannot_read(tmp_path, monkeypatch):
+    """There but unreadable (refused, an I/O error) is damage, not a deletion."""
+    import lacing.artifact_store as artifact_store
+
+    store = ArtifactStore.from_directory(tmp_path)
+    h = store.put_blob(b"locked away")
+    monkeypatch.setattr(artifact_store, "_open_within", lambda root, key: None)
+    assert list(store.verify_blobs()) == [h]
+
+
+def test_repair_recreates_a_blob_folder_that_is_gone(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    (tmp_path / "blobs").rmdir()
+    h = hashlib.sha256(b"back").hexdigest()
+    assert store.repair_blob(h, b"back") is True
+    assert store.get_blob(h) == b"back"

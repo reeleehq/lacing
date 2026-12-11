@@ -895,9 +895,10 @@ class ArtifactStore(MutableMapping):
         :meth:`repair_blob`.
 
         It reports entries, not only blobs: a stray file in the blob folder has
-        a name no content hashes to, so it is yielded too. An entry gone (or
-        unreadable) by the time it is hashed is skipped: it is missing, not
-        corrupt, and repairing it would bring back a blob deleted on purpose.
+        a name no content hashes to, so it is yielded too, as is an entry that
+        is there but cannot be read (refused, an I/O error). An entry gone by
+        the time it is hashed is skipped: it is missing, not corrupt, and
+        repairing it would bring back a blob deleted on purpose.
 
         >>> store = ArtifactStore.in_memory()
         >>> good = store.put_blob(b"hello")
@@ -905,9 +906,22 @@ class ArtifactStore(MutableMapping):
         >>> list(store.verify_blobs()) == [good[::-1]]
         True
         """
+        rootdir = getattr(self.blobs, "rootdir", None)
         for content_hash in self.iter_blobs():
-            stored = self._stored_sha256(content_hash)
-            if stored is not None and stored != content_hash:
+            try:
+                stored = self._stored_sha256(content_hash)
+            except OSError:  # opened, then failed mid-read: a bad sector
+                yield content_hash
+                continue
+            if stored is None:  # gone, or there and unreadable
+                still_there = (
+                    content_hash in self.blobs
+                    if rootdir is None
+                    else os.path.lexists(Path(rootdir) / content_hash)
+                )
+                if still_there:
+                    yield content_hash
+            elif stored != content_hash:
                 yield content_hash
 
     def repair_blob(self, content_hash: str, data: bytes) -> bool:
