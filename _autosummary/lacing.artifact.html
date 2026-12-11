@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=e863fa38"></script>
+    <script src="../_static/documentation_options.js?v=4c1b7e21"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.140" />
+  <meta name="docsearch:version" content="0.0.141" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -739,7 +739,9 @@ and nothing is owed”. There is no separate field for the AI disclosure: it is
 derived from <code class="docutils literal notranslate"><span class="pre">provenance.was_generated_by</span></code> by</p>
 </div></blockquote>
 <dl class="simple">
-<dt><a class="reference internal" href="lacing.html#lacing.generated_by_model" title="lacing.generated_by_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.generated_by_model()</span></code></a>, so the two cannot disagree, and a consumer</dt><dd><p>that lists credits shows the disclosure from provenance and the terms from here.</p>
+<dt><a class="reference internal" href="lacing.html#lacing.owes_ai_disclosure" title="lacing.owes_ai_disclosure"><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.owes_ai_disclosure()</span></code></a> (fail-closed: only a generator known not</dt><dd><p>to be a model, <code class="docutils literal notranslate"><span class="pre">user:</span></code>, <code class="docutils literal notranslate"><span class="pre">adapter:</span></code>, <code class="docutils literal notranslate"><span class="pre">system:</span></code>, is left undisclosed),
+so the two cannot disagree, and a consumer
+that lists credits shows the disclosure from provenance and the terms from here.</p>
 </dd>
 </dl>
 </li>

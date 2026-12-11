@@ -43,18 +43,20 @@ Whether the `@` slot holds a digest or a slug cannot be told from the string
 
 ### Module Attributes
 
-| [`GENERATOR_ID_SHAPE`](#lacing.generator_id.GENERATOR_ID_SHAPE)   | The shape every `was_generated_by` is checked against.                                                                                               |
-|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`GENERATOR_PREFIXES`](#lacing.generator_id.GENERATOR_PREFIXES)   | The documented prefixes, each with what follows it.                                                                                                  |
-| [`VERSIONED_PREFIXES`](#lacing.generator_id.VERSIONED_PREFIXES)   | Prefixes whose convention asks for an `@<version>`.                                                                                                  |
-| [`MODEL_PREFIXES`](#lacing.generator_id.MODEL_PREFIXES)       | Prefixes whose generator is a model or service, so the output is AI-generated for a disclosure (`user:` is a person, `adapter:` a format converter). |
+| [`GENERATOR_ID_SHAPE`](#lacing.generator_id.GENERATOR_ID_SHAPE)   | The shape every `was_generated_by` is checked against.                                          |
+|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| [`GENERATOR_PREFIXES`](#lacing.generator_id.GENERATOR_PREFIXES)   | The documented prefixes, each with what follows it.                                             |
+| [`VERSIONED_PREFIXES`](#lacing.generator_id.VERSIONED_PREFIXES)   | Prefixes whose convention asks for an `@<version>`.                                             |
+| [`MODEL_PREFIXES`](#lacing.generator_id.MODEL_PREFIXES)       | Prefixes whose generator is a model or service, so the output is AI-generated for a disclosure. |
+| [`NON_MODEL_PREFIXES`](#lacing.generator_id.NON_MODEL_PREFIXES)   | a person, a format converter, the application's bookkeeping.                                    |
 
 ### Functions
 
 | [`parse_generator_id`](#lacing.generator_id.parse_generator_id)(value)                         | Parse `value`, or return `None` when it is not of the generator-id shape.                                                                                                        |
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`generated_by_model`](#lacing.generator_id.generated_by_model)(was_generated_by, \*[, ...])   | Whether `was_generated_by` names a model or service: the AI disclosure a generated artifact owes, derived from provenance rather than stored beside it (lacing#98, #61).         |
+| [`generated_by_model`](#lacing.generator_id.generated_by_model)(was_generated_by, \*[, ...])   | Whether `was_generated_by` names a model or service, or `None` when it cannot be told.                                                                                           |
 | [`generator_id_findings`](#lacing.generator_id.generator_id_findings)(value, \*[, prefixes, ...]) | What `value` does differently from the documented convention; empty if nothing.                                                                                                  |
+| [`owes_ai_disclosure`](#lacing.generator_id.owes_ai_disclosure)(was_generated_by, \*[, ...])   | Whether an artifact with this provenance must be disclosed as AI-made.                                                                                                           |
 | [`warn_if_malformed`](#lacing.generator_id.warn_if_malformed)(value)                          | Emit a [`GeneratorIdWarning`](#lacing.generator_id.GeneratorIdWarning), pointed at the caller outside lacing, when `value` is not of the generator-id shape; return `value`. |
 
 ### Classes
@@ -92,27 +94,51 @@ A `was_generated_by` that is not of the `<prefix>:<name>[@<version>]` shape.
 ### lacing.generator_id.MODEL_PREFIXES *: [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= frozenset({'agent'})*
 
 Prefixes whose generator is a model or service, so the output is AI-generated
-for a disclosure (`user:` is a person, `adapter:` a format converter).
+for a disclosure.
+
+### lacing.generator_id.NON_MODEL_PREFIXES *: [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= frozenset({'adapter', 'system', 'user'})*
+
+a person, a format
+converter, the application’s bookkeeping. Every other prefix (`transform:`,
+`server:`, `fetch:`, `processor:` and undocumented ones) can name a model
+call or not, so the string cannot tell (lacing#231).
+
+* **Type:**
+  Prefixes whose generator is known not to be a model
 
 ### lacing.generator_id.VERSIONED_PREFIXES *: [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= frozenset({'agent'})*
 
 Prefixes whose convention asks for an `@<version>`.
 
-### lacing.generator_id.generated_by_model(was_generated_by, , prefixes=frozenset({'agent'}))
+### lacing.generator_id.generated_by_model(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
 
-Whether `was_generated_by` names a model or service: the AI disclosure a
-generated artifact owes, derived from provenance rather than stored beside it
-(lacing#98, #61). `False` for a value that is not of the generator-id shape.
+Whether `was_generated_by` names a model or service, or `None` when it
+cannot be told. A generated artifact’s AI disclosure is derived from this,
+read from provenance rather than stored beside it (lacing#98, #61).
+
+`True` for a model prefix (`prefixes`), `False` for a prefix known not to
+be one (`non_model`), and `None` for anything else: a value not of the
+generator-id shape (written before the convention, or by a tool that ignores
+it: `"fal-ai/flux"`, `""`), and a prefix that may or may not wrap a model
+call (`transform:`, `server:`, an undocumented one). So “cannot tell” never
+reads as “no” (lacing#231). A prefix in both sets reads as a model (fail
+closed). `None` is falsy: to decide whether to disclose, use
+[`owes_ai_disclosure()`](#lacing.generator_id.owes_ai_disclosure), which fails closed, not `if`. A caller that knows
+its own `fetch:` or `server:` sources are not models widens `non_model`.
 
 ```pycon
 >>> generated_by_model("agent:stable-audio-open@sha256:9f2c")
 True
->>> generated_by_model("user:thor"), generated_by_model("thor")
-(False, False)
+>>> generated_by_model("user:thor")
+False
+>>> generated_by_model("fal-ai/flux") is None  # a model, maybe: cannot tell
+True
+>>> generated_by_model("transform:panel_to_clip.fal@1") is None
+True
 ```
 
 * **Return type:**
-  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### lacing.generator_id.generator_id_findings(value, , prefixes={'adapter': 'an import/export format adapter: \`\`adapter:<format>@<version>\`\`', 'agent': 'a model or service: \`\`agent:<model>@<version digest or snapshot>\`\`', 'fetch': 'a retrieval from an external source: \`\`fetch:<source>\`\`', 'processor': 'a lacing processor: \`\`processor:<name>\`\`', 'server': 'a server-side operation: \`\`server:<service>\`\`', 'system': "the application's own bookkeeping (project init, seeds, migrations): \`\`system:<operation>\`\`", 'transform': 'a pipeline transform: \`\`transform:<name>@<version>\`\`', 'user': 'a person acting through a UI or API: \`\`user:<handle>\`\`'}, versioned=frozenset({'agent'}))
 
@@ -135,6 +161,24 @@ against a wider or stricter convention.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### lacing.generator_id.owes_ai_disclosure(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
+
+Whether an artifact with this provenance must be disclosed as AI-made.
+
+Fails closed: `True` unless [`generated_by_model()`](#lacing.generator_id.generated_by_model) can tell it was not
+made by a model, so a provenance that does not parse, or whose prefix may wrap
+a model call (`transform:`, `server:`), is disclosed (lacing#231).
+
+```pycon
+>>> owes_ai_disclosure("agent:flux@sha256:9f2c"), owes_ai_disclosure("fal-ai/flux")
+(True, True)
+>>> owes_ai_disclosure("user:thor")
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### lacing.generator_id.parse_generator_id(value)
 

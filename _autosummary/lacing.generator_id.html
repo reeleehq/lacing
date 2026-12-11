@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=e863fa38"></script>
+    <script src="../_static/documentation_options.js?v=4c1b7e21"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.140" />
+  <meta name="docsearch:version" content="0.0.141" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -509,7 +509,10 @@ version) are only reported by <a class="reference internal" href="#lacing.genera
 <td><p>Prefixes whose convention asks for an <code class="docutils literal notranslate"><span class="pre">&#64;&lt;version&gt;</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#lacing.generator_id.MODEL_PREFIXES" title="lacing.generator_id.MODEL_PREFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MODEL_PREFIXES</span></code></a></p></td>
-<td><p>Prefixes whose generator is a model or service, so the output is AI-generated for a disclosure (<code class="docutils literal notranslate"><span class="pre">user:</span></code> is a person, <code class="docutils literal notranslate"><span class="pre">adapter:</span></code> a format converter).</p></td>
+<td><p>Prefixes whose generator is a model or service, so the output is AI-generated for a disclosure.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.generator_id.NON_MODEL_PREFIXES" title="lacing.generator_id.NON_MODEL_PREFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NON_MODEL_PREFIXES</span></code></a></p></td>
+<td><p>a person, a format converter, the application's bookkeeping.</p></td>
 </tr>
 </tbody>
 </table>
@@ -521,12 +524,15 @@ version) are only reported by <a class="reference internal" href="#lacing.genera
 <td><p>Parse <code class="docutils literal notranslate"><span class="pre">value</span></code>, or return <code class="docutils literal notranslate"><span class="pre">None</span></code> when it is not of the generator-id shape.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#lacing.generator_id.generated_by_model" title="lacing.generator_id.generated_by_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generated_by_model</span></code></a>(was_generated_by, *[, ...])</p></td>
-<td><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service: the AI disclosure a generated artifact owes, derived from provenance rather than stored beside it (lacing#98, #61).</p></td>
+<td><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot be told.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#lacing.generator_id.generator_id_findings" title="lacing.generator_id.generator_id_findings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generator_id_findings</span></code></a>(value, *[, prefixes, ...])</p></td>
 <td><p>What <code class="docutils literal notranslate"><span class="pre">value</span></code> does differently from the documented convention; empty if nothing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.generator_id.warn_if_malformed" title="lacing.generator_id.warn_if_malformed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warn_if_malformed</span></code></a>(value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.generator_id.owes_ai_disclosure" title="lacing.generator_id.owes_ai_disclosure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">owes_ai_disclosure</span></code></a>(was_generated_by, *[, ...])</p></td>
+<td><p>Whether an artifact with this provenance must be disclosed as AI-made.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.generator_id.warn_if_malformed" title="lacing.generator_id.warn_if_malformed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warn_if_malformed</span></code></a>(value)</p></td>
 <td><p>Emit a <a class="reference internal" href="#lacing.generator_id.GeneratorIdWarning" title="lacing.generator_id.GeneratorIdWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">GeneratorIdWarning</span></code></a>, pointed at the caller outside lacing, when <code class="docutils literal notranslate"><span class="pre">value</span></code> is not of the generator-id shape; return <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p></td>
 </tr>
 </tbody>
@@ -584,7 +590,21 @@ version) are only reported by <a class="reference internal" href="#lacing.genera
 <dt class="sig sig-object py" id="lacing.generator_id.MODEL_PREFIXES">
 <span class="sig-prename descclassname"><span class="pre">lacing.generator_id.</span></span><span class="sig-name descname"><span class="pre">MODEL_PREFIXES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'agent'})</span></span><a class="headerlink" href="#lacing.generator_id.MODEL_PREFIXES" title="Link to this definition">#</a></dt>
 <dd><p>Prefixes whose generator is a model or service, so the output is AI-generated
-for a disclosure (<code class="docutils literal notranslate"><span class="pre">user:</span></code> is a person, <code class="docutils literal notranslate"><span class="pre">adapter:</span></code> a format converter).</p>
+for a disclosure.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="lacing.generator_id.NON_MODEL_PREFIXES">
+<span class="sig-prename descclassname"><span class="pre">lacing.generator_id.</span></span><span class="sig-name descname"><span class="pre">NON_MODEL_PREFIXES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'adapter',</span> <span class="pre">'system',</span> <span class="pre">'user'})</span></span><a class="headerlink" href="#lacing.generator_id.NON_MODEL_PREFIXES" title="Link to this definition">#</a></dt>
+<dd><p>a person, a format
+converter, the application’s bookkeeping. Every other prefix (<code class="docutils literal notranslate"><span class="pre">transform:</span></code>,
+<code class="docutils literal notranslate"><span class="pre">server:</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch:</span></code>, <code class="docutils literal notranslate"><span class="pre">processor:</span></code> and undocumented ones) can name a model
+call or not, so the string cannot tell (lacing#231).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Prefixes whose generator is known not to be a model</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py data">
@@ -595,19 +615,32 @@ for a disclosure (<code class="docutils literal notranslate"><span class="pre">u
 
 <dl class="py function">
 <dt class="sig sig-object py" id="lacing.generator_id.generated_by_model">
-<span class="sig-prename descclassname"><span class="pre">lacing.generator_id.</span></span><span class="sig-name descname"><span class="pre">generated_by_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">was_generated_by</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefixes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'agent'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/generator_id.html#generated_by_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.generator_id.generated_by_model" title="Link to this definition">#</a></dt>
-<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service: the AI disclosure a
-generated artifact owes, derived from provenance rather than stored beside it
-(lacing#98, #61). <code class="docutils literal notranslate"><span class="pre">False</span></code> for a value that is not of the generator-id shape.</p>
+<span class="sig-prename descclassname"><span class="pre">lacing.generator_id.</span></span><span class="sig-name descname"><span class="pre">generated_by_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">was_generated_by</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefixes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'agent'})</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">non_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'adapter',</span> <span class="pre">'system',</span> <span class="pre">'user'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/generator_id.html#generated_by_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.generator_id.generated_by_model" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">was_generated_by</span></code> names a model or service, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it
+cannot be told. A generated artifact’s AI disclosure is derived from this,
+read from provenance rather than stored beside it (lacing#98, #61).</p>
+<p><code class="docutils literal notranslate"><span class="pre">True</span></code> for a model prefix (<code class="docutils literal notranslate"><span class="pre">prefixes</span></code>), <code class="docutils literal notranslate"><span class="pre">False</span></code> for a prefix known not to
+be one (<code class="docutils literal notranslate"><span class="pre">non_model</span></code>), and <code class="docutils literal notranslate"><span class="pre">None</span></code> for anything else: a value not of the
+generator-id shape (written before the convention, or by a tool that ignores
+it: <code class="docutils literal notranslate"><span class="pre">&quot;fal-ai/flux&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>), and a prefix that may or may not wrap a model
+call (<code class="docutils literal notranslate"><span class="pre">transform:</span></code>, <code class="docutils literal notranslate"><span class="pre">server:</span></code>, an undocumented one). So “cannot tell” never
+reads as “no” (lacing#231). A prefix in both sets reads as a model (fail
+closed). <code class="docutils literal notranslate"><span class="pre">None</span></code> is falsy: to decide whether to disclose, use
+<a class="reference internal" href="#lacing.generator_id.owes_ai_disclosure" title="lacing.generator_id.owes_ai_disclosure"><code class="xref py py-func docutils literal notranslate"><span class="pre">owes_ai_disclosure()</span></code></a>, which fails closed, not <code class="docutils literal notranslate"><span class="pre">if</span></code>. A caller that knows
+its own <code class="docutils literal notranslate"><span class="pre">fetch:</span></code> or <code class="docutils literal notranslate"><span class="pre">server:</span></code> sources are not models widens <code class="docutils literal notranslate"><span class="pre">non_model</span></code>.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"agent:stable-audio-open@sha256:9f2c"</span><span class="p">)</span>
 <span class="go">True</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"user:thor"</span><span class="p">),</span> <span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"thor"</span><span class="p">)</span>
-<span class="go">(False, False)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"user:thor"</span><span class="p">)</span>
+<span class="go">False</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"fal-ai/flux"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>  <span class="c1"># a model, maybe: cannot tell</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">generated_by_model</span><span class="p">(</span><span class="s2">"transform:panel_to_clip.fal@1"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+<span class="go">True</span>
 </pre></div>
 </div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -632,6 +665,26 @@ against a wider or stricter convention.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.generator_id.owes_ai_disclosure">
+<span class="sig-prename descclassname"><span class="pre">lacing.generator_id.</span></span><span class="sig-name descname"><span class="pre">owes_ai_disclosure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">was_generated_by</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefixes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'agent'})</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">non_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'adapter',</span> <span class="pre">'system',</span> <span class="pre">'user'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/generator_id.html#owes_ai_disclosure"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.generator_id.owes_ai_disclosure" title="Link to this definition">#</a></dt>
+<dd><p>Whether an artifact with this provenance must be disclosed as AI-made.</p>
+<p>Fails closed: <code class="docutils literal notranslate"><span class="pre">True</span></code> unless <a class="reference internal" href="#lacing.generator_id.generated_by_model" title="lacing.generator_id.generated_by_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">generated_by_model()</span></code></a> can tell it was not
+made by a model, so a provenance that does not parse, or whose prefix may wrap
+a model call (<code class="docutils literal notranslate"><span class="pre">transform:</span></code>, <code class="docutils literal notranslate"><span class="pre">server:</span></code>), is disclosed (lacing#231).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">owes_ai_disclosure</span><span class="p">(</span><span class="s2">"agent:flux@sha256:9f2c"</span><span class="p">),</span> <span class="n">owes_ai_disclosure</span><span class="p">(</span><span class="s2">"fal-ai/flux"</span><span class="p">)</span>
+<span class="go">(True, True)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">owes_ai_disclosure</span><span class="p">(</span><span class="s2">"user:thor"</span><span class="p">)</span>
+<span class="go">False</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -722,9 +775,11 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.GeneratorId"><code class="docutils literal notranslate"><span class="pre">GeneratorId</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.GeneratorIdWarning"><code class="docutils literal notranslate"><span class="pre">GeneratorIdWarning</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.MODEL_PREFIXES"><code class="docutils literal notranslate"><span class="pre">MODEL_PREFIXES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.NON_MODEL_PREFIXES"><code class="docutils literal notranslate"><span class="pre">NON_MODEL_PREFIXES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.VERSIONED_PREFIXES"><code class="docutils literal notranslate"><span class="pre">VERSIONED_PREFIXES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.generated_by_model"><code class="docutils literal notranslate"><span class="pre">generated_by_model()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.generator_id_findings"><code class="docutils literal notranslate"><span class="pre">generator_id_findings()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.owes_ai_disclosure"><code class="docutils literal notranslate"><span class="pre">owes_ai_disclosure()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.parse_generator_id"><code class="docutils literal notranslate"><span class="pre">parse_generator_id()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.generator_id.warn_if_malformed"><code class="docutils literal notranslate"><span class="pre">warn_if_malformed()</span></code></a></li>
 </ul>

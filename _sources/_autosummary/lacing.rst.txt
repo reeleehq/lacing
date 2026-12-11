@@ -10,6 +10,7 @@
    
       generated_by_model
       generator_id_findings
+      owes_ai_disclosure
       check_id_slug
       distinct_id_slug
       is_id_slug

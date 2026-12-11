@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=e863fa38"></script>
+    <script src="../../_static/documentation_options.js?v=4c1b7e21"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.140" />
+  <meta name="docsearch:version" content="0.0.141" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -768,9 +768,11 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"GeneratorId"</span><span class="p">,</span>
     <span class="s2">"GeneratorIdWarning"</span><span class="p">,</span>
     <span class="s2">"MODEL_PREFIXES"</span><span class="p">,</span>
+    <span class="s2">"NON_MODEL_PREFIXES"</span><span class="p">,</span>
     <span class="s2">"parse_generator_id"</span><span class="p">,</span>
     <span class="s2">"generated_by_model"</span><span class="p">,</span>
     <span class="s2">"generator_id_findings"</span><span class="p">,</span>
+    <span class="s2">"owes_ai_disclosure"</span><span class="p">,</span>
     <span class="s2">"warn_if_malformed"</span><span class="p">,</span>
 <span class="p">]</span>
 
@@ -799,7 +801,13 @@ window.runMermaid = runMermaid;</script>
 
 <span class="n">MODEL_PREFIXES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"agent"</span><span class="p">})</span>
 <span class="sd">"""Prefixes whose generator is a model or service, so the output is AI-generated</span>
-<span class="sd">for a disclosure (``user:`` is a person, ``adapter:`` a format converter)."""</span>
+<span class="sd">for a disclosure."""</span>
+
+<span class="n">NON_MODEL_PREFIXES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"adapter"</span><span class="p">,</span> <span class="s2">"system"</span><span class="p">})</span>
+<span class="sd">"""Prefixes whose generator is known not to be a model: a person, a format</span>
+<span class="sd">converter, the application's bookkeeping. Every other prefix (``transform:``,</span>
+<span class="sd">``server:``, ``fetch:``, ``processor:`` and undocumented ones) can name a model</span>
+<span class="sd">call or not, so the string cannot tell (lacing#231)."""</span>
 
 <span class="n">_SHAPE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
     <span class="sa">r</span><span class="s2">"(?P&lt;prefix&gt;[a-z][a-z0-9-]*):(?P&lt;name&gt;[^@\s]+)(?:@(?P&lt;version&gt;[^@\s]+))?"</span>
@@ -891,19 +899,64 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="generated_by_model">
 <a class="viewcode-back" href="../../_autosummary/lacing.generator_id.html#lacing.generated_by_model">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generated_by_model</span><span class="p">(</span>
-    <span class="n">was_generated_by</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefixes</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">MODEL_PREFIXES</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether ``was_generated_by`` names a model or service: the AI disclosure a</span>
-<span class="sd">    generated artifact owes, derived from provenance rather than stored beside it</span>
-<span class="sd">    (lacing#98, #61). ``False`` for a value that is not of the generator-id shape.</span>
+    <span class="n">was_generated_by</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">prefixes</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">MODEL_PREFIXES</span><span class="p">,</span>
+    <span class="n">non_model</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">NON_MODEL_PREFIXES</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether ``was_generated_by`` names a model or service, or ``None`` when it</span>
+<span class="sd">    cannot be told. A generated artifact's AI disclosure is derived from this,</span>
+<span class="sd">    read from provenance rather than stored beside it (lacing#98, #61).</span>
+
+<span class="sd">    ``True`` for a model prefix (``prefixes``), ``False`` for a prefix known not to</span>
+<span class="sd">    be one (``non_model``), and ``None`` for anything else: a value not of the</span>
+<span class="sd">    generator-id shape (written before the convention, or by a tool that ignores</span>
+<span class="sd">    it: ``"fal-ai/flux"``, ``""``), and a prefix that may or may not wrap a model</span>
+<span class="sd">    call (``transform:``, ``server:``, an undocumented one). So "cannot tell" never</span>
+<span class="sd">    reads as "no" (lacing#231). A prefix in both sets reads as a model (fail</span>
+<span class="sd">    closed). ``None`` is falsy: to decide whether to disclose, use</span>
+<span class="sd">    :func:`owes_ai_disclosure`, which fails closed, not ``if``. A caller that knows</span>
+<span class="sd">    its own ``fetch:`` or ``server:`` sources are not models widens ``non_model``.</span>
 
 <span class="sd">    &gt;&gt;&gt; generated_by_model("agent:stable-audio-open@sha256:9f2c")</span>
 <span class="sd">    True</span>
-<span class="sd">    &gt;&gt;&gt; generated_by_model("user:thor"), generated_by_model("thor")</span>
-<span class="sd">    (False, False)</span>
+<span class="sd">    &gt;&gt;&gt; generated_by_model("user:thor")</span>
+<span class="sd">    False</span>
+<span class="sd">    &gt;&gt;&gt; generated_by_model("fal-ai/flux") is None  # a model, maybe: cannot tell</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; generated_by_model("transform:panel_to_clip.fal@1") is None</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
     <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_generator_id</span><span class="p">(</span><span class="n">was_generated_by</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">parsed</span><span class="o">.</span><span class="n">prefix</span> <span class="ow">in</span> <span class="n">prefixes</span></div>
+    <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">prefix</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span> <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">prefix</span> <span class="ow">in</span> <span class="n">non_model</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="owes_ai_disclosure">
+<a class="viewcode-back" href="../../_autosummary/lacing.generator_id.html#lacing.owes_ai_disclosure">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">owes_ai_disclosure</span><span class="p">(</span>
+    <span class="n">was_generated_by</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">prefixes</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">MODEL_PREFIXES</span><span class="p">,</span>
+    <span class="n">non_model</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">NON_MODEL_PREFIXES</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether an artifact with this provenance must be disclosed as AI-made.</span>
+
+<span class="sd">    Fails closed: ``True`` unless :func:`generated_by_model` can tell it was not</span>
+<span class="sd">    made by a model, so a provenance that does not parse, or whose prefix may wrap</span>
+<span class="sd">    a model call (``transform:``, ``server:``), is disclosed (lacing#231).</span>
+
+<span class="sd">    &gt;&gt;&gt; owes_ai_disclosure("agent:flux@sha256:9f2c"), owes_ai_disclosure("fal-ai/flux")</span>
+<span class="sd">    (True, True)</span>
+<span class="sd">    &gt;&gt;&gt; owes_ai_disclosure("user:thor")</span>
+<span class="sd">    False</span>
+<span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="n">generated_by_model</span><span class="p">(</span><span class="n">was_generated_by</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">,</span> <span class="n">non_model</span><span class="o">=</span><span class="n">non_model</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span></div>
 
 
 

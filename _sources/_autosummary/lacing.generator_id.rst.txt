@@ -12,6 +12,7 @@ lacing.generator\_id
       GENERATOR_PREFIXES
       VERSIONED_PREFIXES
       MODEL_PREFIXES
+      NON_MODEL_PREFIXES
    
    .. rubric:: Functions
 
@@ -20,6 +21,7 @@ lacing.generator\_id
       parse_generator_id
       generated_by_model
       generator_id_findings
+      owes_ai_disclosure
       warn_if_malformed
    
    .. rubric:: Classes
