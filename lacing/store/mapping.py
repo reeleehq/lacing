@@ -59,6 +59,7 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from lacing.model import Annotation
+from lacing.store.base import StoreRefusedError
 from lacing.store.locking import NamedLocks
 from lacing.store.memory import MemoryStore
 from lacing.store.memory import _key as _bucket_key
@@ -236,7 +237,9 @@ class MappingStore(MemoryStore):
         """Add an annotation to the store."""
         with self._lock:
             if annotation.id in self._ids:
-                raise ValueError(f"annotation id {annotation.id} already in the store")
+                raise StoreRefusedError(
+                    f"annotation id {annotation.id} already in the store"
+                )
             self._put(annotation)
             self._ids.add(annotation.id)
             super().add(annotation)

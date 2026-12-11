@@ -1023,3 +1023,15 @@ def test_an_annotation_on_a_tier_the_store_lacks_is_a_422(sqlite_client):
     response = sqlite_client.post("/annotations", json=annotation)
     assert response.status_code == 422, response.text
     assert sqlite_client.get("/annotations").json() == []
+
+
+def test_every_store_refusal_is_one_typed_error():
+    """lacing#240: a backend's integrity error reaches callers as StoreRefusedError
+    (still a ValueError), so the server never imports a driver to map it."""
+    from lacing import Tier
+    from lacing.store import SqliteStore, StoreRefusedError
+
+    store = SqliteStore(":memory:")
+    with pytest.raises(StoreRefusedError) as caught:
+        store.add_tier(Tier("child", stereotype="SYMBOLIC_ASSOCIATION", parent="nowhere"))
+    assert isinstance(caught.value, ValueError)

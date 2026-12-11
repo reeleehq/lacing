@@ -38,7 +38,7 @@ import sqlite3
 import threading
 import time as _time
 from collections.abc import Iterable, Iterator
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -56,6 +56,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
+from lacing.store.base import StoreRefusedError
 from lacing.store.locking import NamedLocks, file_lock, sidecar_lock_path
 from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import RationalTime, TimeInterval
@@ -148,6 +149,15 @@ CREATE VIRTUAL TABLE IF NOT EXISTS annotations_rtree USING rtree(
     end_seconds
 );
 """
+
+
+@contextmanager
+def _refusing():
+    """Raise a write the schema's constraints refuse as :class:`StoreRefusedError`."""
+    try:
+        yield
+    except sqlite3.IntegrityError as exc:
+        raise StoreRefusedError(f"store refused: {exc}") from exc
 
 
 class SqliteStore:
@@ -309,8 +319,8 @@ class SqliteStore:
     # --- tier registry --------------------------------------------------
 
     def add_tier(self, tier: Tier) -> None:
-        """Register a tier."""
-        with self._lock:
+        """Register a tier; :class:`StoreRefusedError` for a parent it lacks."""
+        with self._lock, _refusing():
             self._conn.execute(
                 "INSERT INTO tiers (name, stereotype, parent, metadata) "
                 "VALUES (?, ?, ?, ?) "
@@ -365,7 +375,7 @@ class SqliteStore:
     def add(self, annotation: Annotation) -> None:
         """Add an annotation to the store."""
         cols, values = _annotation_to_row(annotation)
-        with self._lock:
+        with self._lock, _refusing():
             cur = self._conn.cursor()
             cur.execute(
                 f"INSERT INTO annotations ({', '.join(cols)}) "
@@ -418,7 +428,7 @@ class SqliteStore:
     def update_many(self, annotations: Iterable[Annotation]) -> None:
         """:meth:`update` several in one transaction: all of them, or none."""
         annotations = list(annotations)
-        with self._lock:
+        with self._lock, _refusing():
             cur = self._conn.cursor()
             cur.execute("BEGIN IMMEDIATE")
             try:

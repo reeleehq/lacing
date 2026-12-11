@@ -8,7 +8,6 @@ DELETE /tiers/{name}   delete an unused tier (idempotent; 409 while in use)
 
 from __future__ import annotations
 
-import sqlite3
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -17,6 +16,7 @@ from pydantic import BaseModel, Field
 from lacing.server.deps import get_oplog, get_store
 from lacing.store.locking import writing
 from lacing.server.operations import remove_tier
+from lacing.store.base import StoreRefusedError
 from lacing.tier import Tier, TierInUseError, TierStereotype
 
 
@@ -64,6 +64,8 @@ def create_tier(
 ) -> TierOut:
     """Create a tier."""
     with writing(store):
+        # A stereotype that takes no parent, or a parent the store lacks, is
+        # the client's request: a 422, not a 500 (lacing#240).
         try:
             tier = Tier(
                 payload.name,
@@ -71,10 +73,11 @@ def create_tier(
                 parent=payload.parent,
                 metadata=payload.metadata,
             )
+        except ValueError as exc:  # the tier's own rules (Tier.__init__)
+            raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
+        try:
             store.add_tier(tier)
-        except (ValueError, sqlite3.IntegrityError) as exc:
-            # A stereotype that takes no parent, or a parent the store lacks
-            # (lacing#240): the client's request, so a 422, not a 500.
+        except StoreRefusedError as exc:
             raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
         clock = oplog.append(
             "add_tier",
