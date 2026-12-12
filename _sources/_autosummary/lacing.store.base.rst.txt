@@ -4,6 +4,12 @@ lacing.store.base
 .. automodule:: lacing.store.base
 
    
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      require_acyclic_parent
+   
    .. rubric:: Classes
 
    .. autosummary::

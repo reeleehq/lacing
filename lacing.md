@@ -1,4 +1,4 @@
-> built 2026-12-11 09:25 UTC from 7ae771f (main) · lacing 0.0.143. Details: build_info.json
+> built 2026-12-12 10:41 UTC from dc0ad5d (main) · lacing 0.0.144. Details: build_info.json
 
 # index.html.md
 
@@ -6853,7 +6853,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+`StoreRefusedError` for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -6921,7 +6923,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+`StoreRefusedError` for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -7597,7 +7601,8 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier; `StoreRefusedError` for a parent it lacks.
+Register a tier, replacing one of the same name;
+`StoreRefusedError` for a parent it lacks or a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -10789,6 +10794,11 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 
 + `tstzrange` GiST. The mapping interface is the same in all three.
 
+### Functions
+
+| [`require_acyclic_parent`](_autosummary/lacing.store.base.html.md#lacing.store.base.require_acyclic_parent)(tier, get_tier)   | Raise [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it.   |
+|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
 ### Classes
 
 | [`IntervalAnnotationStore`](_autosummary/lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)(\*args, \*\*kwargs)   | Protocol for any interval-keyed annotation store.   |
@@ -10989,6 +10999,28 @@ Every backend raises this one type for it, whatever its own error is
 (`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
 server maps it to 422) never imports a backend’s driver to tell a refused
 request from a failure.
+
+### lacing.store.base.require_acyclic_parent(tier, get_tier)
+
+Raise [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError) if registering `tier` would close a
+parent cycle (lacing#244): walking up from its parent, through the tiers
+`get_tier` (name -> `Tier` or `None`) knows, must never meet it.
+
+```pycon
+>>> from lacing.tier import Tier, TierStereotype
+>>> a = Tier("a")
+>>> b = Tier("b", stereotype=TierStereotype.INCLUDED_IN, parent="a")
+>>> known = {"a": a, "b": b}
+>>> require_acyclic_parent(Tier("c", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+>>> require_acyclic_parent(
+...     Tier("a", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+Traceback (most recent call last):
+...
+lacing.store.base.StoreRefusedError: store refused: tier 'a' cannot descend from itself: a -> b -> a
+```
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/lacing.store.html.md
@@ -11255,7 +11287,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+[`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11313,7 +11347,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+[`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11528,6 +11564,10 @@ Add an annotation to the store.
 #### add_tier(tier, , enforce_no_overlap=False)
 
 Add or update a tier.
+
+Replaces a tier of the same name. [`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a
+parent it lacks, a parent cycle, or `enforce_no_overlap` on a tier
+whose annotations already overlap (nothing is written then).
 
 * **Parameters:**
   * **tier** ([`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier)) – Tier definition.
@@ -11801,7 +11841,8 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier; [`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a parent it lacks.
+Register a tier, replacing one of the same name;
+[`StoreRefusedError`](_autosummary/lacing.store.html.md#lacing.store.StoreRefusedError) for a parent it lacks or a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -12469,7 +12510,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+`StoreRefusedError` for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -12544,7 +12587,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+`StoreRefusedError` for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -13044,6 +13089,10 @@ Add an annotation to the store.
 
 Add or update a tier.
 
+Replaces a tier of the same name. `StoreRefusedError` for a
+parent it lacks, a parent cycle, or `enforce_no_overlap` on a tier
+whose annotations already overlap (nothing is written then).
+
 * **Parameters:**
   * **tier** ([`Tier`](_autosummary/lacing.tier.html.md#lacing.tier.Tier)) – Tier definition.
   * **enforce_no_overlap** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, install a per-tier `EXCLUDE USING
@@ -13469,7 +13518,8 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier; `StoreRefusedError` for a parent it lacks.
+Register a tier, replacing one of the same name;
+`StoreRefusedError` for a parent it lacks or a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -14916,16 +14966,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-11 09:25 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/7ae771f51a164179167cb803345e3e4698ab25b1"><code>7ae771f</code></a> on branch <code>main</code>, for **lacing 0.0.143** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 10:41 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d</code></a> on branch <code>main</code>, for **lacing 0.0.144** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.144) is behind the latest release on PyPI (0.0.145): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/7ae771f51a164179167cb803345e3e4698ab25b1"><code>7ae771f51a164179167cb803345e3e4698ab25b1</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d4128a32431a13380425133235473aec2c</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14936,9 +14988,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48753421447">48753421447</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48964174009">48964174009</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>7ae771f51a164179167cb803345e3e4698ab25b1</code> (in the history of the built commit) |
+| Event commit | <code>dc0ad5d4128a32431a13380425133235473aec2c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -14963,13 +15015,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.143/">0.0.143</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.145/">0.0.145</a>, newer than the documented version (0.0.144).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 7ae771f51a164179167cb803345e3e4698ab25b1
+git checkout dc0ad5d4128a32431a13380425133235473aec2c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

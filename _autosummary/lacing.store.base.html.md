@@ -11,6 +11,11 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 
 + `tstzrange` GiST. The mapping interface is the same in all three.
 
+### Functions
+
+| [`require_acyclic_parent`](#lacing.store.base.require_acyclic_parent)(tier, get_tier)   | Raise [`StoreRefusedError`](#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it.   |
+|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
 ### Classes
 
 | [`IntervalAnnotationStore`](#lacing.store.base.IntervalAnnotationStore)(\*args, \*\*kwargs)   | Protocol for any interval-keyed annotation store.   |
@@ -211,3 +216,25 @@ Every backend raises this one type for it, whatever its own error is
 (`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
 server maps it to 422) never imports a backend’s driver to tell a refused
 request from a failure.
+
+### lacing.store.base.require_acyclic_parent(tier, get_tier)
+
+Raise [`StoreRefusedError`](#lacing.store.base.StoreRefusedError) if registering `tier` would close a
+parent cycle (lacing#244): walking up from its parent, through the tiers
+`get_tier` (name -> `Tier` or `None`) knows, must never meet it.
+
+```pycon
+>>> from lacing.tier import Tier, TierStereotype
+>>> a = Tier("a")
+>>> b = Tier("b", stereotype=TierStereotype.INCLUDED_IN, parent="a")
+>>> known = {"a": a, "b": b}
+>>> require_acyclic_parent(Tier("c", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+>>> require_acyclic_parent(
+...     Tier("a", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+Traceback (most recent call last):
+...
+lacing.store.base.StoreRefusedError: store refused: tier 'a' cannot descend from itself: a -> b -> a
+```
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)

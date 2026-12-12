@@ -260,7 +260,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+[`StoreRefusedError`](#lacing.store.StoreRefusedError) for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -318,7 +320,9 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier.
+Register a tier; replaces one of the same name.
+
+[`StoreRefusedError`](#lacing.store.StoreRefusedError) for a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -533,6 +537,10 @@ Add an annotation to the store.
 #### add_tier(tier, , enforce_no_overlap=False)
 
 Add or update a tier.
+
+Replaces a tier of the same name. [`StoreRefusedError`](#lacing.store.StoreRefusedError) for a
+parent it lacks, a parent cycle, or `enforce_no_overlap` on a tier
+whose annotations already overlap (nothing is written then).
 
 * **Parameters:**
   * **tier** ([`Tier`](lacing.tier.html.md#lacing.tier.Tier)) – Tier definition.
@@ -806,7 +814,8 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier; [`StoreRefusedError`](#lacing.store.StoreRefusedError) for a parent it lacks.
+Register a tier, replacing one of the same name;
+[`StoreRefusedError`](#lacing.store.StoreRefusedError) for a parent it lacks or a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

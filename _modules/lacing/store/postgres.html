@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=df9b7052"></script>
+    <script src="../../../_static/documentation_options.js?v=1412e09f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.143" />
+  <meta name="docsearch:version" content="0.0.144" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -797,7 +797,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">Provenance</span><span class="p">,</span>
     <span class="n">Reference</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">lacing.store.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">StoreRefusedError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lacing.store.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">StoreRefusedError</span><span class="p">,</span> <span class="n">require_acyclic_parent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.store.locking</span><span class="w"> </span><span class="kn">import</span> <span class="n">advisory_lock_id</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.tier</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tier</span><span class="p">,</span> <span class="n">TierStereotype</span><span class="p">,</span> <span class="n">TierInUseError</span><span class="p">,</span> <span class="n">require_unused</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.time</span><span class="w"> </span><span class="kn">import</span> <span class="n">LossyTimeConversionError</span><span class="p">,</span> <span class="n">RationalTime</span><span class="p">,</span> <span class="n">TimeInterval</span>
@@ -1340,6 +1340,10 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_tier</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tier</span><span class="p">:</span> <span class="n">Tier</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">enforce_no_overlap</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Add or update a tier.</span>
 
+<span class="sd">        Replaces a tier of the same name. :class:`StoreRefusedError` for a</span>
+<span class="sd">        parent it lacks, a parent cycle, or ``enforce_no_overlap`` on a tier</span>
+<span class="sd">        whose annotations already overlap (nothing is written then).</span>
+
 <span class="sd">        Args:</span>
 <span class="sd">            tier: Tier definition.</span>
 <span class="sd">            enforce_no_overlap: If True, install a per-tier ``EXCLUDE USING</span>
@@ -1347,58 +1351,69 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">                this tier. Required for proper TIME_SUBDIVISION enforcement.</span>
 <span class="sd">                Cannot be toggled after the tier has annotations.</span>
 <span class="sd">        """</span>
+        <span class="n">require_acyclic_parent</span><span class="p">(</span><span class="n">tier</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tier</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># One transaction: a refusal below leaves no tier row behind (lacing#245).</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transaction</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_refusing</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_write_tier</span><span class="p">(</span><span class="n">cur</span><span class="p">,</span> <span class="n">tier</span><span class="p">,</span> <span class="n">enforce_no_overlap</span><span class="p">)</span>
+        <span class="k">except</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">ExclusionViolation</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">StoreRefusedError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"store refused: tier </span><span class="si">{</span><span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> already has overlapping "</span>
+                <span class="s2">"annotations, so no-overlap cannot be enforced on it"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_write_tier</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cur</span><span class="p">,</span> <span class="n">tier</span><span class="p">:</span> <span class="n">Tier</span><span class="p">,</span> <span class="n">enforce_no_overlap</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The statements of :meth:`add_tier`, on ``cur``."""</span>
         <span class="n">sql</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sql</span>
+        <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">"INSERT INTO tiers "</span>
+            <span class="s2">"  (owner_id, project_id, name, stereotype, parent, metadata, "</span>
+            <span class="s2">"   enforce_no_overlap) "</span>
+            <span class="s2">"VALUES (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">::jsonb, </span><span class="si">%s</span><span class="s2">) "</span>
+            <span class="s2">"ON CONFLICT(owner_id, project_id, name) DO UPDATE SET "</span>
+            <span class="s2">"  stereotype = EXCLUDED.stereotype, "</span>
+            <span class="s2">"  parent     = EXCLUDED.parent, "</span>
+            <span class="s2">"  metadata   = EXCLUDED.metadata, "</span>
+            <span class="s2">"  enforce_no_overlap = EXCLUDED.enforce_no_overlap"</span><span class="p">,</span>
+            <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">,</span>
+                <span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                <span class="n">tier</span><span class="o">.</span><span class="n">stereotype</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">tier</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
+                <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">metadata</span><span class="p">),</span>
+                <span class="n">enforce_no_overlap</span><span class="p">,</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
 
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_refusing</span><span class="p">():</span>
-            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-                <span class="s2">"INSERT INTO tiers "</span>
-                <span class="s2">"  (owner_id, project_id, name, stereotype, parent, metadata, "</span>
-                <span class="s2">"   enforce_no_overlap) "</span>
-                <span class="s2">"VALUES (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">::jsonb, </span><span class="si">%s</span><span class="s2">) "</span>
-                <span class="s2">"ON CONFLICT(owner_id, project_id, name) DO UPDATE SET "</span>
-                <span class="s2">"  stereotype = EXCLUDED.stereotype, "</span>
-                <span class="s2">"  parent     = EXCLUDED.parent, "</span>
-                <span class="s2">"  metadata   = EXCLUDED.metadata, "</span>
-                <span class="s2">"  enforce_no_overlap = EXCLUDED.enforce_no_overlap"</span><span class="p">,</span>
-                <span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">,</span>
-                    <span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                    <span class="n">tier</span><span class="o">.</span><span class="n">stereotype</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                    <span class="n">tier</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
-                    <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">metadata</span><span class="p">),</span>
-                    <span class="n">enforce_no_overlap</span><span class="p">,</span>
-                <span class="p">),</span>
+        <span class="c1"># Constraint name is unique per (owner, project, tier) so one</span>
+        <span class="c1"># project's no-overlap rule never blocks another's annotations.</span>
+        <span class="n">constraint_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_exclusion_constraint_name</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">existing</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">"SELECT 1 FROM pg_constraint WHERE conname = </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">constraint_name</span><span class="p">,),</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">enforce_no_overlap</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">existing</span><span class="p">:</span>
+            <span class="c1"># Partial EXCLUDE constraint scoped to this tenant + tier.</span>
+            <span class="n">stmt</span> <span class="o">=</span> <span class="n">sql</span><span class="o">.</span><span class="n">SQL</span><span class="p">(</span>
+                <span class="s2">"ALTER TABLE annotations "</span>
+                <span class="s2">"ADD CONSTRAINT </span><span class="si">{name}</span><span class="s2"> EXCLUDE USING GIST (span WITH &amp;&amp;) "</span>
+                <span class="s2">"WHERE (owner_id = </span><span class="si">{owner}</span><span class="s2"> AND project_id = </span><span class="si">{project}</span><span class="s2"> "</span>
+                <span class="s2">"       AND tier = </span><span class="si">{tier_lit}</span><span class="s2">)"</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Identifier</span><span class="p">(</span><span class="n">constraint_name</span><span class="p">),</span>
+                <span class="n">owner</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">),</span>
+                <span class="n">project</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">),</span>
+                <span class="n">tier_lit</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
             <span class="p">)</span>
-
-            <span class="c1"># Constraint name is unique per (owner, project, tier) so one</span>
-            <span class="c1"># project's no-overlap rule never blocks another's annotations.</span>
-            <span class="n">constraint_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_exclusion_constraint_name</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-            <span class="n">existing</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-                <span class="s2">"SELECT 1 FROM pg_constraint WHERE conname = </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">(</span><span class="n">constraint_name</span><span class="p">,),</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
-
-            <span class="k">if</span> <span class="n">enforce_no_overlap</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">existing</span><span class="p">:</span>
-                <span class="c1"># Partial EXCLUDE constraint scoped to this tenant + tier.</span>
-                <span class="n">stmt</span> <span class="o">=</span> <span class="n">sql</span><span class="o">.</span><span class="n">SQL</span><span class="p">(</span>
-                    <span class="s2">"ALTER TABLE annotations "</span>
-                    <span class="s2">"ADD CONSTRAINT </span><span class="si">{name}</span><span class="s2"> EXCLUDE USING GIST (span WITH &amp;&amp;) "</span>
-                    <span class="s2">"WHERE (owner_id = </span><span class="si">{owner}</span><span class="s2"> AND project_id = </span><span class="si">{project}</span><span class="s2"> "</span>
-                    <span class="s2">"       AND tier = </span><span class="si">{tier_lit}</span><span class="s2">)"</span>
-                <span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                    <span class="n">name</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Identifier</span><span class="p">(</span><span class="n">constraint_name</span><span class="p">),</span>
-                    <span class="n">owner</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">),</span>
-                    <span class="n">project</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">),</span>
-                    <span class="n">tier_lit</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Literal</span><span class="p">(</span><span class="n">tier</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
-                <span class="p">)</span>
-                <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="ow">not</span> <span class="n">enforce_no_overlap</span> <span class="ow">and</span> <span class="n">existing</span><span class="p">:</span>
-                <span class="n">stmt</span> <span class="o">=</span> <span class="n">sql</span><span class="o">.</span><span class="n">SQL</span><span class="p">(</span><span class="s2">"ALTER TABLE annotations DROP CONSTRAINT </span><span class="si">{name}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                    <span class="n">name</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Identifier</span><span class="p">(</span><span class="n">constraint_name</span><span class="p">),</span>
-                <span class="p">)</span>
-                <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span></div>
-
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">enforce_no_overlap</span> <span class="ow">and</span> <span class="n">existing</span><span class="p">:</span>
+            <span class="n">stmt</span> <span class="o">=</span> <span class="n">sql</span><span class="o">.</span><span class="n">SQL</span><span class="p">(</span><span class="s2">"ALTER TABLE annotations DROP CONSTRAINT </span><span class="si">{name}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">sql</span><span class="o">.</span><span class="n">Identifier</span><span class="p">(</span><span class="n">constraint_name</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
 
 <div class="viewcode-block" id="PostgresStore.remove_tier">
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.postgres.html#lacing.store.PostgresStore.remove_tier">[docs]</a>
@@ -1874,9 +1889,15 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.postgres.html#lacing.store.PostgresStore.extend">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">extend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotations</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Annotation</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Add several annotations at once."""</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transaction</span><span class="p">():</span>
-            <span class="k">for</span> <span class="n">ann</span> <span class="ow">in</span> <span class="n">annotations</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_do_add</span><span class="p">(</span><span class="n">ann</span><span class="p">)</span></div>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_refusing</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transaction</span><span class="p">():</span>
+                <span class="k">for</span> <span class="n">ann</span> <span class="ow">in</span> <span class="n">annotations</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_do_add</span><span class="p">(</span><span class="n">ann</span><span class="p">)</span>
+        <span class="k">except</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">ExclusionViolation</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">TierOverlapError</span><span class="p">(</span>
+                <span class="s2">"an annotation of the batch would overlap an existing one in a "</span>
+                <span class="s2">"tier with an active no-overlap constraint (nothing was added)"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span></div>
 
 
     <span class="nd">@contextmanager</span>

@@ -147,6 +147,10 @@ Add an annotation to the store.
 
 Add or update a tier.
 
+Replaces a tier of the same name. `StoreRefusedError` for a
+parent it lacks, a parent cycle, or `enforce_no_overlap` on a tier
+whose annotations already overlap (nothing is written then).
+
 * **Parameters:**
   * **tier** ([`Tier`](lacing.tier.html.md#lacing.tier.Tier)) – Tier definition.
   * **enforce_no_overlap** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, install a per-tier `EXCLUDE USING

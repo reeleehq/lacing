@@ -117,7 +117,8 @@ Add an annotation to the store.
 
 #### add_tier(tier)
 
-Register a tier; `StoreRefusedError` for a parent it lacks.
+Register a tier, replacing one of the same name;
+`StoreRefusedError` for a parent it lacks or a parent cycle.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

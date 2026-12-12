@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=df9b7052"></script>
+    <script src="../_static/documentation_options.js?v=1412e09f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.143" />
+  <meta name="docsearch:version" content="0.0.144" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -472,6 +472,15 @@ and BACK-DOC §4.1.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">tstzrange</span></code> GiST. The mapping interface is the same in all three.</p></li>
 </ul>
+<p class="rubric">Functions</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.store.base.require_acyclic_parent" title="lacing.store.base.require_acyclic_parent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_acyclic_parent</span></code></a>(tier, get_tier)</p></td>
+<td><p>Raise <a class="reference internal" href="#lacing.store.base.StoreRefusedError" title="lacing.store.base.StoreRefusedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a> if registering <code class="docutils literal notranslate"><span class="pre">tier</span></code> would close a parent cycle (lacing#244): walking up from its parent, through the tiers <code class="docutils literal notranslate"><span class="pre">get_tier</span></code> (name -&gt; <code class="xref py py-class docutils literal notranslate"><span class="pre">Tier</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>) knows, must never meet it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Classes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
@@ -761,6 +770,31 @@ server maps it to 422) never imports a backend’s driver to tell a refused
 request from a failure.</p>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.store.base.require_acyclic_parent">
+<span class="sig-prename descclassname"><span class="pre">lacing.store.base.</span></span><span class="sig-name descname"><span class="pre">require_acyclic_parent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">get_tier</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/base.html#require_acyclic_parent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.store.base.require_acyclic_parent" title="Link to this definition">#</a></dt>
+<dd><p>Raise <a class="reference internal" href="#lacing.store.base.StoreRefusedError" title="lacing.store.base.StoreRefusedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a> if registering <code class="docutils literal notranslate"><span class="pre">tier</span></code> would close a
+parent cycle (lacing#244): walking up from its parent, through the tiers
+<code class="docutils literal notranslate"><span class="pre">get_tier</span></code> (name -&gt; <code class="xref py py-class docutils literal notranslate"><span class="pre">Tier</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>) knows, must never meet it.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">lacing.tier</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tier</span><span class="p">,</span> <span class="n">TierStereotype</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">Tier</span><span class="p">(</span><span class="s2">"a"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">b</span> <span class="o">=</span> <span class="n">Tier</span><span class="p">(</span><span class="s2">"b"</span><span class="p">,</span> <span class="n">stereotype</span><span class="o">=</span><span class="n">TierStereotype</span><span class="o">.</span><span class="n">INCLUDED_IN</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="s2">"a"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">known</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="n">a</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="n">b</span><span class="p">}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">require_acyclic_parent</span><span class="p">(</span><span class="n">Tier</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="n">stereotype</span><span class="o">=</span><span class="n">TierStereotype</span><span class="o">.</span><span class="n">INCLUDED_IN</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="s2">"b"</span><span class="p">),</span> <span class="n">known</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">require_acyclic_parent</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">Tier</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="n">stereotype</span><span class="o">=</span><span class="n">TierStereotype</span><span class="o">.</span><span class="n">INCLUDED_IN</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="s2">"b"</span><span class="p">),</span> <span class="n">known</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">lacing.store.base.StoreRefusedError</span>: <span class="n">store refused: tier 'a' cannot descend from itself: a -&gt; b -&gt; a</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
 
@@ -835,6 +869,7 @@ request from a failure.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.StoreRefusedError"><code class="docutils literal notranslate"><span class="pre">StoreRefusedError</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.store.base.require_acyclic_parent"><code class="docutils literal notranslate"><span class="pre">require_acyclic_parent()</span></code></a></li>
 </ul>
   </nav></div>
 
