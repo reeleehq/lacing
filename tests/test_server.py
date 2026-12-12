@@ -1078,6 +1078,25 @@ def test_a_tier_cannot_be_its_own_parent(client):
     assert client.get("/tiers/s").status_code == 404
 
 
+def test_a_stored_self_parent_tier_still_reads(tmp_path):
+    """A row an older build wrote (s -> s) must stay readable: only writes refuse."""
+    import sqlite3
+
+    from lacing.store import SqliteStore
+
+    path = str(tmp_path / "old.sqlite")
+    store = SqliteStore(path)
+    store.close()
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "INSERT INTO tiers (name, stereotype, parent, metadata) "
+        "VALUES ('s', 'INCLUDED_IN', 's', '{}')"
+    )
+    conn.commit()
+    conn.close()
+    assert [t.name for t in SqliteStore(path).tiers()] == ["s"]
+
+
 @pytest.mark.parametrize("backend", ["memory", "mapping", "sqlite"])
 def test_a_parent_cycle_is_refused_by_every_store(backend):
     """lacing#244: two tiers may not be each other's parent."""

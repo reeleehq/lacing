@@ -48,16 +48,17 @@ def require_acyclic_parent(tier: Tier, get_tier) -> None:
     ...
     lacing.store.base.StoreRefusedError: store refused: tier 'a' cannot descend from itself: a -> b -> a
     """
-    chain, cursor = [tier.name], tier.parent
+    chain, cursor, seen = [tier.name], tier.parent, set()
     while cursor is not None:
         chain.append(cursor)
+        if cursor in seen:  # a cycle already stored, not through ``tier``
+            break
+        seen.add(cursor)
         if cursor == tier.name:
             raise StoreRefusedError(
                 f"store refused: tier {tier.name!r} cannot descend from itself: "
                 + " -> ".join(chain)
             )
-        if len(chain) > 10_000:  # a cycle that does not pass through ``tier``
-            break
         known = get_tier(cursor)
         cursor = known.parent if known is not None else None
 

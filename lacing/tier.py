@@ -81,8 +81,6 @@ class Tier:
             raise ValueError(f"stereotype {stereotype.value} requires a parent tier")
         if stereotype == TierStereotype.NONE and parent is not None:
             raise ValueError("stereotype NONE cannot have a parent tier")
-        if parent == name:
-            raise ValueError(f"tier {name!r} cannot be its own parent")
         object.__setattr__(self, "_name", name)
         object.__setattr__(self, "_stereotype", stereotype)
         object.__setattr__(self, "_parent", parent)

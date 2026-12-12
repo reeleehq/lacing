@@ -1075,9 +1075,15 @@ class PostgresStore:
 
     def extend(self, annotations: Iterable[Annotation]) -> None:
         """Add several annotations at once."""
-        with self._refusing(), self._transaction():
-            for ann in annotations:
-                self._do_add(ann)
+        try:
+            with self._refusing(), self._transaction():
+                for ann in annotations:
+                    self._do_add(ann)
+        except self._psycopg.errors.ExclusionViolation as exc:
+            raise TierOverlapError(
+                "an annotation of the batch would overlap an existing one in a "
+                "tier with an active no-overlap constraint (nothing was added)"
+            ) from exc
 
     @contextmanager
     def _cursor(self):
