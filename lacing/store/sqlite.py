@@ -56,7 +56,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.store.base import StoreRefusedError
+from lacing.store.base import StoreRefusedError, require_acyclic_parent
 from lacing.store.locking import NamedLocks, file_lock, sidecar_lock_path
 from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import RationalTime, TimeInterval
@@ -162,7 +162,12 @@ def _refusing():
     try:
         yield
     except sqlite3.IntegrityError as exc:
-        raise SqliteStoreRefusedError(f"store refused: {exc}") from exc
+        refused = SqliteStoreRefusedError(f"store refused: {exc}")
+        # A caller that still catches sqlite3.IntegrityError reads these (lacing#245).
+        for attr in ("sqlite_errorcode", "sqlite_errorname"):
+            if hasattr(exc, attr):
+                setattr(refused, attr, getattr(exc, attr))
+        raise refused from exc
 
 
 class SqliteStore:
@@ -324,8 +329,10 @@ class SqliteStore:
     # --- tier registry --------------------------------------------------
 
     def add_tier(self, tier: Tier) -> None:
-        """Register a tier; :class:`StoreRefusedError` for a parent it lacks."""
+        """Register a tier, replacing one of the same name;
+        :class:`StoreRefusedError` for a parent it lacks or a parent cycle."""
         with self._lock, _refusing():
+            require_acyclic_parent(tier, self.get_tier)
             self._conn.execute(
                 "INSERT INTO tiers (name, stereotype, parent, metadata) "
                 "VALUES (?, ?, ?, ?) "
@@ -662,7 +669,7 @@ class SqliteStore:
     def extend(self, annotations: Iterable[Annotation]) -> None:
         """Add several annotations at once."""
         # Batch insert inside a single transaction for throughput.
-        with self._lock:
+        with self._lock, _refusing():
             cur = self._conn.cursor()
             cur.execute("BEGIN")
             try:

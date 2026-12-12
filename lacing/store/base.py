@@ -32,6 +32,36 @@ class StoreRefusedError(ValueError):
     """
 
 
+def require_acyclic_parent(tier: Tier, get_tier) -> None:
+    """Raise :class:`StoreRefusedError` if registering ``tier`` would close a
+    parent cycle (lacing#244): walking up from its parent, through the tiers
+    ``get_tier`` (name -> :class:`Tier` or ``None``) knows, must never meet it.
+
+    >>> from lacing.tier import Tier, TierStereotype
+    >>> a = Tier("a")
+    >>> b = Tier("b", stereotype=TierStereotype.INCLUDED_IN, parent="a")
+    >>> known = {"a": a, "b": b}
+    >>> require_acyclic_parent(Tier("c", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+    >>> require_acyclic_parent(
+    ...     Tier("a", stereotype=TierStereotype.INCLUDED_IN, parent="b"), known.get)
+    Traceback (most recent call last):
+    ...
+    lacing.store.base.StoreRefusedError: store refused: tier 'a' cannot descend from itself: a -> b -> a
+    """
+    chain, cursor = [tier.name], tier.parent
+    while cursor is not None:
+        chain.append(cursor)
+        if cursor == tier.name:
+            raise StoreRefusedError(
+                f"store refused: tier {tier.name!r} cannot descend from itself: "
+                + " -> ".join(chain)
+            )
+        if len(chain) > 10_000:  # a cycle that does not pass through ``tier``
+            break
+        known = get_tier(cursor)
+        cursor = known.parent if known is not None else None
+
+
 @runtime_checkable
 class IntervalAnnotationStore(Protocol):
     """Protocol for any interval-keyed annotation store.
