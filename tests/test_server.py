@@ -1056,3 +1056,111 @@ def test_every_store_refusal_is_one_typed_error():
     # Still what a caller caught before: a ValueError, and SQLite's own error.
     assert isinstance(caught.value, ValueError)
     assert isinstance(caught.value, sqlite3.IntegrityError)
+
+
+def test_post_tier_never_silently_replaces_another_definition(client):
+    """lacing#244: a second POST of the same name with another definition is a 409;
+    the same definition again stays harmless."""
+    words = {"name": "words", "stereotype": "NONE"}
+    assert client.post("/tiers", json=words).status_code == 201
+    assert client.post("/tiers", json=words).status_code == 201
+    other = {"name": "words", "stereotype": "NONE", "metadata": {"k": 1}}
+    response = client.post("/tiers", json=other)
+    assert response.status_code == 409, response.text
+    assert client.get("/tiers/words").json()["metadata"] == {}
+
+
+def test_a_tier_cannot_be_its_own_parent(client):
+    """lacing#244: refused as the client's request (422), not stored."""
+    body = {"name": "s", "stereotype": "INCLUDED_IN", "parent": "s"}
+    response = client.post("/tiers", json=body)
+    assert response.status_code == 422, response.text
+    assert client.get("/tiers/s").status_code == 404
+
+
+def test_a_stored_self_parent_tier_still_reads(tmp_path):
+    """A row an older build wrote (s -> s) must stay readable: only writes refuse."""
+    import sqlite3
+
+    from lacing.store import SqliteStore
+
+    path = str(tmp_path / "old.sqlite")
+    store = SqliteStore(path)
+    store.close()
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "INSERT INTO tiers (name, stereotype, parent, metadata) "
+        "VALUES ('s', 'INCLUDED_IN', 's', '{}')"
+    )
+    conn.commit()
+    conn.close()
+    assert [t.name for t in SqliteStore(path).tiers()] == ["s"]
+
+
+@pytest.mark.parametrize("backend", ["memory", "mapping", "sqlite"])
+def test_a_parent_cycle_is_refused_by_every_store(backend):
+    """lacing#244: two tiers may not be each other's parent."""
+    from lacing.store import SqliteStore, StoreRefusedError
+    from lacing.store.mapping import MappingStore
+    from lacing.store.memory import MemoryStore
+    from lacing.tier import Tier, TierStereotype
+
+    store = {
+        "memory": MemoryStore,
+        "mapping": lambda: MappingStore({}),
+        "sqlite": lambda: SqliteStore(":memory:"),
+    }[backend]()
+    included = TierStereotype.INCLUDED_IN
+    store.add_tier(Tier("words"))
+    store.add_tier(Tier("c", stereotype=included, parent="words"))
+    with pytest.raises(StoreRefusedError, match="descend from itself"):
+        store.add_tier(Tier("words", stereotype=included, parent="c"))
+    assert store.get_tier("words").parent is None
+
+
+def test_sqlite_refusal_keeps_the_sqlite_error_attributes():
+    """lacing#245: a caller still catching sqlite3.IntegrityError reads these."""
+    import sqlite3
+
+    from lacing.store import SqliteStore
+    from lacing.tier import Tier, TierStereotype
+
+    store = SqliteStore(":memory:")
+    child = Tier("c", stereotype=TierStereotype.INCLUDED_IN, parent="nowhere")
+    with pytest.raises(sqlite3.IntegrityError) as caught:
+        store.add_tier(child)
+    original = caught.value.__cause__
+    # Python before 3.11 has no such attributes: then there is nothing to copy.
+    for attr in ("sqlite_errorcode", "sqlite_errorname"):
+        assert getattr(caught.value, attr, None) == getattr(original, attr, None)
+    if hasattr(original, "sqlite_errorname"):
+        assert caught.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+
+
+def test_sqlite_extend_raises_the_typed_refusal():
+    """lacing#245: extend is wrapped as add is, and the batch is rolled back."""
+    from uuid import uuid4
+
+    from lacing.model import Annotation, MediaRef, Provenance
+    from lacing.store import SqliteStore, StoreRefusedError
+    from lacing.time import RationalTime, TimeInterval
+
+    store = SqliteStore(":memory:")
+    ann = Annotation(
+        id=uuid4(),
+        tier="nowhere",
+        reference=MediaRef(
+            asset_id="blake3:test",
+            interval=TimeInterval(RationalTime(0), RationalTime(1)),
+        ),
+        body={"text": "x"},
+        body_schema_uri="annot://schema/word/v1",
+        provenance=Provenance(
+            was_generated_by="user:test",
+            was_attributed_to="test",
+            generated_at_time=RationalTime(0),
+        ),
+    )
+    with pytest.raises(StoreRefusedError):
+        store.extend([ann])
+    assert len(list(store)) == 0

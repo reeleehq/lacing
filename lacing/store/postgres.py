@@ -83,7 +83,7 @@ from lacing.model import (
     Provenance,
     Reference,
 )
-from lacing.store.base import StoreRefusedError
+from lacing.store.base import StoreRefusedError, require_acyclic_parent
 from lacing.store.locking import advisory_lock_id
 from lacing.tier import Tier, TierStereotype, TierInUseError, require_unused
 from lacing.time import LossyTimeConversionError, RationalTime, TimeInterval
@@ -595,6 +595,10 @@ class PostgresStore:
     def add_tier(self, tier: Tier, *, enforce_no_overlap: bool = False) -> None:
         """Add or update a tier.
 
+        Replaces a tier of the same name. :class:`StoreRefusedError` for a
+        parent it lacks, a parent cycle, or ``enforce_no_overlap`` on a tier
+        whose annotations already overlap (nothing is written then).
+
         Args:
             tier: Tier definition.
             enforce_no_overlap: If True, install a per-tier ``EXCLUDE USING
@@ -602,57 +606,68 @@ class PostgresStore:
                 this tier. Required for proper TIME_SUBDIVISION enforcement.
                 Cannot be toggled after the tier has annotations.
         """
+        require_acyclic_parent(tier, self.get_tier)
+        try:
+            # One transaction: a refusal below leaves no tier row behind (lacing#245).
+            with self._transaction(), self._cursor() as cur, self._refusing():
+                self._write_tier(cur, tier, enforce_no_overlap)
+        except self._psycopg.errors.ExclusionViolation as exc:
+            raise StoreRefusedError(
+                f"store refused: tier {tier.name!r} already has overlapping "
+                "annotations, so no-overlap cannot be enforced on it"
+            ) from exc
+
+    def _write_tier(self, cur, tier: Tier, enforce_no_overlap: bool) -> None:
+        """The statements of :meth:`add_tier`, on ``cur``."""
         sql = self._sql
+        cur.execute(
+            "INSERT INTO tiers "
+            "  (owner_id, project_id, name, stereotype, parent, metadata, "
+            "   enforce_no_overlap) "
+            "VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s) "
+            "ON CONFLICT(owner_id, project_id, name) DO UPDATE SET "
+            "  stereotype = EXCLUDED.stereotype, "
+            "  parent     = EXCLUDED.parent, "
+            "  metadata   = EXCLUDED.metadata, "
+            "  enforce_no_overlap = EXCLUDED.enforce_no_overlap",
+            (
+                self._owner_id,
+                self._project_id,
+                tier.name,
+                tier.stereotype.value,
+                tier.parent,
+                json.dumps(tier.metadata),
+                enforce_no_overlap,
+            ),
+        )
 
-        with self._cursor() as cur, self._refusing():
-            cur.execute(
-                "INSERT INTO tiers "
-                "  (owner_id, project_id, name, stereotype, parent, metadata, "
-                "   enforce_no_overlap) "
-                "VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s) "
-                "ON CONFLICT(owner_id, project_id, name) DO UPDATE SET "
-                "  stereotype = EXCLUDED.stereotype, "
-                "  parent     = EXCLUDED.parent, "
-                "  metadata   = EXCLUDED.metadata, "
-                "  enforce_no_overlap = EXCLUDED.enforce_no_overlap",
-                (
-                    self._owner_id,
-                    self._project_id,
-                    tier.name,
-                    tier.stereotype.value,
-                    tier.parent,
-                    json.dumps(tier.metadata),
-                    enforce_no_overlap,
-                ),
+        # Constraint name is unique per (owner, project, tier) so one
+        # project's no-overlap rule never blocks another's annotations.
+        constraint_name = self._exclusion_constraint_name(tier.name)
+        existing = cur.execute(
+            "SELECT 1 FROM pg_constraint WHERE conname = %s",
+            (constraint_name,),
+        ).fetchone()
+
+        if enforce_no_overlap and not existing:
+            # Partial EXCLUDE constraint scoped to this tenant + tier.
+            stmt = sql.SQL(
+                "ALTER TABLE annotations "
+                "ADD CONSTRAINT {name} EXCLUDE USING GIST (span WITH &&) "
+                "WHERE (owner_id = {owner} AND project_id = {project} "
+                "       AND tier = {tier_lit})"
+            ).format(
+                name=sql.Identifier(constraint_name),
+                owner=sql.Literal(self._owner_id),
+                project=sql.Literal(self._project_id),
+                tier_lit=sql.Literal(tier.name),
             )
-
-            # Constraint name is unique per (owner, project, tier) so one
-            # project's no-overlap rule never blocks another's annotations.
-            constraint_name = self._exclusion_constraint_name(tier.name)
-            existing = cur.execute(
-                "SELECT 1 FROM pg_constraint WHERE conname = %s",
-                (constraint_name,),
-            ).fetchone()
-
-            if enforce_no_overlap and not existing:
-                # Partial EXCLUDE constraint scoped to this tenant + tier.
-                stmt = sql.SQL(
-                    "ALTER TABLE annotations "
-                    "ADD CONSTRAINT {name} EXCLUDE USING GIST (span WITH &&) "
-                    "WHERE (owner_id = {owner} AND project_id = {project} "
-                    "       AND tier = {tier_lit})"
-                ).format(
-                    name=sql.Identifier(constraint_name),
-                    owner=sql.Literal(self._owner_id),
-                    project=sql.Literal(self._project_id),
-                    tier_lit=sql.Literal(tier.name),
-                )
-                cur.execute(stmt)
-            elif not enforce_no_overlap and existing:
-                stmt = sql.SQL("ALTER TABLE annotations DROP CONSTRAINT {name}").format(
-                    name=sql.Identifier(constraint_name),
-                )
-                cur.execute(stmt)
+            cur.execute(stmt)
+        elif not enforce_no_overlap and existing:
+            stmt = sql.SQL("ALTER TABLE annotations DROP CONSTRAINT {name}").format(
+                name=sql.Identifier(constraint_name),
+            )
+            cur.execute(stmt)
 
     def remove_tier(self, name: str) -> Tier | None:
         """Unregister an unused tier; return it, or ``None`` if absent.
@@ -1060,9 +1075,15 @@ class PostgresStore:
 
     def extend(self, annotations: Iterable[Annotation]) -> None:
         """Add several annotations at once."""
-        with self._transaction():
-            for ann in annotations:
-                self._do_add(ann)
+        try:
+            with self._refusing(), self._transaction():
+                for ann in annotations:
+                    self._do_add(ann)
+        except self._psycopg.errors.ExclusionViolation as exc:
+            raise TierOverlapError(
+                "an annotation of the batch would overlap an existing one in a "
+                "tier with an active no-overlap constraint (nothing was added)"
+            ) from exc
 
     @contextmanager
     def _cursor(self):

@@ -19,6 +19,7 @@ from intervaltree import Interval, IntervalTree
 
 from lacing.allen import PREDICATE_BY_RELATION, AllenRelation
 from lacing.model import Annotation
+from lacing.store.base import require_acyclic_parent
 from lacing.store.locking import NamedLocks
 from lacing.tier import Tier, require_unused
 from lacing.time import TimeInterval
@@ -296,7 +297,10 @@ class MemoryStore:
         return iter(self._tiers.values())
 
     def add_tier(self, tier: Tier) -> None:
-        """Register a tier."""
+        """Register a tier; replaces one of the same name.
+
+        :class:`StoreRefusedError` for a parent cycle."""
+        require_acyclic_parent(tier, self._tiers.get)
         self._tiers[tier.name] = tier
 
     def remove_tier(self, name: str) -> Tier | None:

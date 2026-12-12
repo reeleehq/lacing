@@ -75,6 +75,15 @@ def create_tier(
             )
         except ValueError as exc:  # the tier's own rules (Tier.__init__)
             raise HTTPException(_UNPROCESSABLE, detail=f"tier refused: {exc}") from exc
+        # POST creates: it never silently replaces a tier of another definition
+        # (lacing#244). Posting the same tier again stays harmless.
+        existing = store.get_tier(tier.name)
+        if existing is not None and existing != tier:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail=f"tier {tier.name!r} already exists with another definition; "
+                "delete it first to replace it",
+            )
         try:
             store.add_tier(tier)
         except StoreRefusedError as exc:

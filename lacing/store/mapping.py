@@ -59,7 +59,7 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from lacing.model import Annotation
-from lacing.store.base import StoreRefusedError
+from lacing.store.base import StoreRefusedError, require_acyclic_parent
 from lacing.store.locking import NamedLocks
 from lacing.store.memory import MemoryStore
 from lacing.store.memory import _key as _bucket_key
@@ -264,8 +264,11 @@ class MappingStore(MemoryStore):
     # --- tier registry --------------------------------------------------------
 
     def add_tier(self, tier: Tier) -> None:
-        """Register a tier."""
+        """Register a tier; replaces one of the same name.
+
+        :class:`StoreRefusedError` for a parent cycle."""
         merged = {t.name: t for t in self.tiers()}
+        require_acyclic_parent(tier, merged.get)
         merged[tier.name] = tier
         self._put_tiers(merged.values())
         super().add_tier(tier)
