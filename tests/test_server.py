@@ -1129,8 +1129,12 @@ def test_sqlite_refusal_keeps_the_sqlite_error_attributes():
     child = Tier("c", stereotype=TierStereotype.INCLUDED_IN, parent="nowhere")
     with pytest.raises(sqlite3.IntegrityError) as caught:
         store.add_tier(child)
-    assert caught.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
-    assert caught.value.sqlite_errorcode
+    original = caught.value.__cause__
+    # Python before 3.11 has no such attributes: then there is nothing to copy.
+    for attr in ("sqlite_errorcode", "sqlite_errorname"):
+        assert getattr(caught.value, attr, None) == getattr(original, attr, None)
+    if hasattr(original, "sqlite_errorname"):
+        assert caught.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
 
 
 def test_sqlite_extend_raises_the_typed_refusal():
