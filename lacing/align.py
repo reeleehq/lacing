@@ -130,8 +130,15 @@ def drop_blank_words(words: Iterable[Mapping]) -> list[dict]:
     return [dict(w) for w in words if str(w.get("text", "")).strip()]
 
 
+#: The apostrophes a word may hold (straight, curly, modifier letter); all compare as ``'``.
+_APOSTROPHES = "'’‘ʼ"
+
+
 def _normalize(token: str) -> str:
-    return unicodedata.normalize("NFC", token).lower().strip("'’-")
+    text = unicodedata.normalize("NFC", token).lower()
+    for mark in _APOSTROPHES[1:]:
+        text = text.replace(mark, "'")
+    return text.strip("'-")
 
 
 def _word_spans(text: str) -> list[tuple[int, int]]:
@@ -141,7 +148,11 @@ def _word_spans(text: str) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     start = None
     for i, ch in enumerate(text + " "):
-        inside = ch.isalnum() or ch in "'’" or unicodedata.category(ch)[0] == "M"
+        inside = (
+            ch.isalnum()
+            or ch in _APOSTROPHES
+            or (start is not None and unicodedata.category(ch)[0] == "M")  # a mark continues
+        )
         if inside and start is None:
             start = i
         elif not inside and start is not None:
@@ -309,8 +320,11 @@ def token_match(
         while j < len(flat) and j not in matched:
             j += 1
         before = times[i - 1][1] if i else 0.0
-        after = matched[j][0] if j < len(flat) else (end_of if end_of is not None else before)
-        after = max(after, before)
+        if j < len(flat):
+            after = matched[j][0]
+            before = min(before, after)  # overlapping words: never start past the next one
+        else:
+            after = max(end_of if end_of is not None else before, before)
         step = min((after - before) / (j - i), max_word_s)
         if i == 0 and j < len(flat):  # a leading gap sits against the first match
             before = max(after - step * (j - i), 0.0)

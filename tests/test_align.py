@@ -221,3 +221,25 @@ def test_a_bad_duration_or_limit_is_refused_or_read_as_unknown():
             align_lyrics(text, asset_id="a", words=words, **bad)
     late = align_lyrics("go", asset_id="a", words=_words(("go", 50, 51)), duration_s=10)
     assert late.spans[1].time.kind == "interpolated"  # heard after the song ended
+
+
+def test_curly_apostrophes_match_straight_ones_and_crlf_offsets_are_exact():
+    text = "don\u2019t stop\r\nok"
+    heard = _words(("don't", 0, 1), ("stop", 1, 2), ("ok", 2, 3))
+    track = align_lyrics(text, asset_id="a", words=heard)
+    assert {s.time.kind for s in _spans(track, "word")} == {"measured"}
+    assert [text[slice(*s.chars)] for s in _spans(track, "line")] == ["don\u2019t stop", "ok"]
+
+
+def test_a_mishear_is_only_looked_for_between_the_exact_anchors():
+    heard = _words(("uh", 0, 1), ("stop", 2, 3), ("lave", 4, 5))
+    track = align_lyrics("love stop", asset_id="a", words=heard)
+    kinds = {track.text[slice(*s.chars)]: s.time.kind for s in _spans(track, "word")}
+    assert kinds == {"love": "interpolated", "stop": "measured"}  # lave is past the anchor
+
+
+def test_overlapping_transcript_words_keep_siblings_in_start_order():
+    heard = _words(("one", 0, 3), ("three", 1, 2))
+    track = align_lyrics("one two three", asset_id="a", words=heard)
+    starts = [s.start_ms for s in _spans(track, "word")]
+    assert starts == sorted(starts)
