@@ -579,8 +579,8 @@ rewritten (lacing#192), so a re-put does not repair a same-size blob
 whose bytes went bad on disk; [`verify_blobs()`](#lacing.artifact_store.ArtifactStore.verify_blobs) finds such a blob
 and [`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
 Delegates to [`put_blob_stream()`](#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is one write path for new
-blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob),
-which overwrites a bad one, is the only other.
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](#lacing.artifact_store.ArtifactStore.repair_blob), which
+overwrites a bad one, goes through the same dol write path.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -627,22 +627,24 @@ their `__setitem__` is the atomicity story there.
 
 Rewrite blob `content_hash` with `data` if its stored bytes are bad.
 
-`data` must hash to `content_hash` (`ValueError` otherwise), so a
-repair can only ever put back the right bytes. Returns `False` when
-the stored blob already hashes to its name (nothing written), `True`
-when it was missing or corrupt and has been rewritten. On a filesystem
-store the rewrite is atomic (`dol.atomic_write`: a reader sees the
-old bytes or the new, never a mix), synced to disk, with the blob file
-mode; a symlink under the blob’s name is replaced by a file rather than
-written through. That check is point-in-time, like [`blob_path()`](#lacing.artifact_store.ArtifactStore.blob_path)’s:
-a party that can write into the blob folder could plant a link again
-between it and the write.
+`data` is the whole blob as bytes, or an iterable of chunks (a video need not
+be held in memory, as for [`put_blob_stream()`](#lacing.artifact_store.ArtifactStore.put_blob_stream)). It must hash to
+`content_hash` (`ValueError` otherwise, nothing written; an iterable is only checked
+when a write happens), so a repair can only ever put back the right bytes. Returns `False` when the stored blob already hashes
+to its name (nothing written, a chunk iterable is not consumed), `True` when it
+was missing or corrupt and has been rewritten. On a filesystem store the rewrite
+goes through the one write path of [`put_blob_stream()`](#lacing.artifact_store.ArtifactStore.put_blob_stream)
+(`dol.write_content_addressed`, `keep_existing="if_hash_matches"`): the chunks
+are staged in a same-folder temp and renamed over the name, so a reader sees the old
+bytes or the new, never a mix, and whatever sits under the name, a symlink included,
+is replaced itself by the rename and never written through, with no window between
+a check and a write. The file is synced to disk and has the blob file mode.
 
 ```pycon
 >>> store = ArtifactStore.in_memory()
 >>> h = store.put_blob(b"hello")
 >>> store.blobs[h] = b"hellO"  # went bad
->>> store.repair_blob(h, b"hello"), store.get_blob(h)
+>>> store.repair_blob(h, [b"he", b"llo"]), store.get_blob(h)
 (True, b'hello')
 >>> store.repair_blob(h, b"hello")
 False

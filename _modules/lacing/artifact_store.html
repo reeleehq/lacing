@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b06a6486"></script>
+    <script src="../../_static/documentation_options.js?v=8792eeec"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.145" />
+  <meta name="docsearch:version" content="0.0.146" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -784,6 +784,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">dir_made</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol.atomic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">TEMP_NAME_PATTERN</span><span class="p">,</span>
+    <span class="n">ContentNameMismatch</span><span class="p">,</span>
     <span class="n">atomic_write</span><span class="p">,</span>
     <span class="n">interrupted_writes</span> <span class="k">as</span> <span class="n">dol_interrupted_writes</span><span class="p">,</span>
     <span class="n">write_content_addressed</span><span class="p">,</span>
@@ -1399,8 +1400,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        whose bytes went bad on disk; :meth:`verify_blobs` finds such a blob</span>
 <span class="sd">        and :meth:`repair_blob` rewrites it. Its file mode is kept too.</span>
 <span class="sd">        Delegates to :meth:`put_blob_stream` so there is one write path for new</span>
-<span class="sd">        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`,</span>
-<span class="sd">        which overwrites a bad one, is the only other.</span>
+<span class="sd">        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`, which</span>
+<span class="sd">        overwrites a bad one, goes through the same dol write path.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            RuntimeError: no blob store is configured.</span>
@@ -1690,24 +1691,26 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="ArtifactStore.repair_blob">
 <a class="viewcode-back" href="../../_autosummary/lacing.artifact_store.html#lacing.ArtifactStore.repair_blob">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">repair_blob</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">repair_blob</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Rewrite blob ``content_hash`` with ``data`` if its stored bytes are bad.</span>
 
-<span class="sd">        ``data`` must hash to ``content_hash`` (``ValueError`` otherwise), so a</span>
-<span class="sd">        repair can only ever put back the right bytes. Returns ``False`` when</span>
-<span class="sd">        the stored blob already hashes to its name (nothing written), ``True``</span>
-<span class="sd">        when it was missing or corrupt and has been rewritten. On a filesystem</span>
-<span class="sd">        store the rewrite is atomic (``dol.atomic_write``: a reader sees the</span>
-<span class="sd">        old bytes or the new, never a mix), synced to disk, with the blob file</span>
-<span class="sd">        mode; a symlink under the blob's name is replaced by a file rather than</span>
-<span class="sd">        written through. That check is point-in-time, like :meth:`blob_path`'s:</span>
-<span class="sd">        a party that can write into the blob folder could plant a link again</span>
-<span class="sd">        between it and the write.</span>
+<span class="sd">        ``data`` is the whole blob as bytes, or an iterable of chunks (a video need not</span>
+<span class="sd">        be held in memory, as for :meth:`put_blob_stream`). It must hash to</span>
+<span class="sd">        ``content_hash`` (``ValueError`` otherwise, nothing written; an iterable is only checked</span>
+<span class="sd">        when a write happens), so a repair can only ever put back the right bytes. Returns ``False`` when the stored blob already hashes</span>
+<span class="sd">        to its name (nothing written, a chunk iterable is not consumed), ``True`` when it</span>
+<span class="sd">        was missing or corrupt and has been rewritten. On a filesystem store the rewrite</span>
+<span class="sd">        goes through the one write path of :meth:`put_blob_stream`</span>
+<span class="sd">        (``dol.write_content_addressed``, ``keep_existing="if_hash_matches"``): the chunks</span>
+<span class="sd">        are staged in a same-folder temp and renamed over the name, so a reader sees the old</span>
+<span class="sd">        bytes or the new, never a mix, and whatever sits under the name, a symlink included,</span>
+<span class="sd">        is replaced itself by the rename and never written through, with no window between</span>
+<span class="sd">        a check and a write. The file is synced to disk and has the blob file mode.</span>
 
 <span class="sd">        &gt;&gt;&gt; store = ArtifactStore.in_memory()</span>
 <span class="sd">        &gt;&gt;&gt; h = store.put_blob(b"hello")</span>
 <span class="sd">        &gt;&gt;&gt; store.blobs[h] = b"hellO"  # went bad</span>
-<span class="sd">        &gt;&gt;&gt; store.repair_blob(h, b"hello"), store.get_blob(h)</span>
+<span class="sd">        &gt;&gt;&gt; store.repair_blob(h, [b"he", b"llo"]), store.get_blob(h)</span>
 <span class="sd">        (True, b'hello')</span>
 <span class="sd">        &gt;&gt;&gt; store.repair_blob(h, b"hello")</span>
 <span class="sd">        False</span>
@@ -1717,21 +1720,33 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            RuntimeError: no blob store is configured.</span>
 <span class="sd">            OSError: something other than a file holds the name (a folder).</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">!=</span> <span class="n">content_hash</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data does not hash to </span><span class="si">{</span><span class="n">content_hash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">blobs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"ArtifactStore has no blob store configured."</span><span class="p">)</span>
+        <span class="n">whole</span> <span class="o">=</span> <span class="n">data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">,</span> <span class="nb">memoryview</span><span class="p">))</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">whole</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">whole</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">!=</span> <span class="n">content_hash</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data does not hash to </span><span class="si">{</span><span class="n">content_hash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stored_sha256</span><span class="p">(</span><span class="n">content_hash</span><span class="p">)</span> <span class="o">==</span> <span class="n">content_hash</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">chunks</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bytes</span><span class="p">(</span><span class="n">whole</span><span class="p">)]</span> <span class="k">if</span> <span class="n">whole</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span>
         <span class="n">rootdir</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blobs</span><span class="p">,</span> <span class="s2">"rootdir"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">rootdir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">blobs</span><span class="p">[</span><span class="n">content_hash</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="k">if</span> <span class="n">rootdir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># no filesystem: assigning is the atomicity story</span>
+            <span class="n">buf</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">!=</span> <span class="n">content_hash</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data does not hash to </span><span class="si">{</span><span class="n">content_hash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">blobs</span><span class="p">[</span><span class="n">content_hash</span><span class="p">]</span> <span class="o">=</span> <span class="n">buf</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">rootdir</span><span class="p">)</span> <span class="o">/</span> <span class="n">content_hash</span>  <span class="c1"># a hex digest: a flat name</span>
-        <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">():</span>
-            <span class="n">target</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># the link only: atomic_write follows one</span>
-        <span class="k">with</span> <span class="n">dir_made</span><span class="p">(</span><span class="n">rootdir</span><span class="p">):</span>  <span class="c1"># the blob folder may be gone, as put_blob allows</span>
-            <span class="n">atomic_write</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">perms</span><span class="o">=</span><span class="n">_BLOB_MODE</span><span class="p">,</span> <span class="n">fsync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">dir_made</span><span class="p">(</span><span class="n">rootdir</span><span class="p">):</span>  <span class="c1"># the blob folder may be gone, as put_blob allows</span>
+                <span class="n">write_content_addressed</span><span class="p">(</span>
+                    <span class="n">rootdir</span><span class="p">,</span>
+                    <span class="n">chunks</span><span class="p">,</span>
+                    <span class="n">keep_existing</span><span class="o">=</span><span class="s2">"if_hash_matches"</span><span class="p">,</span>
+                    <span class="n">expect_name</span><span class="o">=</span><span class="n">content_hash</span><span class="p">,</span>
+                    <span class="n">perms</span><span class="o">=</span><span class="n">_BLOB_MODE</span><span class="p">,</span>
+                    <span class="n">fsync</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="p">)</span>
+        <span class="k">except</span> <span class="n">ContentNameMismatch</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># the chunks hash to something else</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data does not hash to </span><span class="si">{</span><span class="n">content_hash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 
 

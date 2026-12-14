@@ -1,4 +1,4 @@
-> built 2026-12-14 02:32 UTC from a3d9cdd (main) · lacing 0.0.145. Details: build_info.json
+> built 2026-12-14 02:55 UTC from dbf366e (main) · lacing 0.0.146. Details: build_info.json
 
 # index.html.md
 
@@ -3430,8 +3430,8 @@ rewritten (lacing#192), so a re-put does not repair a same-size blob
 whose bytes went bad on disk; [`verify_blobs()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.verify_blobs) finds such a blob
 and [`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
 Delegates to [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream) so there is one write path for new
-blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob),
-which overwrites a bad one, is the only other.
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.repair_blob), which
+overwrites a bad one, goes through the same dol write path.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -3478,22 +3478,24 @@ their `__setitem__` is the atomicity story there.
 
 Rewrite blob `content_hash` with `data` if its stored bytes are bad.
 
-`data` must hash to `content_hash` (`ValueError` otherwise), so a
-repair can only ever put back the right bytes. Returns `False` when
-the stored blob already hashes to its name (nothing written), `True`
-when it was missing or corrupt and has been rewritten. On a filesystem
-store the rewrite is atomic (`dol.atomic_write`: a reader sees the
-old bytes or the new, never a mix), synced to disk, with the blob file
-mode; a symlink under the blob’s name is replaced by a file rather than
-written through. That check is point-in-time, like [`blob_path()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.blob_path)’s:
-a party that can write into the blob folder could plant a link again
-between it and the write.
+`data` is the whole blob as bytes, or an iterable of chunks (a video need not
+be held in memory, as for [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream)). It must hash to
+`content_hash` (`ValueError` otherwise, nothing written; an iterable is only checked
+when a write happens), so a repair can only ever put back the right bytes. Returns `False` when the stored blob already hashes
+to its name (nothing written, a chunk iterable is not consumed), `True` when it
+was missing or corrupt and has been rewritten. On a filesystem store the rewrite
+goes through the one write path of [`put_blob_stream()`](_autosummary/lacing.artifact_store.html.md#lacing.artifact_store.ArtifactStore.put_blob_stream)
+(`dol.write_content_addressed`, `keep_existing="if_hash_matches"`): the chunks
+are staged in a same-folder temp and renamed over the name, so a reader sees the old
+bytes or the new, never a mix, and whatever sits under the name, a symlink included,
+is replaced itself by the rename and never written through, with no window between
+a check and a write. The file is synced to disk and has the blob file mode.
 
 ```pycon
 >>> store = ArtifactStore.in_memory()
 >>> h = store.put_blob(b"hello")
 >>> store.blobs[h] = b"hellO"  # went bad
->>> store.repair_blob(h, b"hello"), store.get_blob(h)
+>>> store.repair_blob(h, [b"he", b"llo"]), store.get_blob(h)
 (True, b'hello')
 >>> store.repair_blob(h, b"hello")
 False
@@ -6515,8 +6517,8 @@ rewritten (lacing#192), so a re-put does not repair a same-size blob
 whose bytes went bad on disk; [`verify_blobs()`](_autosummary/lacing.html.md#lacing.ArtifactStore.verify_blobs) finds such a blob
 and [`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob) rewrites it. Its file mode is kept too.
 Delegates to [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream) so there is one write path for new
-blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob),
-which overwrites a bad one, is the only other.
+blobs, and therefore one atomicity story (lacing#25); [`repair_blob()`](_autosummary/lacing.html.md#lacing.ArtifactStore.repair_blob), which
+overwrites a bad one, goes through the same dol write path.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – no blob store is configured.
@@ -6563,22 +6565,24 @@ their `__setitem__` is the atomicity story there.
 
 Rewrite blob `content_hash` with `data` if its stored bytes are bad.
 
-`data` must hash to `content_hash` (`ValueError` otherwise), so a
-repair can only ever put back the right bytes. Returns `False` when
-the stored blob already hashes to its name (nothing written), `True`
-when it was missing or corrupt and has been rewritten. On a filesystem
-store the rewrite is atomic (`dol.atomic_write`: a reader sees the
-old bytes or the new, never a mix), synced to disk, with the blob file
-mode; a symlink under the blob’s name is replaced by a file rather than
-written through. That check is point-in-time, like [`blob_path()`](_autosummary/lacing.html.md#lacing.ArtifactStore.blob_path)’s:
-a party that can write into the blob folder could plant a link again
-between it and the write.
+`data` is the whole blob as bytes, or an iterable of chunks (a video need not
+be held in memory, as for [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream)). It must hash to
+`content_hash` (`ValueError` otherwise, nothing written; an iterable is only checked
+when a write happens), so a repair can only ever put back the right bytes. Returns `False` when the stored blob already hashes
+to its name (nothing written, a chunk iterable is not consumed), `True` when it
+was missing or corrupt and has been rewritten. On a filesystem store the rewrite
+goes through the one write path of [`put_blob_stream()`](_autosummary/lacing.html.md#lacing.ArtifactStore.put_blob_stream)
+(`dol.write_content_addressed`, `keep_existing="if_hash_matches"`): the chunks
+are staged in a same-folder temp and renamed over the name, so a reader sees the old
+bytes or the new, never a mix, and whatever sits under the name, a symlink included,
+is replaced itself by the rename and never written through, with no window between
+a check and a write. The file is synced to disk and has the blob file mode.
 
 ```pycon
 >>> store = ArtifactStore.in_memory()
 >>> h = store.put_blob(b"hello")
 >>> store.blobs[h] = b"hellO"  # went bad
->>> store.repair_blob(h, b"hello"), store.get_blob(h)
+>>> store.repair_blob(h, [b"he", b"llo"]), store.get_blob(h)
 (True, b'hello')
 >>> store.repair_blob(h, b"hello")
 False
@@ -15106,18 +15110,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-14 02:32 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdd</code></a> on branch <code>main</code>, for **lacing 0.0.145** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 02:55 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dbf366e531f284db56a381b6111dd26e6faec507"><code>dbf366e</code></a> on branch <code>main</code>, for **lacing 0.0.146** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.145) is behind the latest release on PyPI (0.0.146): `pip install lacing` gives newer code than these docs describe.
+- The documented version (0.0.146) is behind the latest release on PyPI (0.0.147): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dbf366e531f284db56a381b6111dd26e6faec507"><code>dbf366e531f284db56a381b6111dd26e6faec507</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -15128,9 +15132,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49198811388">49198811388</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49201365969">49201365969</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code> (in the history of the built commit) |
+| Event commit | <code>dbf366e531f284db56a381b6111dd26e6faec507</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -15155,13 +15159,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.146/">0.0.146</a>, newer than the documented version (0.0.145).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.147/">0.0.147</a>, newer than the documented version (0.0.146).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout a3d9cdda9d318e38e10dea09b98f094a0314615b
+git checkout dbf366e531f284db56a381b6111dd26e6faec507
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

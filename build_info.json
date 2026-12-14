@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-14T02:32:56Z",
+  "built_at": "2026-12-14T02:55:20Z",
   "package": {
     "name": "lacing",
-    "version": "0.0.145",
+    "version": "0.0.146",
     "display_name": "lacing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "a3d9cdda9d318e38e10dea09b98f094a0314615b",
-    "short_commit": "a3d9cdd",
+    "commit": "dbf366e531f284db56a381b6111dd26e6faec507",
+    "short_commit": "dbf366e",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/lacing",
-    "commit_url": "https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b",
+    "commit_url": "https://github.com/reeleehq/lacing/commit/dbf366e531f284db56a381b6111dd26e6faec507",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/lacing",
-    "sha": "a3d9cdda9d318e38e10dea09b98f094a0314615b",
+    "sha": "dbf366e531f284db56a381b6111dd26e6faec507",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "49198811388",
-    "run_url": "https://github.com/reeleehq/lacing/actions/runs/49198811388",
+    "run_id": "49201365969",
+    "run_url": "https://github.com/reeleehq/lacing/actions/runs/49201365969",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.146",
+    "latest": "0.0.147",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout a3d9cdda9d318e38e10dea09b98f094a0314615b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/lacing && cd lacing\ngit checkout dbf366e531f284db56a381b6111dd26e6faec507\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.145) is behind the latest release on PyPI (0.0.146): `pip install lacing` gives newer code than these docs describe."
+      "The documented version (0.0.146) is behind the latest release on PyPI (0.0.147): `pip install lacing` gives newer code than these docs describe."
     ]
   }
 }
