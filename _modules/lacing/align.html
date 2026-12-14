@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=6f884d2e"></script>
+    <script src="../../_static/documentation_options.js?v=8cac2a7c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.149" />
+  <meta name="docsearch:version" content="0.0.150" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -763,6 +763,14 @@ window.runMermaid = runMermaid;</script>
 <span class="n">DEFAULT_LOOKAHEAD</span> <span class="o">=</span> <span class="mi">6</span>
 <span class="c1">#: Confidence of an exact token match and of a one-letter mishear.</span>
 <span class="n">EXACT_CONFIDENCE</span><span class="p">,</span> <span class="n">CLOSE_CONFIDENCE</span> <span class="o">=</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.6</span>
+<span class="c1">#: Confidence of an exact match inside a run of words the lyric repeats (a chorus): the</span>
+<span class="c1">#: transcript alone cannot say which of the occurrences it caught.</span>
+<span class="n">REPEATED_CONFIDENCE</span> <span class="o">=</span> <span class="mf">0.5</span>
+<span class="c1">#: How much better (as a fraction of the song) an occurrence of a repeated run must fit</span>
+<span class="c1">#: its time than the one the matcher chose, for the run to be moved there.</span>
+<span class="n">RELOCATION_MARGIN</span> <span class="o">=</span> <span class="mf">0.1</span>
+<span class="c1">#: The shortest run of words whose repetition in the lyric makes its match ambiguous.</span>
+<span class="n">MIN_REPEATED_RUN</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="c1">#: The fastest a lyric is sung, in words a second (above the fastest rap verses): a match</span>
 <span class="c1">#: that leaves more lyric than the rest of the song could hold at this rate is wrong.</span>
 <span class="n">DEFAULT_MAX_WORDS_PER_S</span> <span class="o">=</span> <span class="mf">8.0</span>
@@ -949,6 +957,126 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_longest_increasing</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Indices of a longest increasing (``strict``) or non-decreasing subsequence of</span>
+<span class="sd">    ``values``: one bad value drops itself, not every value after it."""</span>
+    <span class="n">tails</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># index of the smallest tail of a run of each length</span>
+    <span class="n">previous</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">tails</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">lo</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">:</span>
+            <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="n">hi</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+            <span class="k">if</span> <span class="n">values</span><span class="p">[</span><span class="n">tails</span><span class="p">[</span><span class="n">mid</span><span class="p">]]</span> <span class="o">&lt;</span> <span class="n">v</span> <span class="ow">or</span> <span class="p">(</span><span class="ow">not</span> <span class="n">strict</span> <span class="ow">and</span> <span class="n">values</span><span class="p">[</span><span class="n">tails</span><span class="p">[</span><span class="n">mid</span><span class="p">]]</span> <span class="o">==</span> <span class="n">v</span><span class="p">):</span>
+                <span class="n">lo</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">hi</span> <span class="o">=</span> <span class="n">mid</span>
+        <span class="n">previous</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">tails</span><span class="p">[</span><span class="n">lo</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">lo</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">lo</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">tails</span><span class="p">):</span>
+            <span class="n">tails</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">tails</span><span class="p">[</span><span class="n">lo</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">at</span> <span class="o">=</span> <span class="n">tails</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">tails</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">while</span> <span class="n">at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
+        <span class="n">at</span> <span class="o">=</span> <span class="n">previous</span><span class="p">[</span><span class="n">at</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">out</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_occurrences</span><span class="p">(</span><span class="n">lyric</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">run</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Where in ``lyric`` the words of ``run`` occur one after the other, without</span>
+<span class="sd">    overlapping ("la la" occurs once in "la la la")."""</span>
+    <span class="n">size</span><span class="p">,</span> <span class="n">at</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">run</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">while</span> <span class="n">at</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lyric</span><span class="p">)</span> <span class="o">-</span> <span class="n">size</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">lyric</span><span class="p">[</span><span class="n">at</span> <span class="p">:</span> <span class="n">at</span> <span class="o">+</span> <span class="n">size</span><span class="p">]</span> <span class="o">==</span> <span class="n">run</span><span class="p">:</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
+            <span class="n">at</span> <span class="o">+=</span> <span class="n">size</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">at</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">found</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_runs</span><span class="p">(</span><span class="n">pairs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">"""``pairs`` (lyric index, transcript index) split into runs of consecutive words."""</span>
+    <span class="n">runs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">runs</span> <span class="ow">and</span> <span class="n">runs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">runs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">j</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">runs</span><span class="o">.</span><span class="n">append</span><span class="p">([(</span><span class="n">n</span><span class="p">,</span> <span class="n">j</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">runs</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_place_repeats</span><span class="p">(</span>
+    <span class="n">pairs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span>
+    <span class="n">lyric</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">heard</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span>
+    <span class="n">duration_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Resolve the runs of ``pairs`` that the lyric holds more than once (lacing#248).</span>
+
+<span class="sd">    The matcher gives such a run to the earliest occurrence. With ``duration_s`` it goes</span>
+<span class="sd">    instead to the occurrence whose lyric position fits its time in the song, unless</span>
+<span class="sd">    another run holds those words. Returns the pairs, in lyric order with increasing</span>
+<span class="sd">    transcript positions, and the lyric indices whose match stays ambiguous."""</span>
+    <span class="n">runs</span> <span class="o">=</span> <span class="n">_runs</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+    <span class="n">placed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">ambiguous</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="c1"># how often each repeated run was heard</span>
+    <span class="n">heard_times</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">candidates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">_occurrences</span><span class="p">(</span><span class="n">lyric</span><span class="p">,</span> <span class="p">[</span><span class="n">lyric</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">run</span><span class="p">])</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">run</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MIN_REPEATED_RUN</span>
+            <span class="k">else</span> <span class="p">[]</span>
+        <span class="p">)</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">run</span><span class="p">,</span> <span class="n">found</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[]))</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">lyric</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">run</span><span class="p">)</span>
+            <span class="n">heard_times</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">heard_times</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">fixed</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span> <span class="k">for</span> <span class="n">run</span><span class="p">,</span> <span class="n">found</span> <span class="ow">in</span> <span class="n">candidates</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">run</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">candidates</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">lyric</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">run</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">duration_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># between the run before it and the next run that is not itself a</span>
+                <span class="c1"># repeat, in the lyric, so a relocated chorus never overtakes a run</span>
+                <span class="c1"># that pins it (a later chorus is placed after it, in its turn)</span>
+                <span class="n">lo</span> <span class="o">=</span> <span class="n">placed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">placed</span> <span class="k">else</span> <span class="mi">0</span>
+                <span class="n">later</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="n">at</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span>
+                <span class="n">hi</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">later</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">len</span><span class="p">(</span><span class="n">lyric</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">later</span><span class="p">:</span>  <span class="c1"># leave room for the repeats that follow, before it</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+                        <span class="k">break</span>
+                    <span class="n">hi</span> <span class="o">-=</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                <span class="n">when</span> <span class="o">=</span> <span class="n">heard</span><span class="p">[</span><span class="n">run</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]][</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">duration_s</span>
+                <span class="n">fits</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="n">f</span>
+                    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span>
+                    <span class="k">if</span> <span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">f</span>
+                    <span class="ow">and</span> <span class="n">f</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">run</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">hi</span>
+                    <span class="ow">and</span> <span class="ow">not</span> <span class="nb">set</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">f</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">run</span><span class="p">)))</span> <span class="o">&amp;</span> <span class="n">fixed</span>
+                <span class="p">]</span>
+                <span class="n">misfit</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">f</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">lyric</span><span class="p">)</span> <span class="o">-</span> <span class="n">when</span><span class="p">)</span>  <span class="c1"># noqa: E731</span>
+                <span class="n">best</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">fits</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">misfit</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="n">best</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="n">misfit</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span> <span class="o">-</span> <span class="n">misfit</span><span class="p">(</span><span class="n">best</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">RELOCATION_MARGIN</span>
+                <span class="p">):</span>
+                    <span class="n">run</span> <span class="o">=</span> <span class="p">[(</span><span class="n">best</span> <span class="o">+</span> <span class="n">k</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">run</span><span class="p">)]</span>
+            <span class="c1"># a chorus heard as often as it is sung is not in doubt</span>
+            <span class="k">if</span> <span class="n">heard_times</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">):</span>
+                <span class="n">ambiguous</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">run</span><span class="p">)</span>
+        <span class="n">placed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
+    <span class="n">placed</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+    <span class="n">kept</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">_longest_increasing</span><span class="p">([</span><span class="n">j</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">placed</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">kept</span> <span class="ow">or</span> <span class="n">placed</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">kept</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]:</span>  <span class="c1"># one transcript word per lyric word</span>
+            <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">placed</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">kept</span><span class="p">,</span> <span class="n">ambiguous</span> <span class="o">&amp;</span> <span class="p">{</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">}</span>
+
+
 <span class="c1"># ── the built-in aligner ────────────────────────────────────────────────────</span>
 
 
@@ -1022,15 +1150,21 @@ window.runMermaid = runMermaid;</script>
         <span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
     <span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># flat index -&gt; start, end, conf</span>
     <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">heard</span><span class="p">]</span>
-    <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">SequenceMatcher</span><span class="p">(</span>
-            <span class="kc">None</span><span class="p">,</span> <span class="n">lyric</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">autojunk</span><span class="o">=</span><span class="kc">False</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">get_matching_blocks</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
-            <span class="nb">range</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">a</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">a</span> <span class="o">+</span> <span class="n">block</span><span class="o">.</span><span class="n">size</span><span class="p">),</span> <span class="nb">range</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">b</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">b</span> <span class="o">+</span> <span class="n">block</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
-        <span class="p">)</span>
-    <span class="p">]</span>
+    <span class="n">pairs</span><span class="p">,</span> <span class="n">ambiguous</span> <span class="o">=</span> <span class="n">_place_repeats</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">j</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">SequenceMatcher</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span> <span class="n">lyric</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">autojunk</span><span class="o">=</span><span class="kc">False</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">get_matching_blocks</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+                <span class="nb">range</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">a</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">a</span> <span class="o">+</span> <span class="n">block</span><span class="o">.</span><span class="n">size</span><span class="p">),</span>
+                <span class="nb">range</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">b</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">b</span> <span class="o">+</span> <span class="n">block</span><span class="o">.</span><span class="n">size</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">],</span>
+        <span class="n">lyric</span><span class="p">,</span>
+        <span class="n">heard</span><span class="p">,</span>
+        <span class="n">duration_s</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="c1"># exact matches in order, globally (an extra or missing transcript word cannot pull a</span>
     <span class="c1"># later word onto the wrong one); then one-letter mishears inside the gaps between them</span>
     <span class="n">anchors</span> <span class="o">=</span> <span class="p">[(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="o">*</span><span class="n">pairs</span><span class="p">,</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lyric</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">))]</span>
@@ -1043,13 +1177,17 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">matched</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">heard</span><span class="p">[</span><span class="n">at</span><span class="p">][</span><span class="mi">1</span><span class="p">:],</span> <span class="n">CLOSE_CONFIDENCE</span><span class="p">)</span>
                 <span class="n">cursor</span> <span class="o">=</span> <span class="n">at</span> <span class="o">+</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">n1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lyric</span><span class="p">):</span>
-            <span class="n">matched</span><span class="p">[</span><span class="n">n1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">heard</span><span class="p">[</span><span class="n">j1</span><span class="p">][</span><span class="mi">1</span><span class="p">:],</span> <span class="n">EXACT_CONFIDENCE</span><span class="p">)</span>
-    <span class="n">last_start</span> <span class="o">=</span> <span class="mf">0.0</span>
-    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">matched</span><span class="p">):</span>  <span class="c1"># a match that goes back in time is not one</span>
-        <span class="k">if</span> <span class="n">matched</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">last_start</span><span class="p">:</span>
+            <span class="n">matched</span><span class="p">[</span><span class="n">n1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="o">*</span><span class="n">heard</span><span class="p">[</span><span class="n">j1</span><span class="p">][</span><span class="mi">1</span><span class="p">:],</span>
+                <span class="n">REPEATED_CONFIDENCE</span> <span class="k">if</span> <span class="n">n1</span> <span class="ow">in</span> <span class="n">ambiguous</span> <span class="k">else</span> <span class="n">EXACT_CONFIDENCE</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">matched</span><span class="p">)</span>  <span class="c1"># keep the longest run that never goes back in time</span>
+    <span class="c1"># (run from the end, so that on a tie the earlier match is the one kept)</span>
+    <span class="n">negated</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">matched</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">order</span><span class="p">)]</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="p">{</span><span class="n">order</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">at</span><span class="p">]</span> <span class="k">for</span> <span class="n">at</span> <span class="ow">in</span> <span class="n">_longest_increasing</span><span class="p">(</span><span class="n">negated</span><span class="p">)}</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">:</span>
             <span class="k">del</span> <span class="n">matched</span><span class="p">[</span><span class="n">n</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">last_start</span> <span class="o">=</span> <span class="n">matched</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
 
     <span class="k">if</span> <span class="n">duration_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">max_words_per_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">matched</span><span class="p">):</span>

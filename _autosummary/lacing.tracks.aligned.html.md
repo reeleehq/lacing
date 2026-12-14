@@ -40,7 +40,7 @@ parent is the innermost enclosing span of a coarser level, and the text is the
 lines joined by newlines (else the words, or the syllables, joined by spaces),
 a finer span being located, in order, in its parent’s range (ignoring case).
 Spans come out in pre-order: a parent, then what it holds, siblings by start,
-then end, then level; the round trip is exact for a document in that order
+then text position (`chars`), then the longer first; the round trip is exact for a document in that order
 (the validator does not require it, so another order comes back reordered).
 A stored `parent_id` or `chars` an edit made inconsistent (a parent
 deleted, a span moved) is dropped on export, not an error.

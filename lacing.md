@@ -1,4 +1,4 @@
-> built 2026-12-14 13:20 UTC from 7f62b50 (main) · lacing 0.0.149. Details: build_info.json
+> built 2026-12-14 13:46 UTC from 67c3aa6 (main) · lacing 0.0.150. Details: build_info.json
 
 # index.html.md
 
@@ -14629,7 +14629,7 @@ parent is the innermost enclosing span of a coarser level, and the text is the
 lines joined by newlines (else the words, or the syllables, joined by spaces),
 a finer span being located, in order, in its parent’s range (ignoring case).
 Spans come out in pre-order: a parent, then what it holds, siblings by start,
-then end, then level; the round trip is exact for a document in that order
+then text position (`chars`), then the longer first; the round trip is exact for a document in that order
 (the validator does not require it, so another order comes back reordered).
 A stored `parent_id` or `chars` an edit made inconsistent (a parent
 deleted, a span moved) is dropped on export, not an error.
@@ -15141,16 +15141,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-14 13:20 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/7f62b5091676ef3a60091776ab605e0f584eda59"><code>7f62b50</code></a> on branch <code>main</code>, for **lacing 0.0.149** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 13:46 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/67c3aa61ba0039687e35652fa46fb123ab23420e"><code>67c3aa6</code></a> on branch <code>main</code>, for **lacing 0.0.150** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.150) is behind the latest release on PyPI (0.0.151): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/7f62b5091676ef3a60091776ab605e0f584eda59"><code>7f62b5091676ef3a60091776ab605e0f584eda59</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/67c3aa61ba0039687e35652fa46fb123ab23420e"><code>67c3aa61ba0039687e35652fa46fb123ab23420e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -15161,9 +15163,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49295245269">49295245269</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49300209055">49300209055</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>7f62b5091676ef3a60091776ab605e0f584eda59</code> (in the history of the built commit) |
+| Event commit | <code>67c3aa61ba0039687e35652fa46fb123ab23420e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -15188,13 +15190,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.149/">0.0.149</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.151/">0.0.151</a>, newer than the documented version (0.0.150).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 7f62b5091676ef3a60091776ab605e0f584eda59
+git checkout 67c3aa61ba0039687e35652fa46fb123ab23420e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
