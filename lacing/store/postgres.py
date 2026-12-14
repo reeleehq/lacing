@@ -263,6 +263,10 @@ def _safe_tier_id(name: str) -> str:
 # over the same DB share one pool.
 _POOLS: dict[str, Any] = {}
 
+#: Seconds a :meth:`PostgresStore.lock` waits for the pool to lend it a connection before
+#: opening its own.
+LOCK_POOL_WAIT_S = 0.5
+
 
 def get_pool(connection_string: str, **pool_kwargs):
     """Return a process-wide :class:`psycopg_pool.ConnectionPool` for a conninfo.
@@ -527,9 +531,16 @@ class PostgresStore:
         """
         lock_id = advisory_lock_id(self._owner_id, self._project_id, key)
         pool = self._pool if self._pooled else None
-        conn = pool.getconn() if pool is not None else self._psycopg.connect(
-            self._conninfo, autocommit=True
-        )
+        conn = None
+        if pool is not None:
+            # every pooled store holds one connection for its life, so a pool full of stores
+            # has none to lend: wait briefly, then open one for the call, as without a pool
+            try:
+                conn = pool.getconn(timeout=LOCK_POOL_WAIT_S)
+            except Exception:  # psycopg_pool.PoolTimeout (or a closed pool)
+                pool = None
+        if conn is None:
+            conn = self._psycopg.connect(self._conninfo, autocommit=True)
         was_autocommit = conn.autocommit
         released = False
         try:

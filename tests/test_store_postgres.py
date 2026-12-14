@@ -1051,6 +1051,18 @@ class TestLockConnectionFromThePool:
         with pooled.lock("k"):  # and the lock is free again
             pass
 
+    def test_a_pool_with_no_connection_to_lend_does_not_stall_the_lock(self, pooled, monkeypatch):
+        import lacing.store.postgres as pg
+
+        monkeypatch.setattr(pg, "LOCK_POOL_WAIT_S", 0.05)
+        held = [pooled._pool.getconn() for _ in range(pooled._pool.max_size - 1)]  # the store holds one
+        try:
+            with pooled.lock("k"):  # the pool is dry: it opens its own connection
+                pass
+        finally:
+            for c in held:
+                pooled._pool.putconn(c)
+
     def test_a_connection_whose_unlock_failed_is_discarded_not_pooled(self, pooled):
         borrowed = []
         real_get = pooled._pool.getconn

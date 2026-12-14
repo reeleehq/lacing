@@ -219,9 +219,17 @@ def test_a_slow_writer_of_one_database_does_not_stall_another_database(tmp_path)
         assert got_in.wait(PROMPT_SECS)  # another database: not held up
         # while a writer of the same data does wait
         again = threading.Event()
-        same = threading.Thread(target=lambda: (writing(one).__enter__(), again.set()), daemon=True)
+
+        def same_data():
+            with writing(one):
+                again.set()
+
+        same = threading.Thread(target=same_data, daemon=True)
         same.start()
         assert not again.wait(BLOCKED_SECS)
+        release.set()
+        assert again.wait(PROMPT_SECS)  # and gets in once the first is done
+        same.join(PROMPT_SECS)
     finally:
         release.set()
         one.close()
@@ -233,3 +241,29 @@ def test_stores_with_no_identity_share_the_one_in_process_lock():
 
     a, b = MemoryStore(), MemoryStore()
     assert store_identity(a) is None and write_lock_for(a) is write_lock is write_lock_for(b)
+
+
+def test_listing_the_trash_waits_for_a_writer_of_the_same_database(tmp_path):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from lacing.oplog import InMemoryOpLog
+    from lacing.server import create_app
+    from lacing.server.deps import get_oplog, get_store
+    from lacing.store.locking import writing
+
+    store = SqliteStore(tmp_path / "t.annot", check_same_thread=False)
+    app = create_app()
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = lambda: InMemoryOpLog()
+    client = TestClient(app)
+    answered = threading.Event()
+    try:
+        with writing(store):
+            t = threading.Thread(target=lambda: (client.get("/trash"), answered.set()), daemon=True)
+            t.start()
+            assert not answered.wait(BLOCKED_SECS)  # held by the writer
+        assert answered.wait(PROMPT_SECS)
+        t.join(PROMPT_SECS)
+    finally:
+        store.close()

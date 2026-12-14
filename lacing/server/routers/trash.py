@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from lacing.model import Annotation
 from lacing.server.deps import get_oplog, get_store, get_trash
-from lacing.store.locking import write_lock, writing
+from lacing.store.locking import write_lock_for, writing
 from lacing.server.etag import annotation_etag
 from lacing.server.trash_bin import deleted_at_of, discard, readable_entries
 from lacing.server.routers.annotations import _as_stored, _lookup, _refusals_as_http
@@ -37,9 +37,11 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
 
 
 @router.get("")
-def list_trash(trash=Depends(get_trash)) -> list[dict[str, Any]]:
+def list_trash(
+    store=Depends(get_store), trash=Depends(get_trash)
+) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
-    with write_lock:  # a delete in this process must not resize the bin mid-read
+    with write_lock_for(store):  # a delete in this process must not resize the bin mid-read
         entries = list(readable_entries(trash))
     return sorted(entries, key=deleted_at_of, reverse=True)
 

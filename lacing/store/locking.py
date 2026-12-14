@@ -352,7 +352,8 @@ def writing(store: object) -> Iterator[None]:
     ``SqliteStore`` file, every client of the database for ``PostgresStore``). Re-entrant
     within a thread, and across store objects over the same data (two ``SqliteStore`` on one
     file nested in one thread take the file lock once), though ``store.lock`` is not.
-    A store without ``lock`` gets the in-process half alone.
+    A store without ``lock`` gets the in-process half alone. Do not nest ``writing`` of two
+    different stores in opposite orders from two threads: each would wait on the other.
 
     Hold it in a coroutine only around code with no ``await``: the thread's lock
     would let another coroutine of the same loop in. The wait itself blocks the

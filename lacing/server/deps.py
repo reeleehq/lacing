@@ -33,9 +33,9 @@ from fastapi import Depends
 
 from lacing.server.trash_bin import trash_for
 
-# The write lock every mutating route holds lives with the stores, so writers
+# The write lock every mutating route holds (per store: write_lock_for) lives with the stores, so writers
 # outside the server take the same one: lacing.store.locking.writing (lacing#226).
-from lacing.store.locking import write_lock  # noqa: F401  (re-export)
+from lacing.store.locking import write_lock, write_lock_for  # noqa: F401  (re-export)
 
 
 # A module-level singleton holds the active store for the lifetime of the app.
