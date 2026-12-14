@@ -17,6 +17,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
+from lacing.store.locking import store_identity as _identity
+
 #: How long a deleted annotation stays restorable.
 DFLT_MAX_AGE = timedelta(days=30)
 #: The most entries a bin keeps; the oldest deletions go first.
@@ -222,16 +224,6 @@ def persistent_trash(
 
 
 _BINS: dict[Hashable, BoundedTrash] = {}
-
-
-def _identity(store: Any) -> Hashable | None:
-    """What two store objects over the same data share, when it can be told."""
-    path = getattr(store, "_path", None)
-    if path is not None and os.fspath(path) not in (":memory:", ""):
-        return ("file", os.path.realpath(path))
-    if hasattr(store, "_conninfo"):  # Postgres: one project of one owner
-        return ("db", repr(store._conninfo), store._owner_id, store._project_id)
-    return None
 
 
 def trash_for(store: Any) -> MutableMapping:

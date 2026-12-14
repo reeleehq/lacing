@@ -263,6 +263,10 @@ def _safe_tier_id(name: str) -> str:
 # over the same DB share one pool.
 _POOLS: dict[str, Any] = {}
 
+#: Seconds a :meth:`PostgresStore.lock` waits for the pool to lend it a connection before
+#: opening its own.
+LOCK_POOL_WAIT_S = 0.5
+
 
 def get_pool(connection_string: str, **pool_kwargs):
     """Return a process-wide :class:`psycopg_pool.ConnectionPool` for a conninfo.
@@ -513,27 +517,54 @@ class PostgresStore:
 
         A session-level ``pg_advisory_lock`` keyed on a 64-bit hash of
         ``owner_id`` + ``project_id`` + ``key``, taken on a dedicated connection
-        (never the store's own, which other threads and transactions share) and
-        released in ``finally``. If the holder crashes, Postgres drops the lock
+        (never the store's own, which other threads and transactions share; borrowed
+        from the pool the store uses, else opened for the call) and released in
+        ``finally``. If the holder crashes, Postgres drops the lock
         when its connection dies, so nothing can go stale. Blocks until
         available; not re-entrant.
 
         Every write through the server or the worker holds one
-        (:func:`lacing.store.locking.writing`), so a write costs a connection
-        set-up. Needs a direct connection or a *session*-mode pooler: behind a
+        (:func:`lacing.store.locking.writing`), so on a store without a pool a write
+        costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a
         transaction-mode pooler (pgbouncer, Supabase's port 6543) the lock and
         the unlock can reach different backends and the lock is never freed.
         """
         lock_id = advisory_lock_id(self._owner_id, self._project_id, key)
-        conn = self._psycopg.connect(self._conninfo, autocommit=True)
+        pool = self._pool if self._pooled else None
+        conn = None
+        if pool is not None:
+            # every pooled store holds one connection for its life, so a pool full of stores
+            # has none to lend: wait briefly, then open one for the call, as without a pool
+            try:
+                conn = pool.getconn(timeout=LOCK_POOL_WAIT_S)
+            except Exception:  # psycopg_pool.PoolTimeout (or a closed pool)
+                pool = None
+        if conn is None:
+            conn = self._psycopg.connect(self._conninfo, autocommit=True)
+        was_autocommit = conn.autocommit
+        released = False
         try:
+            conn.autocommit = True
             conn.execute("SELECT pg_advisory_lock(%s)", (lock_id,))
             try:
                 yield
             finally:
                 conn.execute("SELECT pg_advisory_unlock(%s)", (lock_id,))
+                released = True
         finally:
-            conn.close()
+            if pool is None:
+                conn.close()
+            else:
+                # a connection that may still hold the lock (the unlock failed, or the
+                # lock never completed) is closed, so the pool drops it and Postgres frees
+                # the lock; a clean one goes back as it came
+                try:
+                    if released:
+                        conn.autocommit = was_autocommit
+                    else:
+                        conn.close()
+                finally:
+                    pool.putconn(conn)
 
     def close(self) -> None:
         """Release the underlying resources."""
