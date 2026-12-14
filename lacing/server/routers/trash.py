@@ -34,6 +34,11 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
             status.HTTP_404_NOT_FOUND,
             detail=f"annotation {annotation_id} is not in the trash",
         ) from None
+    except ValueError:  # a corrupt file: it can be purged, not restored
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"the trash entry {annotation_id} is corrupt; purge it",
+        ) from None
 
 
 @router.get("")
@@ -101,6 +106,7 @@ def purge(
     Not an erasure: the op-log still holds the annotation as it was added.
     """
     with writing(store):
-        _entry(trash, annotation_id)
-        discard(trash, str(annotation_id))
+        if str(annotation_id) not in trash:
+            _entry(trash, annotation_id)  # the 404
+        discard(trash, str(annotation_id))  # without reading it: a corrupt entry can go
     return Response(status_code=status.HTTP_204_NO_CONTENT)
