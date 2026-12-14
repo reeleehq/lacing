@@ -334,3 +334,17 @@ def test_the_second_repro_a_chorus_does_not_steal_the_first_verses_words():
     track = align_lyrics(text, asset_id="a", words=words, duration_s=60.0)
     first = [s for s in _spans(track, "word") if track.text[slice(*s.chars)] == "first"]
     assert first[0].start_ms == 34000 and first[0].time.kind == "measured"
+
+
+def test_a_missed_first_chorus_does_not_pull_the_next_chorus_onto_it():
+    text = "la la la\nverse one\nla la la\nverse two\nla la la"
+    words = _words(
+        ("la", 40, 41), ("la", 41, 42), ("la", 42, 43), ("uh", 44, 45),
+        ("verse", 60, 61), ("two", 61, 62),
+        ("la", 80, 81), ("la", 81, 82), ("la", 82, 83),
+    )  # fmt: skip
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=100.0)
+    starts = [(track.text[slice(*s.chars)], s.start_ms) for s in _spans(track, "word")]
+    assert starts[5:8] == [("la", 40000), ("la", 41000), ("la", 42000)]  # the second chorus
+    assert starts[8:10] == [("verse", 60000), ("two", 61000)]
+    assert starts[10][1] == 80000  # the third chorus
