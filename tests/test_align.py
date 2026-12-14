@@ -1,4 +1,4 @@
-"""The aligner registry and its built-in greedy aligner (lacing#178)."""
+"""The aligner registry and its built-in token aligner (lacing#178)."""
 
 import pytest
 
@@ -26,7 +26,7 @@ def _spans(track, level):
 
 
 def test_the_built_in_aligner_is_registered_and_the_default():
-    assert "greedy-match" in list_aligners()
+    assert "token-match" in list_aligners()
     track = align_lyrics(LYRIC, asset_id="a.mp3", words=[])
     assert isinstance(track, AlignedTrackV1)
     assert {s.time.kind for s in track.spans} == {"interpolated"}
@@ -60,10 +60,13 @@ def test_the_walk_never_goes_back_and_respects_the_lookahead():
     words = _words(("a", 0, 1), ("b", 1, 2))
     track = align_lyrics("b a", asset_id="a", words=words)
     kinds = {track.text[slice(*s.chars)]: s.time.kind for s in _spans(track, "word")}
-    assert kinds == {"a": "measured", "b": "interpolated"}  # b would skip the a
+    assert sorted(kinds.values()) == ["interpolated", "measured"]  # in order: one of two
     far = _words(*[(f"w{i}", i, i + 1) for i in range(20)], ("target", 30, 31))
-    assert align_lyrics("target", asset_id="a", words=far).spans[1].time.kind == (
-        "interpolated"
+    assert align_lyrics("tarqet", asset_id="a", words=far).spans[1].time.kind == (
+        "interpolated"  # a one-letter mishear is only looked for nearby
+    )
+    assert align_lyrics("tarqet", asset_id="a", words=far, lookahead=30).spans[1].time.kind == (
+        "measured"
     )
     with pytest.raises(ValueError, match="lookahead"):
         align_lyrics("a", asset_id="a", words=[], lookahead=-1)
@@ -113,7 +116,7 @@ def test_a_long_intro_or_outro_is_not_divided_among_the_words():
     )
     la = [s for s in _spans(track, "word") if s.time.kind == "interpolated"]
     assert all(s.end_ms - s.start_ms <= 1000 for s in la)
-    assert la[-1].end_ms <= 30000  # the intro sits against the first match
+    assert (la[0].start_ms, la[-1].end_ms) == (28000, 30000)  # against the first match
 
 
 def test_line_chars_keep_the_punctuation_and_nfd_text_matches():
@@ -180,3 +183,41 @@ def test_an_unknown_aligner_and_a_missing_requirement_say_what_to_do(_clean_regi
     )
     with pytest.raises(RuntimeError, match="no_such_pkg_xyz"):
         align_lyrics("t", asset_id="a", aligner="test-needs")
+
+
+def _measured(track):
+    return {
+        (track.text[slice(*s.chars)], s.start_ms): s.time.kind == "measured"
+        for s in _spans(track, "word")
+    }
+
+
+def test_an_extra_or_a_missing_transcript_word_does_not_shift_the_others():
+    heard = _words(("yeah", 0, .2), ("yeah", .3, .5), ("I", 2, 2.2), ("love", 2.3, 2.6), ("you", 2.7, 3))
+    track = align_lyrics("yeah I love you", asset_id="a", words=heard)
+    got = _measured(track)
+    assert got[("I", 2000)] and got[("love", 2300)] and got[("you", 2700)]
+    inserted = _words(("I", 0, .2), ("want", .3, .6), ("you", .7, .9), ("you", 1, 1.2), ("to", 1.3, 1.5), ("know", 1.6, 2))
+    got = _measured(align_lyrics("I want you to know", asset_id="a", words=inserted))
+    assert got[("want", 300)] and got[("to", 1300)] and got[("know", 1600)]
+
+
+def test_other_scripts_and_line_breaks_split_words_and_lines_correctly():
+    text = "नमस्ते दुनिया\rمَرْحَبًا"
+    track = align_lyrics(text, asset_id="a", words=_words(("नमस्ते", 0, 1), ("दुनिया", 1, 2), ("مَرْحَبًا", 3, 4)))
+    assert [text[slice(*s.chars)] for s in _spans(track, "word")] == ["नमस्ते", "दुनिया", "مَرْحَبًا"]
+    assert [text[slice(*s.chars)] for s in _spans(track, "line")] == ["नमस्ते दुनिया", "مَرْحَبًا"]
+    assert {s.time.kind for s in _spans(track, "word")} == {"measured"}
+
+
+def test_a_bad_duration_or_limit_is_refused_or_read_as_unknown():
+    words = _words(("la", 6.0, 6.1))
+    text = " ".join(["la"] * 40)
+    for unknown in (0, -5):
+        track = align_lyrics(text, asset_id="a", words=words, duration_s=unknown)
+        assert track.spans[1].time.kind == "measured"
+    for bad in (dict(duration_s=float("nan")), dict(max_word_s=-1), dict(max_words_per_s=0)):
+        with pytest.raises(ValueError):
+            align_lyrics(text, asset_id="a", words=words, **bad)
+    late = align_lyrics("go", asset_id="a", words=_words(("go", 50, 51)), duration_s=10)
+    assert late.spans[1].time.kind == "interpolated"  # heard after the song ended

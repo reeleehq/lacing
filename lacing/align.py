@@ -1,7 +1,7 @@
 """The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).
 
 A dependency-free home for the *seam* every lyric or transcript aligner plugs into, and
-for the one aligner that needs nothing: a greedy token match of a known text against
+for the one aligner that needs nothing: a token match of a known text against
 a word-timestamped transcript. Heavy backends (faster-whisper words, WhisperX, forced
 alignment by subprocess or by a paid service) stay in the packages that own their
 dependencies and register themselves here, so ``align_lyrics(text, aligner="mine")``
@@ -22,7 +22,7 @@ business; the registry only names it, checks that its ``requires`` import, and c
 [('line', 'hello big world', 0, 1200), ('line', 'bye', 1200, 1200)]
 >>> track.spans[-1].time.kind  # nothing in the transcript matched "bye"
 'interpolated'
->>> "greedy-match" in list_aligners()
+>>> "token-match" in list_aligners()
 True
 
 Forced-alignment services return the whitespace between words as entries of their own
@@ -34,8 +34,8 @@ from __future__ import annotations
 
 import importlib
 import math
-import re
 import unicodedata
+from difflib import SequenceMatcher
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
@@ -45,16 +45,10 @@ from lacing.registry import refuse_replacing
 #: An aligner: text in, a track out. Evidence arrives as keyword arguments.
 Aligner = Callable[..., AlignedTrackV1]
 
-#: Unicode-aware word boundaries: letters and digits of any script (never ``_``), their
-#: combining marks (decomposed accents), and apostrophes kept inside a word.
-_WORD_RE = re.compile(r"(?:[^\W_]|[\u0300-\u036f]|['’])+")
-
-#: How far ahead in the transcript the greedy walk looks for the next lyric word.
+#: How far ahead in the transcript the search looks for a one-letter mishear of a lyric word.
 DEFAULT_LOOKAHEAD = 6
 #: Confidence of an exact token match and of a one-letter mishear.
 EXACT_CONFIDENCE, CLOSE_CONFIDENCE = 0.9, 0.6
-#: How many of the next lyric words a skipped transcript word may not match.
-MATCH_GUARD = 3
 #: The fastest a lyric is sung, in words a second (above the fastest rap verses): a match
 #: that leaves more lyric than the rest of the song could hold at this rate is wrong.
 DEFAULT_MAX_WORDS_PER_S = 8.0
@@ -110,7 +104,7 @@ def aligner_info(name: str) -> AlignerSpec:
 
 
 def align_lyrics(
-    text: str, *, asset_id: str, aligner: str = "greedy-match", **evidence
+    text: str, *, asset_id: str, aligner: str = "token-match", **evidence
 ) -> AlignedTrackV1:
     """Align ``text`` to the media ``asset_id`` with the named aligner.
 
@@ -140,10 +134,27 @@ def _normalize(token: str) -> str:
     return unicodedata.normalize("NFC", token).lower().strip("'’-")
 
 
+def _word_spans(text: str) -> list[tuple[int, int]]:
+    """``(start, end)`` of each word of ``text``: a run of letters and digits of any
+    script, their combining marks (decomposed accents, Devanagari or Arabic signs) and
+    apostrophes, holding at least one letter or digit."""
+    spans: list[tuple[int, int]] = []
+    start = None
+    for i, ch in enumerate(text + " "):
+        inside = ch.isalnum() or ch in "'’" or unicodedata.category(ch)[0] == "M"
+        if inside and start is None:
+            start = i
+        elif not inside and start is not None:
+            if any(c.isalnum() for c in text[start:i]):
+                spans.append((start, i))
+            start = None
+    return spans
+
+
 def _tokens(text: str) -> list[str]:
     """The non-empty comparison tokens of a transcript entry (one entry may hold
     several words, or a hyphenated one)."""
-    return [t for t in (_normalize(m) for m in _WORD_RE.findall(text)) if t]
+    return [t for t in (_normalize(text[a:b]) for a, b in _word_spans(text)) if t]
 
 
 def _lev1(a: str, b: str) -> bool:
@@ -189,7 +200,7 @@ def _heard(words: Iterable[Mapping]) -> list[tuple[str, float, float]]:
 # ── the built-in aligner ────────────────────────────────────────────────────
 
 
-def greedy_match(
+def token_match(
     text: str,
     *,
     asset_id: str,
@@ -198,18 +209,20 @@ def greedy_match(
     lookahead: int = DEFAULT_LOOKAHEAD,
     max_words_per_s: float | None = DEFAULT_MAX_WORDS_PER_S,
     max_word_s: float = DEFAULT_MAX_WORD_S,
-    source: str = "aligner:greedy-match",
+    source: str = "aligner:token-match",
 ) -> AlignedTrackV1:
-    """Greedy token match of ``text`` against transcript ``words``.
+    """Token match of ``text`` against transcript ``words``.
 
-    ``words`` are ``{"text", "start", "end"}`` with times in seconds. Each lyric word
-    takes the next transcript word, within ``lookahead``, that equals it (case,
-    accents composed or not, and punctuation ignored) or is one letter off; the walk
-    never goes back, never skips a transcript word that matches one of the next lyric
-    words (a repeated chorus), and refuses a match that goes back in time. With a
-    ``duration_s``, a matched word is also refused when the lyric after it cannot be
-    sung in the time left at ``max_words_per_s`` (``None`` turns that off): the match is
-    wrong, however good the token.
+    ``words`` are ``{"text", "start", "end"}`` with times in seconds (an entry with a
+    missing or non-finite time is ignored). The lyric words are matched to the transcript
+    tokens exactly and in order, globally (``difflib``: an extra or a missing transcript
+    word cannot drag a later word onto the wrong one; case, accents composed or not, and
+    punctuation are ignored); then, inside the gaps between those matches, a lyric word
+    takes a transcript word within ``lookahead`` that is one letter off. A match that goes
+    back in time is refused. With a ``duration_s`` (``None`` or 0: unknown), a matched
+    word is also refused when the lyric after it cannot be sung in the time left at
+    ``max_words_per_s`` (``None`` turns that off): the match is wrong, however good the
+    token.
 
     Matched words are ``measured``; the others are spread between their matched
     neighbours, at most ``max_word_s`` each (a long intro or outro is not divided
@@ -219,47 +232,69 @@ def greedy_match(
     """
     if lookahead < 0:
         raise ValueError(f"lookahead must be >= 0, got {lookahead!r}")
+    if not (math.isfinite(max_word_s) and max_word_s > 0):
+        raise ValueError(f"max_word_s must be a positive number, got {max_word_s!r}")
+    if max_words_per_s is not None and not (
+        math.isfinite(max_words_per_s) and max_words_per_s > 0
+    ):
+        raise ValueError(f"max_words_per_s must be positive, got {max_words_per_s!r}")
+    if duration_s is not None and not math.isfinite(duration_s):
+        raise ValueError(f"duration_s must be finite, got {duration_s!r}")
+    if duration_s is not None and duration_s <= 0:
+        duration_s = None  # not known
     heard = _heard(words)
     lines: list[tuple[tuple[int, int], list[tuple[int, int, str]]]] = []
     offset = 0
-    for raw in text.split("\n"):
+    for raw in text.splitlines(keepends=True):
+        body = raw.rstrip("\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029")
         found = [
-            (offset + m.start(), offset + m.end(), t)
-            for m in _WORD_RE.finditer(raw)
-            if (t := _normalize(m.group()))
+            (offset + a, offset + b, t)
+            for a, b in _word_spans(body)
+            if (t := _normalize(body[a:b]))
         ]
         if found:
-            lead = len(raw) - len(raw.lstrip())
-            lines.append(((offset + lead, offset + len(raw.rstrip())), found))
-        offset += len(raw) + 1
+            lead = len(body) - len(body.lstrip())
+            lines.append(((offset + lead, offset + len(body.rstrip())), found))
+        offset += len(raw)
 
-    flat = [(li, wi) for li, (_, line) in enumerate(lines) for wi in range(len(line))]
+    flat: list[tuple[int, int]] = []
+    firsts: list[int] = []  # flat index of each line's first word
+    for li, (_, line) in enumerate(lines):
+        firsts.append(len(flat))
+        flat.extend((li, wi) for wi in range(len(line)))
     lyric = [lines[li][1][wi][2] for li, wi in flat]
 
     matched: dict[int, tuple[float, float, float]] = {}  # flat index -> start, end, conf
-    cursor, last_start = 0, 0.0
-    for n, tok in enumerate(lyric):
-        upcoming = set(lyric[n + 1 : n + 1 + MATCH_GUARD])
-        window = range(cursor, min(cursor + lookahead + 1, len(heard)))
-        at, exact = None, True
-        for test, is_exact in ((lambda h: h == tok, True), (lambda h: _close_enough(h, tok), False)):
-            at = next((j for j in window if test(heard[j][0])), None)
+    tokens = [h[0] for h in heard]
+    pairs = [
+        (n, j)
+        for block in SequenceMatcher(None, lyric, tokens, autojunk=False).get_matching_blocks()
+        for n, j in zip(range(block.a, block.a + block.size), range(block.b, block.b + block.size))
+    ]
+    # exact matches in order, globally (an extra or missing transcript word cannot pull a
+    # later word onto the wrong one); then one-letter mishears inside the gaps between them
+    anchors = [(-1, -1), *pairs, (len(lyric), len(tokens))]
+    for (n0, j0), (n1, j1) in zip(anchors, anchors[1:]):
+        cursor = j0 + 1
+        for n in range(n0 + 1, n1):
+            window = range(cursor, min(cursor + lookahead + 1, j1))
+            at = next((j for j in window if _close_enough(tokens[j], lyric[n])), None)
             if at is not None:
-                exact = is_exact
-                break
-        if at is None or any(heard[j][0] in upcoming for j in range(cursor, at)):
-            continue  # nothing close, or a skipped word is the next lyric word's
-        if heard[at][1] < last_start:
-            continue  # a match that goes back in time is not one
-        matched[n] = (heard[at][1], heard[at][2], EXACT_CONFIDENCE if exact else CLOSE_CONFIDENCE)
-        cursor, last_start = at + 1, heard[at][1]
+                matched[n] = (*heard[at][1:], CLOSE_CONFIDENCE)
+                cursor = at + 1
+        if 0 <= n1 < len(lyric):
+            matched[n1] = (*heard[j1][1:], EXACT_CONFIDENCE)
+    last_start = 0.0
+    for n in sorted(matched):  # a match that goes back in time is not one
+        if matched[n][0] < last_start:
+            del matched[n]
+        else:
+            last_start = matched[n][0]
 
     if duration_s is not None and max_words_per_s is not None:
-        if not (math.isfinite(max_words_per_s) and max_words_per_s > 0):
-            raise ValueError(f"max_words_per_s must be positive, got {max_words_per_s!r}")
-        for n in [n for n in matched if len(lyric) - n - 1 > 0]:
+        for n in list(matched):
             left, time_left = len(lyric) - n - 1, duration_s - matched[n][0]
-            if time_left <= 0 or left / time_left > max_words_per_s:
+            if time_left <= 0 or (left and left / time_left > max_words_per_s):
                 del matched[n]
 
     end_of = duration_s if duration_s is not None else None
@@ -286,7 +321,7 @@ def greedy_match(
 
     spans: list[AlignedSpan] = []
     for li, ((lo, hi), line) in enumerate(lines):
-        keys = [flat.index((li, wi)) for wi in range(len(line))]
+        keys = [firsts[li] + wi for wi in range(len(line))]
         parent = len(spans)
         stamps = [t for k in keys for t in times[k]]
         spans.append(
@@ -320,9 +355,9 @@ def greedy_match(
 
 
 register_aligner(
-    "greedy-match",
-    greedy_match,
-    description="greedy token match of a known text against a word-timestamped transcript",
+    "token-match",
+    token_match,
+    description="token match of a known text against a word-timestamped transcript",
 )
 
 __all__ = [
@@ -331,7 +366,7 @@ __all__ = [
     "align_lyrics",
     "aligner_info",
     "drop_blank_words",
-    "greedy_match",
+    "token_match",
     "list_aligners",
     "register_aligner",
 ]
