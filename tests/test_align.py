@@ -243,3 +243,124 @@ def test_overlapping_transcript_words_keep_siblings_in_start_order():
     track = align_lyrics("one two three", asset_id="a", words=heard)
     starts = [s.start_ms for s in _spans(track, "word")]
     assert starts == sorted(starts)
+
+
+# ── lacing#248: repeated choruses, unsorted transcripts, sibling order ─────────
+
+_CHORUS = "la la la\nverse one here\nla la la"
+
+
+def _word_times(track):
+    return [
+        (track.text[slice(*s.chars)], s.start_ms, s.time.confidence)
+        for s in _spans(track, "word")
+    ]
+
+
+def test_a_chorus_heard_only_the_second_time_goes_to_the_second_chorus_with_a_duration():
+    words = _words(("la", 20.0, 20.5), ("la", 20.5, 21.0), ("la", 21.0, 21.5))
+    track = align_lyrics(_CHORUS, asset_id="a", words=words, duration_s=24.0)
+    got = _word_times(track)
+    assert [t for _, t, _ in got[-3:]] == [20000, 20500, 21000]
+    assert [t for _, t, _ in got[:3]] != [20000, 20500, 21000]  # not the first chorus
+
+
+def test_a_repeated_run_matches_with_a_lower_confidence_than_a_unique_one():
+    chorus = _words(("la", 9, 9.5), ("la", 9.5, 10), ("la", 10, 11))
+    got = _word_times(align_lyrics(_CHORUS, asset_id="a", words=chorus))
+    assert {c for _, _, c in got if c is not None} == {align.REPEATED_CONFIDENCE}
+    verse = _words(("verse", 5, 6), ("one", 6, 7), ("here", 7, 8))
+    got = _word_times(align_lyrics(_CHORUS, asset_id="a", words=verse))
+    assert {c for _, _, c in got if c is not None} == {align.EXACT_CONFIDENCE}
+
+
+def test_one_bad_early_time_does_not_remove_every_later_match():
+    words = _words(("aa", 50, 51), ("bb", 1, 2), ("cc", 2, 3), ("dd", 3, 4))
+    track = align_lyrics("aa bb cc dd", asset_id="a", words=words)
+    kinds = {track.text[slice(*s.chars)]: s.time.kind for s in _spans(track, "word")}
+    assert kinds == {
+        "aa": "interpolated",
+        "bb": "measured",
+        "cc": "measured",
+        "dd": "measured",
+    }
+
+
+def test_the_store_round_trip_keeps_a_zero_length_word_before_one_that_starts_with_it():
+    from lacing.bodies.aligned_track import AlignedSpan, SpanTime
+
+    time = SpanTime(kind="measured", source="t")
+    spans = [
+        AlignedSpan(level="line", chars=(0, 5), start_ms=0, end_ms=500, time=time),
+        AlignedSpan(
+            level="word", chars=(0, 2), start_ms=0, end_ms=0, parent=0, time=time
+        ),
+        AlignedSpan(
+            level="word", chars=(3, 5), start_ms=0, end_ms=500, parent=0, time=time
+        ),
+    ]
+    track = AlignedTrackV1(asset_id="a", text="ab cd", spans=spans)
+    assert to_aligned_track(from_aligned_track(track), asset_id="a") == track
+
+
+def test_a_relocated_chorus_never_overtakes_the_unique_run_after_it():
+    words = _words(
+        ("la", 15, 16), ("la", 16, 17), ("la", 17, 18), ("uh", 17.5, 17.9),
+        ("verse", 18, 19), ("one", 19, 20), ("here", 20, 21),
+    )  # fmt: skip
+    track = align_lyrics(_CHORUS, asset_id="a", words=words, duration_s=24.0)
+    kinds = {
+        (track.text[slice(*s.chars)], s.start_ms): s.time.kind
+        for s in _spans(track, "word")
+    }
+    assert kinds[("verse", 18000)] == kinds[("one", 19000)] == "measured"
+
+
+def test_a_chorus_heard_each_time_it_is_sung_keeps_its_full_confidence():
+    words = _words(
+        ("la", 1, 2), ("la", 2, 3), ("la", 3, 4), ("verse", 5, 6), ("one", 6, 7),
+        ("here", 7, 8), ("la", 9, 10), ("la", 10, 11), ("la", 11, 12),
+    )  # fmt: skip
+    got = _word_times(align_lyrics(_CHORUS, asset_id="a", words=words, duration_s=13.0))
+    assert {c for _, _, c in got} == {align.EXACT_CONFIDENCE}
+
+
+def test_the_second_repro_a_chorus_does_not_steal_the_first_verses_words():
+    text = "oh my love\nfirst verse words\noh my love\nsecond verse words\noh my love"
+    words = _words(
+        ("oh", 30, 31), ("my", 31, 31.5), ("love", 31.5, 32), ("hmm", 33, 33.5),
+        ("first", 34, 35), ("verse", 35, 35.5), ("words", 35.5, 36),
+    )  # fmt: skip
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=60.0)
+    first = [s for s in _spans(track, "word") if track.text[slice(*s.chars)] == "first"]
+    assert first[0].start_ms == 34000 and first[0].time.kind == "measured"
+
+
+def test_a_missed_first_chorus_does_not_pull_the_next_chorus_onto_it():
+    text = "la la la\nverse one\nla la la\nverse two\nla la la"
+    words = _words(
+        ("la", 40, 41), ("la", 41, 42), ("la", 42, 43), ("uh", 44, 45),
+        ("verse", 60, 61), ("two", 61, 62),
+        ("la", 80, 81), ("la", 81, 82), ("la", 82, 83),
+    )  # fmt: skip
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=100.0)
+    starts = [(track.text[slice(*s.chars)], s.start_ms) for s in _spans(track, "word")]
+    assert starts[5:8] == [("la", 40000), ("la", 41000), ("la", 42000)]  # the second chorus
+    assert starts[8:10] == [("verse", 60000), ("two", 61000)]
+    assert starts[10][1] == 80000  # the third chorus
+
+
+def test_a_near_tie_in_time_leaves_the_matchers_choice_alone():
+    text = "oh la la\nx1 x2\nwe\noh la la\nx3 x4"
+    words = _words(("oh", 7.1, 7.5), ("la", 7.5, 8.0), ("la", 8.0, 8.5))
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=27.0)
+    # both occurrences fit the time about equally: the first one, as without a duration
+    assert [s.start_ms for s in _spans(track, "word")][:3] == [7100, 7500, 8000]
+
+
+def test_choruses_that_follow_each_other_all_keep_a_place():
+    text = "la la\nla la\nla la"  # one chorus sung three times: three runs of two words
+    words = _words(("la", 80, 81), ("la", 81, 82), ("la", 90, 91), ("la", 91, 92))
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=100.0)
+    measured = [s for s in _spans(track, "word") if s.time.kind == "measured"]
+    assert len(measured) == 4  # the later heard run is not thrown out by the earlier one

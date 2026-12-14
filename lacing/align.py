@@ -49,6 +49,14 @@ Aligner = Callable[..., AlignedTrackV1]
 DEFAULT_LOOKAHEAD = 6
 #: Confidence of an exact token match and of a one-letter mishear.
 EXACT_CONFIDENCE, CLOSE_CONFIDENCE = 0.9, 0.6
+#: Confidence of an exact match inside a run of words the lyric repeats (a chorus): the
+#: transcript alone cannot say which of the occurrences it caught.
+REPEATED_CONFIDENCE = 0.5
+#: How much better (as a fraction of the song) an occurrence of a repeated run must fit
+#: its time than the one the matcher chose, for the run to be moved there.
+RELOCATION_MARGIN = 0.1
+#: The shortest run of words whose repetition in the lyric makes its match ambiguous.
+MIN_REPEATED_RUN = 2
 #: The fastest a lyric is sung, in words a second (above the fastest rap verses): a match
 #: that leaves more lyric than the rest of the song could hold at this rate is wrong.
 DEFAULT_MAX_WORDS_PER_S = 8.0
@@ -217,6 +225,126 @@ def _heard(words: Iterable[Mapping]) -> list[tuple[str, float, float]]:
     return out
 
 
+def _longest_increasing(values: list[float], *, strict: bool = False) -> list[int]:
+    """Indices of a longest increasing (``strict``) or non-decreasing subsequence of
+    ``values``: one bad value drops itself, not every value after it."""
+    tails: list[int] = []  # index of the smallest tail of a run of each length
+    previous: list[int | None] = [None] * len(values)
+    for i, v in enumerate(values):
+        lo, hi = 0, len(tails)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if values[tails[mid]] < v or (not strict and values[tails[mid]] == v):
+                lo = mid + 1
+            else:
+                hi = mid
+        previous[i] = tails[lo - 1] if lo else None
+        if lo == len(tails):
+            tails.append(i)
+        else:
+            tails[lo] = i
+    out: list[int] = []
+    at = tails[-1] if tails else None
+    while at is not None:
+        out.append(at)
+        at = previous[at]
+    return out[::-1]
+
+
+def _occurrences(lyric: list[str], run: list[str]) -> list[int]:
+    """Where in ``lyric`` the words of ``run`` occur one after the other, without
+    overlapping ("la la" occurs once in "la la la")."""
+    size, at, found = len(run), 0, []
+    while at <= len(lyric) - size:
+        if lyric[at : at + size] == run:
+            found.append(at)
+            at += size
+        else:
+            at += 1
+    return found
+
+
+def _runs(pairs: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
+    """``pairs`` (lyric index, transcript index) split into runs of consecutive words."""
+    runs: list[list[tuple[int, int]]] = []
+    for n, j in pairs:
+        if runs and runs[-1][-1] == (n - 1, j - 1):
+            runs[-1].append((n, j))
+        else:
+            runs.append([(n, j)])
+    return runs
+
+
+def _place_repeats(
+    pairs: list[tuple[int, int]],
+    lyric: list[str],
+    heard: list[tuple[str, float, float]],
+    duration_s: float | None,
+) -> tuple[list[tuple[int, int]], set[int]]:
+    """Resolve the runs of ``pairs`` that the lyric holds more than once (lacing#248).
+
+    The matcher gives such a run to the earliest occurrence. With ``duration_s`` it goes
+    instead to the occurrence whose lyric position fits its time in the song, unless
+    another run holds those words. Returns the pairs, in lyric order with increasing
+    transcript positions, and the lyric indices whose match stays ambiguous."""
+    runs = _runs(pairs)
+    placed: list[tuple[int, int]] = []
+    ambiguous: set[int] = set()
+    # how often each repeated run was heard
+    heard_times: dict[tuple[str, ...], int] = {}
+    candidates: list[tuple[list[tuple[int, int]], list[int]]] = []
+    for run in runs:
+        found = (
+            _occurrences(lyric, [lyric[n] for n, _ in run])
+            if len(run) >= MIN_REPEATED_RUN
+            else []
+        )
+        candidates.append((run, found if len(found) > 1 else []))
+        if len(found) > 1:
+            key = tuple(lyric[n] for n, _ in run)
+            heard_times[key] = heard_times.get(key, 0) + 1
+    fixed = {n for run, found in candidates if not found for n, _ in run}
+    for at, (run, found) in enumerate(candidates):
+        if found:
+            key = tuple(lyric[n] for n, _ in run)
+            if duration_s is not None:
+                # between the run before it and the next run that is not itself a
+                # repeat, in the lyric, so a relocated chorus never overtakes a run
+                # that pins it (a later chorus is placed after it, in its turn)
+                lo = placed[-1][0] + 1 if placed else 0
+                later = candidates[at + 1 :]
+                hi = next((c[0][0][0] for c in later if not c[1]), len(lyric))
+                for c in later:  # leave room for the repeats that follow, before it
+                    if not c[1]:
+                        break
+                    hi -= len(c[0])
+                when = heard[run[0][1]][1] / duration_s
+                fits = [
+                    f
+                    for f in found
+                    if lo <= f
+                    and f + len(run) <= hi
+                    and not set(range(f, f + len(run))) & fixed
+                ]
+                misfit = lambda f: abs(f / len(lyric) - when)  # noqa: E731
+                best = min(fits, key=misfit, default=None)
+                if (
+                    best is not None
+                    and misfit(run[0][0]) - misfit(best) > RELOCATION_MARGIN
+                ):
+                    run = [(best + k, j) for k, (_, j) in enumerate(run)]
+            # a chorus heard as often as it is sung is not in doubt
+            if heard_times[key] < len(found):
+                ambiguous.update(n for n, _ in run)
+        placed.extend(run)
+    placed.sort()
+    kept: list[tuple[int, int]] = []
+    for i in _longest_increasing([j for _, j in placed], strict=True):
+        if not kept or placed[i][0] > kept[-1][0]:  # one transcript word per lyric word
+            kept.append(placed[i])
+    return kept, ambiguous & {n for n, _ in kept}
+
+
 # ── the built-in aligner ────────────────────────────────────────────────────
 
 
@@ -288,15 +416,21 @@ def token_match(
         int, tuple[float, float, float]
     ] = {}  # flat index -> start, end, conf
     tokens = [h[0] for h in heard]
-    pairs = [
-        (n, j)
-        for block in SequenceMatcher(
-            None, lyric, tokens, autojunk=False
-        ).get_matching_blocks()
-        for n, j in zip(
-            range(block.a, block.a + block.size), range(block.b, block.b + block.size)
-        )
-    ]
+    pairs, ambiguous = _place_repeats(
+        [
+            (n, j)
+            for block in SequenceMatcher(
+                None, lyric, tokens, autojunk=False
+            ).get_matching_blocks()
+            for n, j in zip(
+                range(block.a, block.a + block.size),
+                range(block.b, block.b + block.size),
+            )
+        ],
+        lyric,
+        heard,
+        duration_s,
+    )
     # exact matches in order, globally (an extra or missing transcript word cannot pull a
     # later word onto the wrong one); then one-letter mishears inside the gaps between them
     anchors = [(-1, -1), *pairs, (len(lyric), len(tokens))]
@@ -309,13 +443,17 @@ def token_match(
                 matched[n] = (*heard[at][1:], CLOSE_CONFIDENCE)
                 cursor = at + 1
         if 0 <= n1 < len(lyric):
-            matched[n1] = (*heard[j1][1:], EXACT_CONFIDENCE)
-    last_start = 0.0
-    for n in sorted(matched):  # a match that goes back in time is not one
-        if matched[n][0] < last_start:
+            matched[n1] = (
+                *heard[j1][1:],
+                REPEATED_CONFIDENCE if n1 in ambiguous else EXACT_CONFIDENCE,
+            )
+    order = sorted(matched)  # keep the longest run that never goes back in time
+    # (run from the end, so that on a tie the earlier match is the one kept)
+    negated = [-matched[n][0] for n in reversed(order)]
+    kept = {order[len(order) - 1 - at] for at in _longest_increasing(negated)}
+    for n in order:
+        if n not in kept:
             del matched[n]
-        else:
-            last_start = matched[n][0]
 
     if duration_s is not None and max_words_per_s is not None:
         for n in list(matched):

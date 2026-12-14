@@ -36,7 +36,7 @@ parent is the innermost enclosing span of a coarser level, and the text is the
 lines joined by newlines (else the words, or the syllables, joined by spaces),
 a finer span being located, in order, in its parent's range (ignoring case).
 Spans come out in pre-order: a parent, then what it holds, siblings by start,
-then end, then level; the round trip is exact for a document in that order
+then text position (``chars``), then the longer first; the round trip is exact for a document in that order
 (the validator does not require it, so another order comes back reordered).
 A stored ``parent_id`` or ``chars`` an edit made inconsistent (a parent
 deleted, a span moved) is dropped on export, not an error.
@@ -229,8 +229,13 @@ class _Row:
         return LEVELS.index(self.level)
 
     @property
-    def key(self) -> tuple[int, int, int, int]:
-        return (self.start, -self.end, self.depth, self.order)
+    def key(self) -> tuple[int, int, int, int, int]:
+        """Pre-order sort key: by start, a coarser level before a finer one (a parent
+        before its children), then siblings in text order (``chars`` when present, so a
+        zero-length word keeps its place before one that starts with it), the longer
+        first, then as stored (lacing#248)."""
+        at = self.chars[0] if self.chars is not None else -1
+        return (self.start, self.depth, at, -self.end, self.order)
 
 
 def to_aligned_track(
