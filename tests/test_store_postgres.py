@@ -1009,6 +1009,61 @@ class TestLock:
         assert len(list(postgres_store.all())) == 1
 
 
+class TestLockConnectionFromThePool:
+    """A pooled store takes its lock connection from the pool (lacing#235)."""
+
+    @pytest.fixture
+    def pooled(self, postgresql):
+        import psycopg
+
+        info = postgresql.info
+        conninfo = psycopg.conninfo.make_conninfo(
+            host=info.host, port=info.port, user=info.user,
+            password=info.password or "", dbname=info.dbname,
+        )
+        from lacing.store.postgres import close_all_pools
+
+        close_all_pools()  # a pool of an earlier test's server may share this conninfo
+        store = PostgresStore(conninfo, rate=24000, use_pool=True)
+        if not store._pooled:
+            store.close()
+            pytest.skip("psycopg_pool is not installed")
+        yield store
+        store.close()
+        close_all_pools()
+
+    def test_locking_opens_no_direct_connection(self, pooled, monkeypatch):
+        opened = []
+        real = pooled._psycopg.connect
+        monkeypatch.setattr(pooled._psycopg, "connect", lambda *a, **k: opened.append(1) or real(*a, **k))
+        for _ in range(3):
+            with pooled.lock("k"):
+                pass
+        assert opened == []
+
+    def test_the_lock_is_released_and_the_connection_goes_back_as_it_came(self, pooled):
+        borrowed = []
+        real_get = pooled._pool.getconn
+        pooled._pool.getconn = lambda *a, **k: borrowed.append(real_get(*a, **k)) or borrowed[-1]
+        with pooled.lock("k"):
+            assert borrowed[-1].autocommit is True
+        assert borrowed[-1].autocommit is False  # restored: the pool hands it out as before
+        with pooled.lock("k"):  # and the lock is free again
+            pass
+
+    def test_a_connection_whose_unlock_failed_is_discarded_not_pooled(self, pooled):
+        borrowed = []
+        real_get = pooled._pool.getconn
+        pooled._pool.getconn = lambda *a, **k: borrowed.append(real_get(*a, **k)) or borrowed[-1]
+        with pytest.raises(Exception):
+            with pooled.lock("k"):
+                borrowed[-1].close()  # the unlock cannot run on a dead connection
+        assert borrowed[-1].closed
+        with pooled.lock("k"):  # the pool made a new one; nothing is left holding the lock
+            pass
+        assert borrowed[-1] is not borrowed[0]
+
+
 # ---------------------------------------------------------------------------
 # v4: optional provenance fields (lacing#111, #112, #105) + v3 -> v4 migration
 # ---------------------------------------------------------------------------

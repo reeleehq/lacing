@@ -157,3 +157,79 @@ def test_mapping_lock_registry_does_not_grow_with_dead_stores():
     for _ in range(200):
         MappingStore({}).lock("k")
     assert len(mapping_mod._MAPPING_LOCKS) <= before + 1
+
+
+# ── the write lock of a store's data (lacing#235) ───────────────────────────
+
+
+def test_a_symlinked_path_to_one_database_shares_its_lock_file(tmp_path):
+    from lacing.store.locking import sidecar_lock_path
+
+    real = tmp_path / "real.annot"
+    real.write_bytes(b"")
+    link = tmp_path / "link.annot"
+    link.symlink_to(real)
+    assert sidecar_lock_path(link, "k") == sidecar_lock_path(real, "k")
+    assert sidecar_lock_path(tmp_path / "sub" / ".." / "real.annot", "k") == sidecar_lock_path(real, "k")
+
+
+def test_two_store_objects_on_one_file_nested_in_a_thread_do_not_deadlock(tmp_path):
+    from lacing.store.locking import writing
+
+    path = tmp_path / "w.annot"
+    first, second = SqliteStore(path), SqliteStore(path)
+    try:
+        done = threading.Event()
+
+        def run():
+            with writing(first):
+                with writing(second):  # the same data: the lock is already held
+                    done.set()
+
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        assert done.wait(PROMPT_SECS)
+        t.join(PROMPT_SECS)
+    finally:
+        first.close()
+        second.close()
+
+
+def test_a_slow_writer_of_one_database_does_not_stall_another_database(tmp_path):
+    from lacing.store.locking import writing
+
+    one, other = SqliteStore(tmp_path / "a.annot", check_same_thread=False), SqliteStore(tmp_path / "b.annot", check_same_thread=False)
+    holding, release, got_in = threading.Event(), threading.Event(), threading.Event()
+
+    def slow():
+        with writing(one):
+            holding.set()
+            release.wait(PROMPT_SECS)
+
+    def quick():
+        with writing(other):
+            got_in.set()
+
+    try:
+        slow_thread = threading.Thread(target=slow, daemon=True)
+        slow_thread.start()
+        assert holding.wait(PROMPT_SECS)
+        quick_thread = threading.Thread(target=quick, daemon=True)
+        quick_thread.start()
+        assert got_in.wait(PROMPT_SECS)  # another database: not held up
+        # while a writer of the same data does wait
+        again = threading.Event()
+        same = threading.Thread(target=lambda: (writing(one).__enter__(), again.set()), daemon=True)
+        same.start()
+        assert not again.wait(BLOCKED_SECS)
+    finally:
+        release.set()
+        one.close()
+        other.close()
+
+
+def test_stores_with_no_identity_share_the_one_in_process_lock():
+    from lacing.store.locking import store_identity, write_lock, write_lock_for
+
+    a, b = MemoryStore(), MemoryStore()
+    assert store_identity(a) is None and write_lock_for(a) is write_lock is write_lock_for(b)

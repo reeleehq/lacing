@@ -513,27 +513,47 @@ class PostgresStore:
 
         A session-level ``pg_advisory_lock`` keyed on a 64-bit hash of
         ``owner_id`` + ``project_id`` + ``key``, taken on a dedicated connection
-        (never the store's own, which other threads and transactions share) and
-        released in ``finally``. If the holder crashes, Postgres drops the lock
+        (never the store's own, which other threads and transactions share; borrowed
+        from the pool the store uses, else opened for the call) and released in
+        ``finally``. If the holder crashes, Postgres drops the lock
         when its connection dies, so nothing can go stale. Blocks until
         available; not re-entrant.
 
         Every write through the server or the worker holds one
-        (:func:`lacing.store.locking.writing`), so a write costs a connection
-        set-up. Needs a direct connection or a *session*-mode pooler: behind a
+        (:func:`lacing.store.locking.writing`), so on a store without a pool a write
+        costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a
         transaction-mode pooler (pgbouncer, Supabase's port 6543) the lock and
         the unlock can reach different backends and the lock is never freed.
         """
         lock_id = advisory_lock_id(self._owner_id, self._project_id, key)
-        conn = self._psycopg.connect(self._conninfo, autocommit=True)
+        pool = self._pool if self._pooled else None
+        conn = pool.getconn() if pool is not None else self._psycopg.connect(
+            self._conninfo, autocommit=True
+        )
+        was_autocommit = conn.autocommit
+        released = False
         try:
+            conn.autocommit = True
             conn.execute("SELECT pg_advisory_lock(%s)", (lock_id,))
             try:
                 yield
             finally:
                 conn.execute("SELECT pg_advisory_unlock(%s)", (lock_id,))
+                released = True
         finally:
-            conn.close()
+            if pool is None:
+                conn.close()
+            else:
+                # a connection that may still hold the lock (the unlock failed, or the
+                # lock never completed) is closed, so the pool drops it and Postgres frees
+                # the lock; a clean one goes back as it came
+                try:
+                    if released:
+                        conn.autocommit = was_autocommit
+                    else:
+                        conn.close()
+                finally:
+                    pool.putconn(conn)
 
     def close(self) -> None:
         """Release the underlying resources."""

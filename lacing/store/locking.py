@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import os
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Hashable, Iterator
 from contextlib import contextmanager
 
 try:  # POSIX
@@ -110,8 +110,9 @@ def file_lock(path: str | os.PathLike) -> Iterator[None]:
 
 
 def sidecar_lock_path(db_path: str | os.PathLike, key: str) -> str:
-    """Lock file for ``key`` beside the database at ``db_path``."""
-    return f"{os.fspath(db_path)}.{key_digest(key).hex()}.lock"
+    """Lock file for ``key`` beside the database at ``db_path``: beside the real file, so
+    two paths to one database (a symlink, ``..``) share the lock (lacing#235)."""
+    return f"{os.path.realpath(db_path)}.{key_digest(key).hex()}.lock"
 
 
 # --------------------------------------------------------------------------- #
@@ -301,12 +302,40 @@ def keyed_turn(
 #: Name of the store lock every writer of a store's data holds (:func:`writing`).
 WRITE_LOCK_KEY = "lacing-writes"
 
-#: The in-process half of :func:`writing`: serialises the threads of one process.
+#: The in-process lock of stores that cannot be told apart (an in-memory store, any other
+#: object): one for all of them. Stores with an identity have their own (:func:`write_lock_for`).
 write_lock = threading.RLock()
 
-# Stores whose named lock this process already holds, id -> depth. Read and
-# written only under ``write_lock``, so one thread at a time.
-_store_lock_depth: dict[int, int] = {}
+_IDENTITY_LOCKS: dict[Hashable, threading.RLock] = {}
+_IDENTITY_LOCKS_GUARD = threading.Lock()
+
+# Stores whose named lock this process already holds, key -> depth. Each key's depth is read
+# and written only under that key's in-process lock, so one thread at a time per key.
+_store_lock_depth: dict[Hashable, int] = {}
+
+
+def store_identity(store: object) -> Hashable | None:
+    """What two store objects over the same data share, when it can be told: the real path
+    of the file of a file-backed store, or the connection and ``(owner, project)`` of a
+    Postgres one; ``None`` for a store that is only itself (in memory, any other)."""
+    path = getattr(store, "_path", None)
+    if path is not None and os.fspath(path) not in (":memory:", ""):
+        return ("file", os.path.realpath(path))
+    if hasattr(store, "_conninfo"):  # Postgres: one project of one owner
+        return ("db", repr(store._conninfo), store._owner_id, store._project_id)
+    return None
+
+
+def write_lock_for(store: object) -> threading.RLock:
+    """The in-process write lock of ``store``'s data: one per :func:`store_identity`, so a
+    slow writer of one project does not stall the writers of another (lacing#235). A store
+    with no identity shares :data:`write_lock`. Kept for the process's life: the map is
+    bounded by the number of distinct files and projects."""
+    identity = store_identity(store)
+    if identity is None:
+        return write_lock
+    with _IDENTITY_LOCKS_GUARD:
+        return _IDENTITY_LOCKS.setdefault(identity, threading.RLock())
 
 
 @contextmanager
@@ -316,11 +345,13 @@ def writing(store: object) -> Iterator[None]:
     Every writer of a store's data holds it: the server's mutating routes, its
     MCP tools, the worker's processors (lacing#226), so an ``If-Match`` check
     cannot be overtaken and the op-log keeps the order of the writes. Two locks,
-    taken in this order: :data:`write_lock` for the threads of this process, then
-    ``store.lock(WRITE_LOCK_KEY)`` for other processes on the same data (its reach
-    is the backend's: other processes on the host for a ``SqliteStore`` file, every
-    client of the database for ``PostgresStore``). Re-entrant within a thread,
-    though ``store.lock`` is not: a nested ``writing(store)`` takes only the first.
+    taken in this order: the in-process one of the store's data (:func:`write_lock_for`:
+    per file or per project, so other projects of the process are not held up) for the
+    threads of this process, then ``store.lock(WRITE_LOCK_KEY)`` for other processes on the
+    same data (its reach is the backend's: other processes on the host for a
+    ``SqliteStore`` file, every client of the database for ``PostgresStore``). Re-entrant
+    within a thread, and across store objects over the same data (two ``SqliteStore`` on one
+    file nested in one thread take the file lock once), though ``store.lock`` is not.
     A store without ``lock`` gets the in-process half alone.
 
     Hold it in a coroutine only around code with no ``await``: the thread's lock
@@ -334,8 +365,9 @@ def writing(store: object) -> Iterator[None]:
     ...     with writing(store):  # nested: no deadlock
     ...         pass
     """
-    with write_lock:
-        key = id(store)
+    identity = store_identity(store)
+    key = identity if identity is not None else id(store)
+    with write_lock_for(store):
         if key in _store_lock_depth or not hasattr(store, "lock"):
             _store_lock_depth[key] = _store_lock_depth.get(key, 0) + 1
             try:
@@ -351,7 +383,7 @@ def writing(store: object) -> Iterator[None]:
                 _release_depth(key)
 
 
-def _release_depth(key: int) -> None:
+def _release_depth(key: Hashable) -> None:
     depth = _store_lock_depth[key] - 1
     if depth:
         _store_lock_depth[key] = depth
