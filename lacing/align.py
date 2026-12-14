@@ -100,7 +100,9 @@ def aligner_info(name: str) -> AlignerSpec:
     try:
         return _ALIGNERS[name]
     except KeyError:
-        raise KeyError(f"unknown aligner {name!r}; registered: {list_aligners()}") from None
+        raise KeyError(
+            f"unknown aligner {name!r}; registered: {list_aligners()}"
+        ) from None
 
 
 def align_lyrics(
@@ -151,7 +153,9 @@ def _word_spans(text: str) -> list[tuple[int, int]]:
         inside = (
             ch.isalnum()
             or ch in _APOSTROPHES
-            or (start is not None and unicodedata.category(ch)[0] == "M")  # a mark continues
+            or (
+                start is not None and unicodedata.category(ch)[0] == "M"
+            )  # a mark continues
         )
         if inside and start is None:
             start = i
@@ -203,8 +207,13 @@ def _heard(words: Iterable[Mapping]) -> list[tuple[str, float, float]]:
         toks = _tokens(str(w.get("text", "")))
         end = max(end, start)
         for k, tok in enumerate(toks):
-            out.append((tok, start + (end - start) * k / len(toks),
-                        start + (end - start) * (k + 1) / len(toks)))
+            out.append(
+                (
+                    tok,
+                    start + (end - start) * k / len(toks),
+                    start + (end - start) * (k + 1) / len(toks),
+                )
+            )
     return out
 
 
@@ -275,12 +284,18 @@ def token_match(
         flat.extend((li, wi) for wi in range(len(line)))
     lyric = [lines[li][1][wi][2] for li, wi in flat]
 
-    matched: dict[int, tuple[float, float, float]] = {}  # flat index -> start, end, conf
+    matched: dict[
+        int, tuple[float, float, float]
+    ] = {}  # flat index -> start, end, conf
     tokens = [h[0] for h in heard]
     pairs = [
         (n, j)
-        for block in SequenceMatcher(None, lyric, tokens, autojunk=False).get_matching_blocks()
-        for n, j in zip(range(block.a, block.a + block.size), range(block.b, block.b + block.size))
+        for block in SequenceMatcher(
+            None, lyric, tokens, autojunk=False
+        ).get_matching_blocks()
+        for n, j in zip(
+            range(block.a, block.a + block.size), range(block.b, block.b + block.size)
+        )
     ]
     # exact matches in order, globally (an extra or missing transcript word cannot pull a
     # later word onto the wrong one); then one-letter mishears inside the gaps between them
@@ -322,7 +337,9 @@ def token_match(
         before = times[i - 1][1] if i else 0.0
         if j < len(flat):
             after = matched[j][0]
-            before = min(before, after)  # overlapping words: never start past the next one
+            before = min(
+                before, after
+            )  # overlapping words: never start past the next one
         else:
             after = max(end_of if end_of is not None else before, before)
         step = min((after - before) / (j - i), max_word_s)
@@ -345,7 +362,9 @@ def token_match(
                 start_ms=_ms(min(stamps)),
                 end_ms=_ms(max(stamps)),
                 time=SpanTime(
-                    kind="measured" if keys[0] in matched and keys[-1] in matched else "interpolated",
+                    kind="measured"
+                    if keys[0] in matched and keys[-1] in matched
+                    else "interpolated",
                     source=source,
                 ),
             )
