@@ -89,21 +89,25 @@ def _build_reference(payload: dict[str, Any]) -> Reference:
 
 
 def _build_annotation(payload: AnnotationIn) -> Annotation:
+    """An annotation from its wire form: 422 for invalid values (a confidence
+    outside [0, 1], a bad ``body_schema_uri``, an incomplete provenance), never a 500."""
     reference = _build_reference(payload.reference)
-    if payload.provenance is None:
-        provenance = default_provenance()
-    else:
-        provenance = Provenance.model_validate(payload.provenance)
-
-    return Annotation(
-        id=payload.id or uuid4(),
-        tier=payload.tier,
-        reference=reference,
-        body=payload.body,
-        body_schema_uri=payload.body_schema_uri,
-        provenance=provenance,
-        confidence=payload.confidence,
-    )
+    try:
+        if payload.provenance is None:
+            provenance = default_provenance()
+        else:
+            provenance = Provenance.model_validate(payload.provenance)
+        return Annotation(
+            id=payload.id or uuid4(),
+            tier=payload.tier,
+            reference=reference,
+            body=payload.body,
+            body_schema_uri=payload.body_schema_uri,
+            provenance=provenance,
+            confidence=payload.confidence,
+        )
+    except ValidationError as exc:
+        raise HTTPException(_UNPROCESSABLE, detail=str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------
