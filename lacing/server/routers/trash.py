@@ -41,7 +41,9 @@ def list_trash(
     store=Depends(get_store), trash=Depends(get_trash)
 ) -> list[dict[str, Any]]:
     """Entries ``{"annotation", "deleted_at"}``, the most recently deleted first."""
-    with write_lock_for(store):  # a delete in this process must not resize the bin mid-read
+    with write_lock_for(
+        store
+    ):  # a delete in this process must not resize the bin mid-read
         entries = list(readable_entries(trash))
     return sorted(entries, key=deleted_at_of, reverse=True)
 
