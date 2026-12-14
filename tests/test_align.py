@@ -11,6 +11,7 @@ from lacing.align import (
     register_aligner,
 )
 from lacing.bodies.aligned_track import AlignedTrackV1
+from lacing.registry import RegistryConflictError
 from lacing.tracks.aligned import from_aligned_track, to_aligned_track
 
 LYRIC = "hello big world\nsecond line here"
@@ -44,7 +45,7 @@ def test_matched_words_are_measured_and_the_rest_interpolated_between_them():
     assert got["second"] == (2000, 2400, "measured")
     lines = _spans(track, "line")
     assert [(s.start_ms, s.end_ms) for s in lines][0] == (0, 1200)
-    assert all(s.time.kind == "measured" for s in lines)
+    assert [s.time.kind for s in lines] == ["measured", "interpolated"]  # its last word is not
 
 
 def test_a_one_letter_mishear_matches_with_lower_confidence():
@@ -56,14 +57,79 @@ def test_a_one_letter_mishear_matches_with_lower_confidence():
 
 
 def test_the_walk_never_goes_back_and_respects_the_lookahead():
-    words = _words(("b", 0, 1), ("a", 1, 2))
-    track = align_lyrics("a b", asset_id="a", words=words)
+    words = _words(("a", 0, 1), ("b", 1, 2))
+    track = align_lyrics("b a", asset_id="a", words=words)
     kinds = {track.text[slice(*s.chars)]: s.time.kind for s in _spans(track, "word")}
-    assert kinds == {"a": "measured", "b": "interpolated"}  # b is behind the cursor
+    assert kinds == {"a": "measured", "b": "interpolated"}  # b would skip the a
     far = _words(*[(f"w{i}", i, i + 1) for i in range(20)], ("target", 30, 31))
     assert align_lyrics("target", asset_id="a", words=far).spans[1].time.kind == (
         "interpolated"
     )
+    with pytest.raises(ValueError, match="lookahead"):
+        align_lyrics("a", asset_id="a", words=[], lookahead=-1)
+
+
+def test_a_repeated_word_does_not_jump_over_the_word_that_follows():
+    words = _words(("go", 0, 1), ("go", 1, 2), ("now", 3, 4), ("go", 10, 11))
+    track = align_lyrics("go go go now", asset_id="a", words=words)
+    got = [(track.text[slice(*s.chars)], s.start_ms, s.time.kind) for s in _spans(track, "word")]
+    assert ("now", 3000, "measured") in got  # heard at 3 s, not pushed to 11 s
+
+
+def test_bad_transcript_times_degrade_instead_of_failing():
+    words = [
+        {"text": "aa", "start": 5, "end": 6},
+        {"text": "bb", "start": 1, "end": 2},  # earlier than the one before it
+        {"text": "cc", "start": 7, "end": 6.5},  # ends before it starts
+        {"text": "dd", "start": float("nan"), "end": 9},
+        {"text": "ee", "start": None, "end": 9},
+        {"text": "ff"},
+    ]
+    track = align_lyrics("aa bb cc dd", asset_id="a", words=words)
+    kinds = {track.text[slice(*s.chars)]: s.time.kind for s in _spans(track, "word")}
+    assert kinds["aa"] == "measured" and kinds["bb"] == "interpolated"
+    assert kinds["cc"] == "measured"  # clamped to a zero-length word
+    assert all(s.end_ms >= s.start_ms for s in track.spans)
+
+
+def test_a_match_the_song_has_no_time_for_is_refused_with_a_duration():
+    text = " ".join(["la"] * 40)
+    words = _words(("la", 6.0, 6.1))
+    free = align_lyrics(text, asset_id="a", words=words)
+    assert free.spans[1].time.kind == "measured"
+    held = align_lyrics(text, asset_id="a", words=words, duration_s=10.0)
+    assert {s.time.kind for s in held.spans} == {"interpolated"}
+    assert align_lyrics(
+        text, asset_id="a", words=words, duration_s=10.0, max_words_per_s=None
+    ).spans[1].time.kind == "measured"
+
+
+def test_a_long_intro_or_outro_is_not_divided_among_the_words():
+    track = align_lyrics(
+        "la la\nhello",
+        asset_id="a",
+        words=_words(("hello", 30.0, 30.5)),
+        duration_s=60.0,
+    )
+    la = [s for s in _spans(track, "word") if s.time.kind == "interpolated"]
+    assert all(s.end_ms - s.start_ms <= 1000 for s in la)
+    assert la[-1].end_ms <= 30000  # the intro sits against the first match
+
+
+def test_line_chars_keep_the_punctuation_and_nfd_text_matches():
+    track = align_lyrics("  (Oh) yeah!  ", asset_id="a", words=_words(("oh", 0, 1), ("yeah", 1, 2)))
+    line = _spans(track, "line")[0]
+    assert track.text[slice(*line.chars)] == "(Oh) yeah!"
+    nfd = "me\u0302me"
+    track = align_lyrics(nfd, asset_id="a", words=_words(("m\u00eame", 0, 1)))
+    assert [s.time.kind for s in _spans(track, "word")] == ["measured"]
+
+
+def test_empty_tokens_are_not_words_and_multiword_entries_are_split():
+    track = align_lyrics("' don't stop", asset_id="a", words=_words(("♪", 0, 1), ("don't stop", 2, 4)))
+    words = _spans(track, "word")
+    assert [track.text[slice(*s.chars)] for s in words] == ["don't", "stop"]
+    assert [(s.start_ms, s.end_ms) for s in words] == [(2000, 3000), (3000, 4000)]
 
 
 def test_blank_service_entries_are_dropped_before_matching():
@@ -84,27 +150,33 @@ def test_unicode_text_gets_code_point_offsets():
     assert [track.text[slice(*s.chars)] for s in _spans(track, "word")] == ["même", "ô"]
 
 
-def test_registering_is_idempotent_for_one_function_and_refuses_a_shadow():
+@pytest.fixture()
+def _clean_registry():
+    before = dict(align._ALIGNERS)
+    yield
+    align._ALIGNERS.clear()
+    align._ALIGNERS.update(before)
+
+
+def test_registering_is_idempotent_for_one_row_and_refuses_a_shadow(_clean_registry):
     def mine(text, *, asset_id, **evidence):
         return AlignedTrackV1(asset_id=asset_id, text=text, spans=[])
 
     register_aligner("test-mine", mine, description="mine")
-    register_aligner("test-mine", mine, description="mine")  # same function: no-op
-    with pytest.raises(ValueError, match="already registered"):
-        register_aligner("test-mine", lambda *a, **k: None, description="other")
-    register_aligner("test-mine", lambda *a, **k: "x", description="o", replace=True)
+    register_aligner("test-mine", mine, description="mine")  # identical: no-op
+    with pytest.raises(RegistryConflictError):
+        register_aligner("test-mine", mine, description="changed")
+    with pytest.raises(RegistryConflictError):
+        register_aligner("test-mine", lambda *a, **k: None, description="mine")
+    register_aligner("test-mine", lambda *a, **k: "x", description="o", force=True)
     assert align_lyrics("t", asset_id="a", aligner="test-mine") == "x"
-    align._ALIGNERS.pop("test-mine")
 
 
-def test_an_unknown_aligner_and_a_missing_requirement_say_what_to_do():
+def test_an_unknown_aligner_and_a_missing_requirement_say_what_to_do(_clean_registry):
     with pytest.raises(KeyError, match="registered"):
         aligner_info("nope")
     register_aligner(
         "test-needs", lambda *a, **k: None, description="d", requires=("no_such_pkg_xyz",)
     )
-    try:
-        with pytest.raises(RuntimeError, match="no_such_pkg_xyz"):
-            align_lyrics("t", asset_id="a", aligner="test-needs")
-    finally:
-        align._ALIGNERS.pop("test-needs")
+    with pytest.raises(RuntimeError, match="no_such_pkg_xyz"):
+        align_lyrics("t", asset_id="a", aligner="test-needs")

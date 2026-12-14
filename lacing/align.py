@@ -33,23 +33,33 @@ every line, so :func:`drop_blank_words` removes them first.
 from __future__ import annotations
 
 import importlib
+import math
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from lacing.bodies.aligned_track import AlignedSpan, AlignedTrackV1, SpanTime
+from lacing.registry import refuse_replacing
 
 #: An aligner: text in, a track out. Evidence arrives as keyword arguments.
 Aligner = Callable[..., AlignedTrackV1]
 
-#: Unicode-aware word boundaries: letters and digits of any script (never ``_``), with
-#: apostrophes kept inside a word.
-_WORD_RE = re.compile(r"(?:[^\W_]|['’])+")
+#: Unicode-aware word boundaries: letters and digits of any script (never ``_``), their
+#: combining marks (decomposed accents), and apostrophes kept inside a word.
+_WORD_RE = re.compile(r"(?:[^\W_]|[\u0300-\u036f]|['’])+")
 
 #: How far ahead in the transcript the greedy walk looks for the next lyric word.
 DEFAULT_LOOKAHEAD = 6
 #: Confidence of an exact token match and of a one-letter mishear.
 EXACT_CONFIDENCE, CLOSE_CONFIDENCE = 0.9, 0.6
+#: How many of the next lyric words a skipped transcript word may not match.
+MATCH_GUARD = 3
+#: The fastest a lyric is sung, in words a second (above the fastest rap verses): a match
+#: that leaves more lyric than the rest of the song could hold at this rate is wrong.
+DEFAULT_MAX_WORDS_PER_S = 8.0
+#: The longest an unmatched word is given when a gap is spread among its words, seconds.
+DEFAULT_MAX_WORD_S = 1.0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,23 +81,19 @@ def register_aligner(
     *,
     description: str,
     requires: Iterable[str] = (),
-    replace: bool = False,
+    force: bool = False,
 ) -> None:
     """Register ``fn`` under ``name``.
 
-    Registering the same function again is a no-op (a module imported twice); a
-    *different* function under a taken name raises unless ``replace=True``, so two
-    packages never silently shadow each other's aligner.
+    Registering an identical row again is a no-op (a module imported twice); a different
+    one under a taken name raises :class:`lacing.registry.RegistryConflictError` unless
+    ``force=True``, so two packages never silently shadow each other's aligner.
     """
-    taken = _ALIGNERS.get(name)
-    if taken is not None and taken.fn is not fn and not replace:
-        raise ValueError(
-            f"aligner {name!r} is already registered ({taken.description}); "
-            "pass replace=True to override it"
-        )
-    _ALIGNERS[name] = AlignerSpec(
+    spec = AlignerSpec(
         name=name, description=description, fn=fn, requires=tuple(requires)
     )
+    refuse_replacing(_ALIGNERS, name, spec, what="aligner", force=force)
+    _ALIGNERS[name] = spec
 
 
 def list_aligners() -> list[str]:
@@ -131,7 +137,13 @@ def drop_blank_words(words: Iterable[Mapping]) -> list[dict]:
 
 
 def _normalize(token: str) -> str:
-    return token.lower().strip("'’-")
+    return unicodedata.normalize("NFC", token).lower().strip("'’-")
+
+
+def _tokens(text: str) -> list[str]:
+    """The non-empty comparison tokens of a transcript entry (one entry may hold
+    several words, or a hyphenated one)."""
+    return [t for t in (_normalize(m) for m in _WORD_RE.findall(text)) if t]
 
 
 def _lev1(a: str, b: str) -> bool:
@@ -153,6 +165,27 @@ def _ms(seconds: float) -> int:
     return max(0, round(float(seconds) * 1000))
 
 
+def _heard(words: Iterable[Mapping]) -> list[tuple[str, float, float]]:
+    """``(token, start, end)`` per transcript token, in seconds. An entry with a missing
+    or non-finite time is dropped and an end before its start is clamped to it, so one
+    bad entry cannot fail the whole alignment; an entry of several tokens shares its
+    time between them."""
+    out: list[tuple[str, float, float]] = []
+    for w in words:
+        try:
+            start, end = float(w["start"]), float(w["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (math.isfinite(start) and math.isfinite(end)):
+            continue
+        toks = _tokens(str(w.get("text", "")))
+        end = max(end, start)
+        for k, tok in enumerate(toks):
+            out.append((tok, start + (end - start) * k / len(toks),
+                        start + (end - start) * (k + 1) / len(toks)))
+    return out
+
+
 # ── the built-in aligner ────────────────────────────────────────────────────
 
 
@@ -161,102 +194,125 @@ def greedy_match(
     *,
     asset_id: str,
     words: Iterable[Mapping],
+    duration_s: float | None = None,
     lookahead: int = DEFAULT_LOOKAHEAD,
+    max_words_per_s: float | None = DEFAULT_MAX_WORDS_PER_S,
+    max_word_s: float = DEFAULT_MAX_WORD_S,
     source: str = "aligner:greedy-match",
 ) -> AlignedTrackV1:
     """Greedy token match of ``text`` against transcript ``words``.
 
-    ``words`` are ``{"text", "start", "end"}`` with times in seconds (blank entries are
-    dropped). Each lyric word takes the next transcript word, within ``lookahead``,
-    that equals it (case and punctuation ignored) or is one letter off; the walk never
-    goes back. Matched words are ``measured``; the others are spread evenly between
-    their matched neighbours and marked ``interpolated``, as is a line with no
-    match at all. Lines are the non-blank lines of ``text``; their span runs from
-    the first word's start to the last word's end.
+    ``words`` are ``{"text", "start", "end"}`` with times in seconds. Each lyric word
+    takes the next transcript word, within ``lookahead``, that equals it (case,
+    accents composed or not, and punctuation ignored) or is one letter off; the walk
+    never goes back, never skips a transcript word that matches one of the next lyric
+    words (a repeated chorus), and refuses a match that goes back in time. With a
+    ``duration_s``, a matched word is also refused when the lyric after it cannot be
+    sung in the time left at ``max_words_per_s`` (``None`` turns that off): the match is
+    wrong, however good the token.
+
+    Matched words are ``measured``; the others are spread between their matched
+    neighbours, at most ``max_word_s`` each (a long intro or outro is not divided
+    among the first words), and marked ``interpolated``. A line is ``measured`` only
+    when both its first and last word are. Lines are the non-blank lines of ``text``
+    (stripped); word spans cover the word without its punctuation.
     """
-    heard = drop_blank_words(words)
-    tokens = [_normalize(" ".join(_WORD_RE.findall(w["text"].lower()))) for w in heard]
-    lines: list[list[tuple[int, int, str]]] = []  # per line: (start, end, token)
+    if lookahead < 0:
+        raise ValueError(f"lookahead must be >= 0, got {lookahead!r}")
+    heard = _heard(words)
+    lines: list[tuple[tuple[int, int], list[tuple[int, int, str]]]] = []
     offset = 0
     for raw in text.split("\n"):
         found = [
-            (offset + m.start(), offset + m.end(), _normalize(m.group().lower()))
+            (offset + m.start(), offset + m.end(), t)
             for m in _WORD_RE.finditer(raw)
+            if (t := _normalize(m.group()))
         ]
         if found:
-            lines.append(found)
+            lead = len(raw) - len(raw.lstrip())
+            lines.append(((offset + lead, offset + len(raw.rstrip())), found))
         offset += len(raw) + 1
-    # codepoint offsets: str indices are already code points in Python
 
-    matched: dict[tuple[int, int], tuple[float, float, float]] = {}
-    cursor = 0
-    for li, line in enumerate(lines):
-        for wi, (_, _, tok) in enumerate(line):
-            window = range(cursor, min(cursor + lookahead + 1, len(tokens)))
-            at = next((j for j in window if tokens[j] == tok), None)
-            exact = at is not None
-            if at is None:
-                at = next((j for j in window if _close_enough(tokens[j], tok)), None)
-            if at is None:
-                continue
-            w = heard[at]
-            matched[(li, wi)] = (
-                float(w["start"]),
-                float(w["end"]),
-                EXACT_CONFIDENCE if exact else CLOSE_CONFIDENCE,
-            )
-            cursor = at + 1
+    flat = [(li, wi) for li, (_, line) in enumerate(lines) for wi in range(len(line))]
+    lyric = [lines[li][1][wi][2] for li, wi in flat]
 
-    flat = [(li, wi) for li, line in enumerate(lines) for wi in range(len(line))]
-    times: dict[tuple[int, int], tuple[float, float]] = {}
-    kinds: dict[tuple[int, int], str] = {}
-    last_end = 0.0
+    matched: dict[int, tuple[float, float, float]] = {}  # flat index -> start, end, conf
+    cursor, last_start = 0, 0.0
+    for n, tok in enumerate(lyric):
+        upcoming = set(lyric[n + 1 : n + 1 + MATCH_GUARD])
+        window = range(cursor, min(cursor + lookahead + 1, len(heard)))
+        at, exact = None, True
+        for test, is_exact in ((lambda h: h == tok, True), (lambda h: _close_enough(h, tok), False)):
+            at = next((j for j in window if test(heard[j][0])), None)
+            if at is not None:
+                exact = is_exact
+                break
+        if at is None or any(heard[j][0] in upcoming for j in range(cursor, at)):
+            continue  # nothing close, or a skipped word is the next lyric word's
+        if heard[at][1] < last_start:
+            continue  # a match that goes back in time is not one
+        matched[n] = (heard[at][1], heard[at][2], EXACT_CONFIDENCE if exact else CLOSE_CONFIDENCE)
+        cursor, last_start = at + 1, heard[at][1]
+
+    if duration_s is not None and max_words_per_s is not None:
+        if not (math.isfinite(max_words_per_s) and max_words_per_s > 0):
+            raise ValueError(f"max_words_per_s must be positive, got {max_words_per_s!r}")
+        for n in [n for n in matched if len(lyric) - n - 1 > 0]:
+            left, time_left = len(lyric) - n - 1, duration_s - matched[n][0]
+            if time_left <= 0 or left / time_left > max_words_per_s:
+                del matched[n]
+
+    end_of = duration_s if duration_s is not None else None
+    times: dict[int, tuple[float, float]] = {}
     i = 0
     while i < len(flat):
-        if flat[i] in matched:
-            start, end, _ = matched[flat[i]]
-            times[flat[i]], kinds[flat[i]] = (start, end), "measured"
-            last_end = end
+        if i in matched:
+            times[i] = matched[i][:2]
             i += 1
             continue
         j = i
-        while j < len(flat) and flat[j] not in matched:
+        while j < len(flat) and j not in matched:
             j += 1
-        gap_end = matched[flat[j]][0] if j < len(flat) else last_end
-        gap_end = max(gap_end, last_end)
-        step = (gap_end - last_end) / (j - i)
+        before = times[i - 1][1] if i else 0.0
+        after = matched[j][0] if j < len(flat) else (end_of if end_of is not None else before)
+        after = max(after, before)
+        step = min((after - before) / (j - i), max_word_s)
+        if i == 0 and j < len(flat):  # a leading gap sits against the first match
+            before = max(after - step * (j - i), 0.0)
         for k in range(i, j):
-            a = last_end + (k - i) * step
-            times[flat[k]], kinds[flat[k]] = (a, a + step), "interpolated"
+            a = before + (k - i) * step
+            times[k] = (a, a + step)
         i = j
 
     spans: list[AlignedSpan] = []
-    for li, line in enumerate(lines):
-        keys = [(li, wi) for wi in range(len(line))]
-        line_kind = (
-            "measured" if any(k in matched for k in keys) else "interpolated"
-        )
+    for li, ((lo, hi), line) in enumerate(lines):
+        keys = [flat.index((li, wi)) for wi in range(len(line))]
         parent = len(spans)
+        stamps = [t for k in keys for t in times[k]]
         spans.append(
             AlignedSpan(
                 level="line",
-                chars=(line[0][0], line[-1][1]),
-                start_ms=_ms(times[keys[0]][0]),
-                end_ms=_ms(times[keys[-1]][1]),
-                time=SpanTime(kind=line_kind, source=source),
+                chars=(lo, hi),
+                start_ms=_ms(min(stamps)),
+                end_ms=_ms(max(stamps)),
+                time=SpanTime(
+                    kind="measured" if keys[0] in matched and keys[-1] in matched else "interpolated",
+                    source=source,
+                ),
             )
         )
-        for key, (cs, ce, _) in zip(keys, line):
-            confidence = matched[key][2] if key in matched else None
+        for k, (cs, ce, _) in zip(keys, line):
             spans.append(
                 AlignedSpan(
                     level="word",
                     chars=(cs, ce),
-                    start_ms=_ms(times[key][0]),
-                    end_ms=_ms(times[key][1]),
+                    start_ms=_ms(times[k][0]),
+                    end_ms=_ms(times[k][1]),
                     parent=parent,
                     time=SpanTime(
-                        kind=kinds[key], confidence=confidence, source=source
+                        kind="measured" if k in matched else "interpolated",
+                        confidence=matched[k][2] if k in matched else None,
+                        source=source,
                     ),
                 )
             )
