@@ -11,6 +11,7 @@ lacing.store.postgres
       SCHEMA_VERSION
       DEFAULT_OWNER_ID
       DEFAULT_PROJECT_ID
+      LOCK_POOL_WAIT_S
    
    .. rubric:: Functions
 

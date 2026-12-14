@@ -22,7 +22,9 @@ lacing.store.locking
       key_digest
       keyed_turn
       sidecar_lock_path
+      store_identity
       turn_file_name
+      write_lock_for
       writing
    
    .. rubric:: Classes

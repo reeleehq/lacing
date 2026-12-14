@@ -1,4 +1,4 @@
-> built 2026-12-14 02:55 UTC from dbf366e (main) · lacing 0.0.146. Details: build_info.json
+> built 2026-12-14 03:07 UTC from dc919cc (main) · lacing 0.0.147. Details: build_info.json
 
 # index.html.md
 
@@ -11833,14 +11833,15 @@ Exclusive lock named `key` for this `(owner, project)`, across hosts.
 
 A session-level `pg_advisory_lock` keyed on a 64-bit hash of
 `owner_id` + `project_id` + `key`, taken on a dedicated connection
-(never the store’s own, which other threads and transactions share) and
-released in `finally`. If the holder crashes, Postgres drops the lock
+(never the store’s own, which other threads and transactions share; borrowed
+from the pool the store uses, else opened for the call) and released in
+`finally`. If the holder crashes, Postgres drops the lock
 when its connection dies, so nothing can go stale. Blocks until
 available; not re-entrant.
 
 Every write through the server or the worker holds one
-([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so a write costs a connection
-set-up. Needs a direct connection or a *session*-mode pooler: behind a
+([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so on a store without a pool a write
+costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a
 transaction-mode pooler (pgbouncer, Supabase’s port 6543) the lock and
 the unlock can reach different backends and the lock is never freed.
 
@@ -12331,18 +12332,20 @@ without holding a thread (lacing#194).
 |---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | [`DFLT_TURN_POLL_S`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.DFLT_TURN_POLL_S)   | Seconds between tries of another process's hold on a turn.                                                                |
 | [`WRITE_LOCK_KEY`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.WRITE_LOCK_KEY)     | Name of the store lock every writer of a store's data holds ([`writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)). |
-| [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock)         | serialises the threads of one process.                                                                                    |
+| [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock)         | The in-process lock of stores that cannot be told apart (an in-memory store, any other object): one for all of them.      |
 
 ### Functions
 
-| [`advisory_lock_id`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.advisory_lock_id)(\*parts)                 | A signed 64-bit integer for `parts`: the argument of `pg_advisory_lock`.                                                                                                                                    |
-|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`file_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.file_lock)(path)                           | Exclusive lock on `path` (created if missing), held for the `with` block.                                                                                                                                   |
-| [`key_digest`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.key_digest)(\*parts)                       | Stable digest of `parts` (length-prefixed, so `("a", "bc") != ("ab", "c")`).                                                                                                                                |
-| [`keyed_turn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.keyed_turn)(directory, key, \*[, name_of]) | The one [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) per `(directory, key)` in this process: every caller that takes a key's turn must share one, or their thread locks would not order them. |
-| [`sidecar_lock_path`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.sidecar_lock_path)(db_path, key)           | Lock file for `key` beside the database at `db_path`.                                                                                                                                                       |
-| [`turn_file_name`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.turn_file_name)(key)                       | The lock file a [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) of `key` holds: its digest, so a key may hold any character (an email, a path) and never names a file itself.                    |
-| [`writing`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)(store)                            | Hold `store`'s write lock across a read, check, write and op-log append.                                                                                                                                    |
+| [`advisory_lock_id`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.advisory_lock_id)(\*parts)                 | A signed 64-bit integer for `parts`: the argument of `pg_advisory_lock`.                                                                                                                                                                           |
+|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`file_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.file_lock)(path)                           | Exclusive lock on `path` (created if missing), held for the `with` block.                                                                                                                                                                          |
+| [`key_digest`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.key_digest)(\*parts)                       | Stable digest of `parts` (length-prefixed, so `("a", "bc") != ("ab", "c")`).                                                                                                                                                                       |
+| [`keyed_turn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.keyed_turn)(directory, key, \*[, name_of]) | The one [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) per `(directory, key)` in this process: every caller that takes a key's turn must share one, or their thread locks would not order them.                                        |
+| [`sidecar_lock_path`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.sidecar_lock_path)(db_path, key)           | Lock file for `key` beside the database at `db_path`: beside the real file, so two paths to one database (a symlink, `..`) share the lock (lacing#235).                                                                                            |
+| [`store_identity`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.store_identity)(store)                     | What two store objects over the same data share, when it can be told: the real path of the file of a file-backed store, or the connection and `(owner, project)` of a Postgres one; `None` for a store that is only itself (in memory, any other). |
+| [`turn_file_name`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.turn_file_name)(key)                       | The lock file a [`KeyedTurn`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.KeyedTurn) of `key` holds: its digest, so a key may hold any character (an email, a path) and never names a file itself.                                                           |
+| [`write_lock_for`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock_for)(store)                     | The in-process write lock of `store`'s data: one per [`store_identity()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.store_identity), so a slow writer of one project does not stall the writers of another (lacing#235).                                        |
+| [`writing`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)(store)                            | Hold `store`'s write lock across a read, check, write and op-log append.                                                                                                                                                                           |
 
 ### Classes
 
@@ -12481,10 +12484,20 @@ of distinct keys.
 
 ### lacing.store.locking.sidecar_lock_path(db_path, key)
 
-Lock file for `key` beside the database at `db_path`.
+Lock file for `key` beside the database at `db_path`: beside the real file, so
+two paths to one database (a symlink, `..`) share the lock (lacing#235).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### lacing.store.locking.store_identity(store)
+
+What two store objects over the same data share, when it can be told: the real path
+of the file of a file-backed store, or the connection and `(owner, project)` of a
+Postgres one; `None` for a store that is only itself (in memory, any other).
+
+* **Return type:**
+  [`Hashable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Hashable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### lacing.store.locking.turn_file_name(key)
 
@@ -12496,10 +12509,18 @@ hold any character (an email, a path) and never names a file itself.
 
 ### lacing.store.locking.write_lock *= <unlocked \_thread.RLock object owner=0 count=0>*
 
-serialises the threads of one process.
+The in-process lock of stores that cannot be told apart (an in-memory store, any other
+object): one for all of them. Stores with an identity have their own ([`write_lock_for()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock_for)).
 
-* **Type:**
-  The in-process half of [`writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)
+### lacing.store.locking.write_lock_for(store)
+
+The in-process write lock of `store`’s data: one per [`store_identity()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.store_identity), so a
+slow writer of one project does not stall the writers of another (lacing#235). A store
+with no identity shares [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock). Kept for the process’s life: the map is
+bounded by the number of distinct files and projects.
+
+* **Return type:**
+  [`RLock`](https://docs.python.org/3/library/threading.html#threading.RLock)
 
 ### lacing.store.locking.writing(store)
 
@@ -12508,12 +12529,15 @@ Hold `store`’s write lock across a read, check, write and op-log append.
 Every writer of a store’s data holds it: the server’s mutating routes, its
 MCP tools, the worker’s processors (lacing#226), so an `If-Match` check
 cannot be overtaken and the op-log keeps the order of the writes. Two locks,
-taken in this order: [`write_lock`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock) for the threads of this process, then
-`store.lock(WRITE_LOCK_KEY)` for other processes on the same data (its reach
-is the backend’s: other processes on the host for a `SqliteStore` file, every
-client of the database for `PostgresStore`). Re-entrant within a thread,
-though `store.lock` is not: a nested `writing(store)` takes only the first.
-A store without `lock` gets the in-process half alone.
+taken in this order: the in-process one of the store’s data ([`write_lock_for()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.write_lock_for):
+per file or per project, so other projects of the process are not held up) for the
+threads of this process, then `store.lock(WRITE_LOCK_KEY)` for other processes on the
+same data (its reach is the backend’s: other processes on the host for a
+`SqliteStore` file, every client of the database for `PostgresStore`). Re-entrant
+within a thread, and across store objects over the same data (two `SqliteStore` on one
+file nested in one thread take the file lock once), though `store.lock` is not.
+A store without `lock` gets the in-process half alone. Do not nest `writing` of two
+different stores in opposite orders from two threads: each would wait on the other.
 
 Hold it in a coroutine only around code with no `await`: the thread’s lock
 would let another coroutine of the same loop in. The wait itself blocks the
@@ -13147,10 +13171,11 @@ needed for development).
 
 ### Module Attributes
 
-| [`SCHEMA_VERSION`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.SCHEMA_VERSION)     | Current schema version stored in the `meta` table.                        |
-|---------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`DEFAULT_OWNER_ID`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.DEFAULT_OWNER_ID)   | Owner placeholder until the multi-tenant access layer (reelee#174) lands. |
-| [`DEFAULT_PROJECT_ID`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.DEFAULT_PROJECT_ID) | Project placeholder for single-project / legacy use.                      |
+| [`SCHEMA_VERSION`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.SCHEMA_VERSION)     | Current schema version stored in the `meta` table.                                                                                                 |
+|---------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_OWNER_ID`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.DEFAULT_OWNER_ID)   | Owner placeholder until the multi-tenant access layer (reelee#174) lands.                                                                          |
+| [`DEFAULT_PROJECT_ID`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.DEFAULT_PROJECT_ID) | Project placeholder for single-project / legacy use.                                                                                               |
+| [`LOCK_POOL_WAIT_S`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.LOCK_POOL_WAIT_S)   | Seconds a [`PostgresStore.lock()`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.PostgresStore.lock) waits for the pool to lend it a connection before opening its own. |
 
 ### Functions
 
@@ -13181,6 +13206,11 @@ The `owner_id` column is carried and scoped now; its enforcement is deferred.
 ### lacing.store.postgres.DEFAULT_PROJECT_ID *= 'default'*
 
 Project placeholder for single-project / legacy use.
+
+### lacing.store.postgres.LOCK_POOL_WAIT_S *= 0.5*
+
+Seconds a [`PostgresStore.lock()`](_autosummary/lacing.store.postgres.html.md#lacing.store.postgres.PostgresStore.lock) waits for the pool to lend it a connection before
+opening its own.
 
 ### *exception* lacing.store.postgres.PgSchemaMismatchError
 
@@ -13357,14 +13387,15 @@ Exclusive lock named `key` for this `(owner, project)`, across hosts.
 
 A session-level `pg_advisory_lock` keyed on a 64-bit hash of
 `owner_id` + `project_id` + `key`, taken on a dedicated connection
-(never the store’s own, which other threads and transactions share) and
-released in `finally`. If the holder crashes, Postgres drops the lock
+(never the store’s own, which other threads and transactions share; borrowed
+from the pool the store uses, else opened for the call) and released in
+`finally`. If the holder crashes, Postgres drops the lock
 when its connection dies, so nothing can go stale. Blocks until
 available; not re-entrant.
 
 Every write through the server or the worker holds one
-([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so a write costs a connection
-set-up. Needs a direct connection or a *session*-mode pooler: behind a
+([`lacing.store.locking.writing()`](_autosummary/lacing.store.locking.html.md#lacing.store.locking.writing)), so on a store without a pool a write
+costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a
 transaction-mode pooler (pgbouncer, Supabase’s port 6543) the lock and
 the unlock can reach different backends and the lock is never freed.
 
@@ -15110,18 +15141,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-14 02:55 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dbf366e531f284db56a381b6111dd26e6faec507"><code>dbf366e</code></a> on branch <code>main</code>, for **lacing 0.0.146** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 03:07 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dc919cc316e2a4ec03b227ab022b20d04423250d"><code>dc919cc</code></a> on branch <code>main</code>, for **lacing 0.0.147** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.146) is behind the latest release on PyPI (0.0.147): `pip install lacing` gives newer code than these docs describe.
+- The documented version (0.0.147) is behind the latest release on PyPI (0.0.148): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dbf366e531f284db56a381b6111dd26e6faec507"><code>dbf366e531f284db56a381b6111dd26e6faec507</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dc919cc316e2a4ec03b227ab022b20d04423250d"><code>dc919cc316e2a4ec03b227ab022b20d04423250d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -15132,9 +15163,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49201365969">49201365969</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49202811584">49202811584</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>dbf366e531f284db56a381b6111dd26e6faec507</code> (in the history of the built commit) |
+| Event commit | <code>dc919cc316e2a4ec03b227ab022b20d04423250d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -15159,13 +15190,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.147/">0.0.147</a>, newer than the documented version (0.0.146).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.148/">0.0.148</a>, newer than the documented version (0.0.147).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout dbf366e531f284db56a381b6111dd26e6faec507
+git checkout dc919cc316e2a4ec03b227ab022b20d04423250d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

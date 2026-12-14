@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=8792eeec"></script>
+    <script src="../../../_static/documentation_options.js?v=23ea6af5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.146" />
+  <meta name="docsearch:version" content="0.0.147" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -986,6 +986,10 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># over the same DB share one pool.</span>
 <span class="n">_POOLS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
+<span class="c1">#: Seconds a :meth:`PostgresStore.lock` waits for the pool to lend it a connection before</span>
+<span class="c1">#: opening its own.</span>
+<span class="n">LOCK_POOL_WAIT_S</span> <span class="o">=</span> <span class="mf">0.5</span>
+
 
 <div class="viewcode-block" id="get_pool">
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.postgres.html#lacing.store.get_pool">[docs]</a>
@@ -1246,27 +1250,54 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        A session-level ``pg_advisory_lock`` keyed on a 64-bit hash of</span>
 <span class="sd">        ``owner_id`` + ``project_id`` + ``key``, taken on a dedicated connection</span>
-<span class="sd">        (never the store's own, which other threads and transactions share) and</span>
-<span class="sd">        released in ``finally``. If the holder crashes, Postgres drops the lock</span>
+<span class="sd">        (never the store's own, which other threads and transactions share; borrowed</span>
+<span class="sd">        from the pool the store uses, else opened for the call) and released in</span>
+<span class="sd">        ``finally``. If the holder crashes, Postgres drops the lock</span>
 <span class="sd">        when its connection dies, so nothing can go stale. Blocks until</span>
 <span class="sd">        available; not re-entrant.</span>
 
 <span class="sd">        Every write through the server or the worker holds one</span>
-<span class="sd">        (:func:`lacing.store.locking.writing`), so a write costs a connection</span>
-<span class="sd">        set-up. Needs a direct connection or a *session*-mode pooler: behind a</span>
+<span class="sd">        (:func:`lacing.store.locking.writing`), so on a store without a pool a write</span>
+<span class="sd">        costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a</span>
 <span class="sd">        transaction-mode pooler (pgbouncer, Supabase's port 6543) the lock and</span>
 <span class="sd">        the unlock can reach different backends and the lock is never freed.</span>
 <span class="sd">        """</span>
         <span class="n">lock_id</span> <span class="o">=</span> <span class="n">advisory_lock_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project_id</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
-        <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conninfo</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">pool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pool</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pooled</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">pool</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># every pooled store holds one connection for its life, so a pool full of stores</span>
+            <span class="c1"># has none to lend: wait briefly, then open one for the call, as without a pool</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">conn</span> <span class="o">=</span> <span class="n">pool</span><span class="o">.</span><span class="n">getconn</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">LOCK_POOL_WAIT_S</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># psycopg_pool.PoolTimeout (or a closed pool)</span>
+                <span class="n">pool</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">conn</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conninfo</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">was_autocommit</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">autocommit</span>
+        <span class="n">released</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">try</span><span class="p">:</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">autocommit</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT pg_advisory_lock(</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">(</span><span class="n">lock_id</span><span class="p">,))</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="k">yield</span>
             <span class="k">finally</span><span class="p">:</span>
                 <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT pg_advisory_unlock(</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">(</span><span class="n">lock_id</span><span class="p">,))</span>
+                <span class="n">released</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">finally</span><span class="p">:</span>
-            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
+            <span class="k">if</span> <span class="n">pool</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># a connection that may still hold the lock (the unlock failed, or the</span>
+                <span class="c1"># lock never completed) is closed, so the pool drops it and Postgres frees</span>
+                <span class="c1"># the lock; a clean one goes back as it came</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">released</span><span class="p">:</span>
+                        <span class="n">conn</span><span class="o">.</span><span class="n">autocommit</span> <span class="o">=</span> <span class="n">was_autocommit</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+                <span class="k">finally</span><span class="p">:</span>
+                    <span class="n">pool</span><span class="o">.</span><span class="n">putconn</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="PostgresStore.close">

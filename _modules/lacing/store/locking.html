@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=8792eeec"></script>
+    <script src="../../../_static/documentation_options.js?v=23ea6af5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.146" />
+  <meta name="docsearch:version" content="0.0.147" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -734,7 +734,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Iterator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
 
 <span class="k">try</span><span class="p">:</span>  <span class="c1"># POSIX</span>
@@ -838,8 +838,9 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="sidecar_lock_path">
 <a class="viewcode-back" href="../../../_autosummary/lacing.store.locking.html#lacing.store.locking.sidecar_lock_path">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sidecar_lock_path</span><span class="p">(</span><span class="n">db_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Lock file for ``key`` beside the database at ``db_path``."""</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">key_digest</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span><span class="si">}</span><span class="s2">.lock"</span></div>
+<span class="w">    </span><span class="sd">"""Lock file for ``key`` beside the database at ``db_path``: beside the real file, so</span>
+<span class="sd">    two paths to one database (a symlink, ``..``) share the lock (lacing#235)."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">key_digest</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span><span class="si">}</span><span class="s2">.lock"</span></div>
 
 
 
@@ -1051,12 +1052,46 @@ window.runMermaid = runMermaid;</script>
 <span class="c1">#: Name of the store lock every writer of a store's data holds (:func:`writing`).</span>
 <span class="n">WRITE_LOCK_KEY</span> <span class="o">=</span> <span class="s2">"lacing-writes"</span>
 
-<span class="c1">#: The in-process half of :func:`writing`: serialises the threads of one process.</span>
+<span class="c1">#: The in-process lock of stores that cannot be told apart (an in-memory store, any other</span>
+<span class="c1">#: object): one for all of them. Stores with an identity have their own (:func:`write_lock_for`).</span>
 <span class="n">write_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">()</span>
 
-<span class="c1"># Stores whose named lock this process already holds, id -&gt; depth. Read and</span>
-<span class="c1"># written only under ``write_lock``, so one thread at a time.</span>
-<span class="n">_store_lock_depth</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">_IDENTITY_LOCKS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">_IDENTITY_LOCKS_GUARD</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+<span class="c1"># Stores whose named lock this process already holds, key -&gt; depth. Each key's depth is read</span>
+<span class="c1"># and written only under that key's in-process lock, so one thread at a time per key.</span>
+<span class="n">_store_lock_depth</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<div class="viewcode-block" id="store_identity">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.locking.html#lacing.store.locking.store_identity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">store_identity</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Hashable</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What two store objects over the same data share, when it can be told: the real path</span>
+<span class="sd">    of the file of a file-backed store, or the connection and ``(owner, project)`` of a</span>
+<span class="sd">    Postgres one; ``None`` for a store that is only itself (in memory, any other)."""</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"_path"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">":memory:"</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span><span class="s2">"file"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"_conninfo"</span><span class="p">):</span>  <span class="c1"># Postgres: one project of one owner</span>
+        <span class="k">return</span> <span class="p">(</span><span class="s2">"db"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">_conninfo</span><span class="p">),</span> <span class="n">store</span><span class="o">.</span><span class="n">_owner_id</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">_project_id</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="write_lock_for">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.locking.html#lacing.store.locking.write_lock_for">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_lock_for</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The in-process write lock of ``store``'s data: one per :func:`store_identity`, so a</span>
+<span class="sd">    slow writer of one project does not stall the writers of another (lacing#235). A store</span>
+<span class="sd">    with no identity shares :data:`write_lock`. Kept for the process's life: the map is</span>
+<span class="sd">    bounded by the number of distinct files and projects."""</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="n">store_identity</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">identity</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">write_lock</span>
+    <span class="k">with</span> <span class="n">_IDENTITY_LOCKS_GUARD</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_IDENTITY_LOCKS</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">identity</span><span class="p">,</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">())</span></div>
+
 
 
 <div class="viewcode-block" id="writing">
@@ -1068,12 +1103,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Every writer of a store's data holds it: the server's mutating routes, its</span>
 <span class="sd">    MCP tools, the worker's processors (lacing#226), so an ``If-Match`` check</span>
 <span class="sd">    cannot be overtaken and the op-log keeps the order of the writes. Two locks,</span>
-<span class="sd">    taken in this order: :data:`write_lock` for the threads of this process, then</span>
-<span class="sd">    ``store.lock(WRITE_LOCK_KEY)`` for other processes on the same data (its reach</span>
-<span class="sd">    is the backend's: other processes on the host for a ``SqliteStore`` file, every</span>
-<span class="sd">    client of the database for ``PostgresStore``). Re-entrant within a thread,</span>
-<span class="sd">    though ``store.lock`` is not: a nested ``writing(store)`` takes only the first.</span>
-<span class="sd">    A store without ``lock`` gets the in-process half alone.</span>
+<span class="sd">    taken in this order: the in-process one of the store's data (:func:`write_lock_for`:</span>
+<span class="sd">    per file or per project, so other projects of the process are not held up) for the</span>
+<span class="sd">    threads of this process, then ``store.lock(WRITE_LOCK_KEY)`` for other processes on the</span>
+<span class="sd">    same data (its reach is the backend's: other processes on the host for a</span>
+<span class="sd">    ``SqliteStore`` file, every client of the database for ``PostgresStore``). Re-entrant</span>
+<span class="sd">    within a thread, and across store objects over the same data (two ``SqliteStore`` on one</span>
+<span class="sd">    file nested in one thread take the file lock once), though ``store.lock`` is not.</span>
+<span class="sd">    A store without ``lock`` gets the in-process half alone. Do not nest ``writing`` of two</span>
+<span class="sd">    different stores in opposite orders from two threads: each would wait on the other.</span>
 
 <span class="sd">    Hold it in a coroutine only around code with no ``await``: the thread's lock</span>
 <span class="sd">    would let another coroutine of the same loop in. The wait itself blocks the</span>
@@ -1086,8 +1124,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ...     with writing(store):  # nested: no deadlock</span>
 <span class="sd">    ...         pass</span>
 <span class="sd">    """</span>
-    <span class="k">with</span> <span class="n">write_lock</span><span class="p">:</span>
-        <span class="n">key</span> <span class="o">=</span> <span class="nb">id</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="n">store_identity</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">identity</span> <span class="k">if</span> <span class="n">identity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">id</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">write_lock_for</span><span class="p">(</span><span class="n">store</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_store_lock_depth</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"lock"</span><span class="p">):</span>
             <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_store_lock_depth</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
             <span class="k">try</span><span class="p">:</span>
@@ -1104,7 +1143,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_release_depth</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_release_depth</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">Hashable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">depth</span> <span class="o">=</span> <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
     <span class="k">if</span> <span class="n">depth</span><span class="p">:</span>
         <span class="n">_store_lock_depth</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">depth</span>

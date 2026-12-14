@@ -662,14 +662,15 @@ Exclusive lock named `key` for this `(owner, project)`, across hosts.
 
 A session-level `pg_advisory_lock` keyed on a 64-bit hash of
 `owner_id` + `project_id` + `key`, taken on a dedicated connection
-(never the store’s own, which other threads and transactions share) and
-released in `finally`. If the holder crashes, Postgres drops the lock
+(never the store’s own, which other threads and transactions share; borrowed
+from the pool the store uses, else opened for the call) and released in
+`finally`. If the holder crashes, Postgres drops the lock
 when its connection dies, so nothing can go stale. Blocks until
 available; not re-entrant.
 
 Every write through the server or the worker holds one
-([`lacing.store.locking.writing()`](lacing.store.locking.html.md#lacing.store.locking.writing)), so a write costs a connection
-set-up. Needs a direct connection or a *session*-mode pooler: behind a
+([`lacing.store.locking.writing()`](lacing.store.locking.html.md#lacing.store.locking.writing)), so on a store without a pool a write
+costs a connection set-up. Needs a direct connection or a *session*-mode pooler: behind a
 transaction-mode pooler (pgbouncer, Supabase’s port 6543) the lock and
 the unlock can reach different backends and the lock is never freed.
 
