@@ -1361,4 +1361,19 @@ def test_repair_works_without_a_filesystem_too():
     store.blobs[h] = b"hellO"
     with pytest.raises(ValueError):
         store.repair_blob(h, iter([b"nope"]))
+    assert store.blobs[h] == b"hellO"  # a wrong stream leaves the bad blob as it was
     assert store.repair_blob(h, iter([b"he", b"llo"])) is True and store.get_blob(h) == b"hello"
+
+
+def test_an_error_of_the_callers_own_stream_comes_out_unchanged(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    h = store.put_blob(b"right")
+    (tmp_path / "blobs" / h).write_bytes(b"wrong")
+
+    def failing():
+        yield b"ri"
+        raise ValueError("decoder said no")
+
+    with pytest.raises(ValueError, match="decoder said no"):
+        store.repair_blob(h, failing())
+    assert (tmp_path / "blobs" / h).read_bytes() == b"wrong" and store.interrupted_writes() == []

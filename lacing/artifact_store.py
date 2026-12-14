@@ -70,6 +70,7 @@ from dol import Files, filt_iter, mk_dirs_if_missing, wrap_kvs
 from dol import dir_made
 from dol.atomic import (
     TEMP_NAME_PATTERN,
+    ContentNameMismatch,
     atomic_write,
     interrupted_writes as dol_interrupted_writes,
     write_content_addressed,
@@ -660,8 +661,8 @@ class ArtifactStore(MutableMapping):
         whose bytes went bad on disk; :meth:`verify_blobs` finds such a blob
         and :meth:`repair_blob` rewrites it. Its file mode is kept too.
         Delegates to :meth:`put_blob_stream` so there is one write path for new
-        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`,
-        which overwrites a bad one, is the only other.
+        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`, which
+        overwrites a bad one, goes through the same dol write path.
 
         Raises:
             RuntimeError: no blob store is configured.
@@ -929,8 +930,8 @@ class ArtifactStore(MutableMapping):
 
         ``data`` is the whole blob as bytes, or an iterable of chunks (a video need not
         be held in memory, as for :meth:`put_blob_stream`). It must hash to
-        ``content_hash`` (``ValueError`` otherwise, nothing written), so a repair can only
-        ever put back the right bytes. Returns ``False`` when the stored blob already hashes
+        ``content_hash`` (``ValueError`` otherwise, nothing written; an iterable is only checked
+        when a write happens), so a repair can only ever put back the right bytes. Returns ``False`` when the stored blob already hashes
         to its name (nothing written, a chunk iterable is not consumed), ``True`` when it
         was missing or corrupt and has been rewritten. On a filesystem store the rewrite
         goes through the one write path of :meth:`put_blob_stream`
@@ -978,7 +979,7 @@ class ArtifactStore(MutableMapping):
                     perms=_BLOB_MODE,
                     fsync=True,
                 )
-        except ValueError as error:  # expect_name: the chunks hash to something else
+        except ContentNameMismatch as error:  # the chunks hash to something else
             raise ValueError(f"data does not hash to {content_hash}") from error
         return True
 
