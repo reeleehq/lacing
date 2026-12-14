@@ -1328,3 +1328,37 @@ def test_repair_recreates_a_blob_folder_that_is_gone(tmp_path):
     h = hashlib.sha256(b"back").hexdigest()
     assert store.repair_blob(h, b"back") is True
     assert store.get_blob(h) == b"back"
+
+
+def test_repair_streams_chunks_through_the_one_write_path(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    payload = b"a video, in pieces" * 1000
+    h = store.put_blob(payload)
+    (tmp_path / "blobs" / h).write_bytes(b"\0" * len(payload))
+    chunks = (payload[i : i + 7] for i in range(0, len(payload), 7))  # a generator
+    assert store.repair_blob(h, chunks) is True
+    assert store.get_blob(h) == payload and list(store.verify_blobs()) == []
+    assert store.interrupted_writes() == []
+    consumed = []
+    assert store.repair_blob(h, (consumed.append(c) or c for c in [payload])) is False
+    assert consumed == []  # a good blob: the stream is never read
+
+
+def test_a_chunk_stream_that_hashes_to_something_else_writes_nothing(tmp_path):
+    store = ArtifactStore.from_directory(tmp_path)
+    h = store.put_blob(b"right")
+    (tmp_path / "blobs" / h).write_bytes(b"wrong")
+    with pytest.raises(ValueError, match="does not hash"):
+        store.repair_blob(h, iter([b"not", b" it"]))
+    assert (tmp_path / "blobs" / h).read_bytes() == b"wrong"  # untouched
+    assert sorted(p.name for p in (tmp_path / "blobs").iterdir()) == [h]  # no stray blob or temp
+    assert store.interrupted_writes() == []
+
+
+def test_repair_works_without_a_filesystem_too():
+    store = ArtifactStore.in_memory()
+    h = store.put_blob(b"hello")
+    store.blobs[h] = b"hellO"
+    with pytest.raises(ValueError):
+        store.repair_blob(h, iter([b"nope"]))
+    assert store.repair_blob(h, iter([b"he", b"llo"])) is True and store.get_blob(h) == b"hello"
