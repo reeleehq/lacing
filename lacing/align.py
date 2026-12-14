@@ -52,6 +52,9 @@ EXACT_CONFIDENCE, CLOSE_CONFIDENCE = 0.9, 0.6
 #: Confidence of an exact match inside a run of words the lyric repeats (a chorus): the
 #: transcript alone cannot say which of the occurrences it caught.
 REPEATED_CONFIDENCE = 0.5
+#: How much better (as a fraction of the song) an occurrence of a repeated run must fit
+#: its time than the one the matcher chose, for the run to be moved there.
+RELOCATION_MARGIN = 0.1
 #: The shortest run of words whose repetition in the lyric makes its match ambiguous.
 MIN_REPEATED_RUN = 2
 #: The fastest a lyric is sung, in words a second (above the fastest rap verses): a match
@@ -249,9 +252,16 @@ def _longest_increasing(values: list[float], *, strict: bool = False) -> list[in
 
 
 def _occurrences(lyric: list[str], run: list[str]) -> list[int]:
-    """Where in ``lyric`` the words of ``run`` occur one after the other."""
-    size = len(run)
-    return [i for i in range(len(lyric) - size + 1) if lyric[i : i + size] == run]
+    """Where in ``lyric`` the words of ``run`` occur one after the other, without
+    overlapping ("la la" occurs once in "la la la")."""
+    size, at, found = len(run), 0, []
+    while at <= len(lyric) - size:
+        if lyric[at : at + size] == run:
+            found.append(at)
+            at += size
+        else:
+            at += 1
+    return found
 
 
 def _runs(pairs: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
@@ -302,9 +312,12 @@ def _place_repeats(
                 # repeat, in the lyric, so a relocated chorus never overtakes a run
                 # that pins it (a later chorus is placed after it, in its turn)
                 lo = placed[-1][0] + 1 if placed else 0
-                hi = next(
-                    (c[0][0][0] for c in candidates[at + 1 :] if not c[1]), len(lyric)
-                )
+                later = candidates[at + 1 :]
+                hi = next((c[0][0][0] for c in later if not c[1]), len(lyric))
+                for c in later:  # leave room for the repeats that follow, before it
+                    if not c[1]:
+                        break
+                    hi -= len(c[0])
                 when = heard[run[0][1]][1] / duration_s
                 fits = [
                     f
@@ -313,8 +326,12 @@ def _place_repeats(
                     and f + len(run) <= hi
                     and not set(range(f, f + len(run))) & fixed
                 ]
-                if fits:
-                    best = min(fits, key=lambda f: abs(f / len(lyric) - when))
+                misfit = lambda f: abs(f / len(lyric) - when)  # noqa: E731
+                best = min(fits, key=misfit, default=None)
+                if (
+                    best is not None
+                    and misfit(run[0][0]) - misfit(best) > RELOCATION_MARGIN
+                ):
                     run = [(best + k, j) for k, (_, j) in enumerate(run)]
             # a chorus heard as often as it is sung is not in doubt
             if heard_times[key] < len(found):

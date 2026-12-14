@@ -348,3 +348,19 @@ def test_a_missed_first_chorus_does_not_pull_the_next_chorus_onto_it():
     assert starts[5:8] == [("la", 40000), ("la", 41000), ("la", 42000)]  # the second chorus
     assert starts[8:10] == [("verse", 60000), ("two", 61000)]
     assert starts[10][1] == 80000  # the third chorus
+
+
+def test_a_near_tie_in_time_leaves_the_matchers_choice_alone():
+    text = "oh la la\nx1 x2\nwe\noh la la\nx3 x4"
+    words = _words(("oh", 7.1, 7.5), ("la", 7.5, 8.0), ("la", 8.0, 8.5))
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=27.0)
+    # both occurrences fit the time about equally: the first one, as without a duration
+    assert [s.start_ms for s in _spans(track, "word")][:3] == [7100, 7500, 8000]
+
+
+def test_choruses_that_follow_each_other_all_keep_a_place():
+    text = "la la\nla la\nla la"  # one chorus sung three times: three runs of two words
+    words = _words(("la", 80, 81), ("la", 81, 82), ("la", 90, 91), ("la", 91, 92))
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=100.0)
+    measured = [s for s in _spans(track, "word") if s.time.kind == "measured"]
+    assert len(measured) == 4  # the later heard run is not thrown out by the earlier one
