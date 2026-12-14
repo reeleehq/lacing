@@ -93,7 +93,9 @@ def restore(
             payload={"annotation": annotation.model_dump(mode="json")},
             actor=annotation.provenance.was_attributed_to,
         )
-        forget(trash, str(annotation_id))  # restored and logged already: a stuck file is not a failure
+        forget(
+            trash, str(annotation_id)
+        )  # restored and logged already: a stuck file is not a failure
     response.headers["ETag"] = annotation_etag(annotation)
     response.headers["X-Lacing-Clock"] = str(clock)
     return annotation.model_dump(mode="json")
@@ -111,7 +113,9 @@ def purge(
         if str(annotation_id) not in trash:
             _entry(trash, annotation_id)  # the 404
         try:
-            discard(trash, str(annotation_id))  # without reading it: a corrupt entry can go
+            discard(
+                trash, str(annotation_id)
+            )  # without reading it: a corrupt entry can go
         except OSError as exc:
             raise HTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE,

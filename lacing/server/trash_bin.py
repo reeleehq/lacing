@@ -168,7 +168,9 @@ def readable_entries(trash: MutableMapping) -> Iterator[dict]:
         if isinstance(entry, dict):
             yield entry
         else:
-            _log.warning("skipping trash entry %r: not an entry (%s)", key, type(entry).__name__)
+            _log.warning(
+                "skipping trash entry %r: not an entry (%s)", key, type(entry).__name__
+            )
 
 
 def discard(trash: MutableMapping, key: str) -> None:
@@ -235,7 +237,9 @@ def persistent_trash(
     folder = os.path.realpath(folder)
     os.makedirs(folder, exist_ok=True)  # again on each call: it may have been removed
     bin = _PERSISTENT.get(folder)
-    checked = {n: v for n, v in bounds.items() if n in _BOUND_NAMES}  # `now` is a clock, not a bound
+    checked = {
+        n: v for n, v in bounds.items() if n in _BOUND_NAMES
+    }  # `now` is a clock, not a bound
     if bin is not None and checked:
         made = {n: getattr(bin, n) for n in checked}
         if made != checked:
