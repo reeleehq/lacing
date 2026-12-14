@@ -1,4 +1,4 @@
-> built 2026-12-14 03:07 UTC from dc919cc (main) · lacing 0.0.147. Details: build_info.json
+> built 2026-12-14 03:15 UTC from 64242d2 (main) · lacing 0.0.148. Details: build_info.json
 
 # index.html.md
 
@@ -342,7 +342,7 @@ Every mutation gets a Lamport clock returned in the `X-Lacing-Clock` response he
 
 Every write (each mutating route, each MCP tool, the built-in processors) holds the store’s write lock, `lacing.store.locking.writing(store)`, from its read and `If-Match` check to its op-log append, so an edit is never overtaken. The lock reaches every process sharing the data: other processes on the host for a `.annot` file (a `<file>.<hex>.lock` sidecar appears beside it), every client for Postgres (an advisory lock, which needs a direct connection or a session-mode pooler, not a transaction-mode one). A program or processor of your own that writes the same store holds it too: `with writing(store): ...`. The wait blocks the calling thread, an event loop’s included.
 
-A deleted annotation goes to the trash bin, which forgets an entry after 30 days and keeps at most 1000 (`lacing.server.trash_bin.BoundedTrash`, both keyword arguments). The default bin is in memory, so it empties on restart. For one that survives a restart, opt in to `persistent_trash(store)`, a folder of JSON files beside the store’s file: `app.dependency_overrides[get_trash] = lambda: persistent_trash(store)`, and pass the same bin to `build_mcp_server(..., trash=...)`. One process per folder.
+A deleted annotation goes to the trash bin, which forgets an entry after 30 days (at the next deletion once its scan is due, at most hourly) and keeps at most 1000 (`lacing.server.trash_bin.BoundedTrash`, both keyword arguments). The default bin is in memory, so it empties on restart. For one that survives a restart, opt in to `persistent_trash(store)`, a folder of JSON files beside the store’s file: `app.dependency_overrides[get_trash] = lambda: persistent_trash(store)`, and pass the same bin to `build_mcp_server(..., trash=...)`. One process per folder.
 
 ### MCP server — agents as first-class clients
 
@@ -15141,18 +15141,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-14 03:07 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dc919cc316e2a4ec03b227ab022b20d04423250d"><code>dc919cc</code></a> on branch <code>main</code>, for **lacing 0.0.147** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 03:15 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/64242d26a612c1a17557a52f2c2ea993342c327c"><code>64242d2</code></a> on branch <code>main</code>, for **lacing 0.0.148** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.147) is behind the latest release on PyPI (0.0.148): `pip install lacing` gives newer code than these docs describe.
+- The documented version (0.0.148) is behind the latest release on PyPI (0.0.149): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dc919cc316e2a4ec03b227ab022b20d04423250d"><code>dc919cc316e2a4ec03b227ab022b20d04423250d</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/64242d26a612c1a17557a52f2c2ea993342c327c"><code>64242d26a612c1a17557a52f2c2ea993342c327c</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -15163,9 +15163,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49202811584">49202811584</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49203693723">49203693723</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>dc919cc316e2a4ec03b227ab022b20d04423250d</code> (in the history of the built commit) |
+| Event commit | <code>64242d26a612c1a17557a52f2c2ea993342c327c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -15190,13 +15190,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.148/">0.0.148</a>, newer than the documented version (0.0.147).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.149/">0.0.149</a>, newer than the documented version (0.0.148).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout dc919cc316e2a4ec03b227ab022b20d04423250d
+git checkout 64242d26a612c1a17557a52f2c2ea993342c327c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
