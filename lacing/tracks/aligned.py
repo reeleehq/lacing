@@ -229,8 +229,13 @@ class _Row:
         return LEVELS.index(self.level)
 
     @property
-    def key(self) -> tuple[int, int, int, int]:
-        return (self.start, -self.end, self.depth, self.order)
+    def key(self) -> tuple[int, int, int, int, int]:
+        """Pre-order sort key: by start, a coarser level before a finer one (a parent
+        before its children), then siblings in text order (``chars`` when present, so a
+        zero-length word keeps its place before one that starts with it), the longer
+        first, then as stored (lacing#248)."""
+        at = self.chars[0] if self.chars is not None else -1
+        return (self.start, self.depth, at, -self.end, self.order)
 
 
 def to_aligned_track(
