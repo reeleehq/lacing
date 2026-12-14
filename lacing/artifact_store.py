@@ -70,6 +70,7 @@ from dol import Files, filt_iter, mk_dirs_if_missing, wrap_kvs
 from dol import dir_made
 from dol.atomic import (
     TEMP_NAME_PATTERN,
+    ContentNameMismatch,
     atomic_write,
     interrupted_writes as dol_interrupted_writes,
     write_content_addressed,
@@ -660,8 +661,8 @@ class ArtifactStore(MutableMapping):
         whose bytes went bad on disk; :meth:`verify_blobs` finds such a blob
         and :meth:`repair_blob` rewrites it. Its file mode is kept too.
         Delegates to :meth:`put_blob_stream` so there is one write path for new
-        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`,
-        which overwrites a bad one, is the only other.
+        blobs, and therefore one atomicity story (lacing#25); :meth:`repair_blob`, which
+        overwrites a bad one, goes through the same dol write path.
 
         Raises:
             RuntimeError: no blob store is configured.
@@ -924,24 +925,26 @@ class ArtifactStore(MutableMapping):
             elif stored != content_hash:
                 yield content_hash
 
-    def repair_blob(self, content_hash: str, data: bytes) -> bool:
+    def repair_blob(self, content_hash: str, data: bytes | Iterable[bytes]) -> bool:
         """Rewrite blob ``content_hash`` with ``data`` if its stored bytes are bad.
 
-        ``data`` must hash to ``content_hash`` (``ValueError`` otherwise), so a
-        repair can only ever put back the right bytes. Returns ``False`` when
-        the stored blob already hashes to its name (nothing written), ``True``
-        when it was missing or corrupt and has been rewritten. On a filesystem
-        store the rewrite is atomic (``dol.atomic_write``: a reader sees the
-        old bytes or the new, never a mix), synced to disk, with the blob file
-        mode; a symlink under the blob's name is replaced by a file rather than
-        written through. That check is point-in-time, like :meth:`blob_path`'s:
-        a party that can write into the blob folder could plant a link again
-        between it and the write.
+        ``data`` is the whole blob as bytes, or an iterable of chunks (a video need not
+        be held in memory, as for :meth:`put_blob_stream`). It must hash to
+        ``content_hash`` (``ValueError`` otherwise, nothing written; an iterable is only checked
+        when a write happens), so a repair can only ever put back the right bytes. Returns ``False`` when the stored blob already hashes
+        to its name (nothing written, a chunk iterable is not consumed), ``True`` when it
+        was missing or corrupt and has been rewritten. On a filesystem store the rewrite
+        goes through the one write path of :meth:`put_blob_stream`
+        (``dol.write_content_addressed``, ``keep_existing="if_hash_matches"``): the chunks
+        are staged in a same-folder temp and renamed over the name, so a reader sees the old
+        bytes or the new, never a mix, and whatever sits under the name, a symlink included,
+        is replaced itself by the rename and never written through, with no window between
+        a check and a write. The file is synced to disk and has the blob file mode.
 
         >>> store = ArtifactStore.in_memory()
         >>> h = store.put_blob(b"hello")
         >>> store.blobs[h] = b"hellO"  # went bad
-        >>> store.repair_blob(h, b"hello"), store.get_blob(h)
+        >>> store.repair_blob(h, [b"he", b"llo"]), store.get_blob(h)
         (True, b'hello')
         >>> store.repair_blob(h, b"hello")
         False
@@ -951,21 +954,33 @@ class ArtifactStore(MutableMapping):
             RuntimeError: no blob store is configured.
             OSError: something other than a file holds the name (a folder).
         """
-        if hashlib.sha256(data).hexdigest() != content_hash:
-            raise ValueError(f"data does not hash to {content_hash}")
         if self.blobs is None:
             raise RuntimeError("ArtifactStore has no blob store configured.")
+        whole = data if isinstance(data, (bytes, bytearray, memoryview)) else None
+        if whole is not None and hashlib.sha256(whole).hexdigest() != content_hash:
+            raise ValueError(f"data does not hash to {content_hash}")
         if self._stored_sha256(content_hash) == content_hash:
             return False
+        chunks = [bytes(whole)] if whole is not None else data
         rootdir = getattr(self.blobs, "rootdir", None)
-        if rootdir is None:
-            self.blobs[content_hash] = data
+        if rootdir is None:  # no filesystem: assigning is the atomicity story
+            buf = b"".join(chunks)
+            if hashlib.sha256(buf).hexdigest() != content_hash:
+                raise ValueError(f"data does not hash to {content_hash}")
+            self.blobs[content_hash] = buf
             return True
-        target = Path(rootdir) / content_hash  # a hex digest: a flat name
-        if target.is_symlink():
-            target.unlink(missing_ok=True)  # the link only: atomic_write follows one
-        with dir_made(rootdir):  # the blob folder may be gone, as put_blob allows
-            atomic_write(target, data, perms=_BLOB_MODE, fsync=True)
+        try:
+            with dir_made(rootdir):  # the blob folder may be gone, as put_blob allows
+                write_content_addressed(
+                    rootdir,
+                    chunks,
+                    keep_existing="if_hash_matches",
+                    expect_name=content_hash,
+                    perms=_BLOB_MODE,
+                    fsync=True,
+                )
+        except ContentNameMismatch as error:  # the chunks hash to something else
+            raise ValueError(f"data does not hash to {content_hash}") from error
         return True
 
     def _stored_sha256(self, content_hash: str) -> str | None:
