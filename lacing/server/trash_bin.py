@@ -43,10 +43,11 @@ class BoundedTrash(MutableMapping):
     past ``max_entries``, the oldest ones.
 
     Pruning happens on a put: on every put once the bin is over ``max_entries``,
-    otherwise at most once per ``prune_every``; so an expired entry can still be
-    listed until the next deletion. It never fails the put: an entry whose
+    otherwise at most once per ``prune_every``; so an entry past ``max_age`` is
+    forgotten at the next deletion after that scan is due, and can be listed until then. It never fails the put: an entry whose
     ``deleted_at`` is missing or unreadable ranks as the oldest, a naive one is
-    read as UTC, an unreadable one is dropped first, and an entry another process
+    read as UTC, a corrupt one (bad JSON) is dropped first, one whose read fails
+    (permissions, file handles) is kept and logged, and an entry another process
     removes meanwhile is skipped. Going over ``max_entries`` prunes down to
     ``prune_to`` of it, so the scans stay rare in a full bin. Keys are
     ``str(UUID)``: a backend of files needs flat names.
@@ -99,6 +100,9 @@ class BoundedTrash(MutableMapping):
     def __delitem__(self, key: str) -> None:
         del self.entries[key]
 
+    def __contains__(self, key: object) -> bool:
+        return key in self.entries  # without reading it: a corrupt entry is still there
+
     def __iter__(self) -> Iterator[str]:
         return iter(self.entries)
 
@@ -148,14 +152,23 @@ class BoundedTrash(MutableMapping):
 
 def readable_entries(trash: MutableMapping) -> Iterator[dict]:
     """The entries of ``trash`` that can be read, skipping a corrupt or vanished one."""
-    for key in list(trash):
+    try:
+        keys = list(trash)
+    except Exception:  # the folder itself cannot be listed: say so, do not look empty
+        _log.warning("cannot list the trash", exc_info=True)
+        return
+    for key in keys:
         try:
             entry = trash[key]
+        except KeyError:  # forgotten by another process since the listing
+            continue
         except Exception:
             _log.warning("skipping unreadable trash entry %r", key, exc_info=True)
             continue
         if isinstance(entry, dict):
             yield entry
+        else:
+            _log.warning("skipping trash entry %r: not an entry (%s)", key, type(entry).__name__)
 
 
 def discard(trash: MutableMapping, key: str) -> None:
@@ -164,6 +177,15 @@ def discard(trash: MutableMapping, key: str) -> None:
         del trash[key]
     except KeyError:
         pass
+
+
+def forget(trash: MutableMapping, key: str) -> None:
+    """:func:`discard`, for when the entry's removal comes after the work it must not
+    undo: a failure to remove it is logged, not raised."""
+    try:
+        discard(trash, key)
+    except OSError:
+        _log.warning("cannot remove trash entry %r", key, exc_info=True)
 
 
 def deleted_at_of(entry: Any) -> datetime:
@@ -176,6 +198,8 @@ def deleted_at_of(entry: Any) -> datetime:
 
 
 _PERSISTENT: dict[Hashable, BoundedTrash] = {}
+#: The bounds a folder's bin is made with, and a later call must repeat (``now`` is not one).
+_BOUND_NAMES = frozenset({"max_entries", "max_age", "prune_every", "prune_to"})
 
 
 def persistent_trash(
@@ -188,7 +212,7 @@ def persistent_trash(
     on every call. Each file is written atomically, and a forgotten entry's file is
     removed, not moved to the OS trash. ``bounds`` are :class:`BoundedTrash`'s
     keywords, applied when the folder's bin is first made (other bounds for it
-    later raise ``ValueError``): one bin per folder is
+    later raise ``ValueError``; a keyword that is none of them, ``TypeError``): one bin per folder is
     kept for the process, so calling this per request is cheap. One process per
     folder: :func:`lacing.store.locking.writing` orders the writers of a store,
     not of its trash folder. Install it in a server (and pass the same bin to
@@ -198,6 +222,9 @@ def persistent_trash(
             lambda store=Depends(get_store): persistent_trash(store)
         )
     """
+    unknown = sorted(set(bounds) - _BOUND_NAMES - {"now"})
+    if unknown:
+        raise TypeError(f"persistent_trash() got unexpected keyword(s) {unknown}")
     if folder is None:
         identity = _identity(store)
         if identity is None or identity[0] != "file":
@@ -208,17 +235,21 @@ def persistent_trash(
     folder = os.path.realpath(folder)
     os.makedirs(folder, exist_ok=True)  # again on each call: it may have been removed
     bin = _PERSISTENT.get(folder)
-    if bin is not None and bounds:
-        made = {n: getattr(bin, n, getattr(bin, "_" + n, None)) for n in bounds}
-        if made != bounds:
+    checked = {n: v for n, v in bounds.items() if n in _BOUND_NAMES}  # `now` is a clock, not a bound
+    if bin is not None and checked:
+        made = {n: getattr(bin, n) for n in checked}
+        if made != checked:
             raise ValueError(
-                f"the trash bin in {folder!r} was made with {made}, not {bounds}: "
+                f"the trash bin in {folder!r} was made with {made}, not {checked}: "
                 "a folder has one bin per process, so pass its bounds once"
             )
     if bin is None:
         from dol import Jsons
 
-        files = Jsons(folder, atomic=True, delete_func=os.remove)
+        # strict: a failed read or delete (EACCES, EMFILE) must raise so it is logged, not read as a missing key
+        files = Jsons(
+            folder, atomic=True, delete_func=os.remove, strict_key_errors=True
+        )
         bin = _PERSISTENT[folder] = BoundedTrash(files, **bounds)
     return bin
 
@@ -266,5 +297,5 @@ def remove_keeping_copy(store: Any, trash: MutableMapping, annotation_id: UUID):
         removed = store.remove(annotation_id)
     finally:
         if removed is None:
-            discard(trash, key)
+            forget(trash, key)
     return removed

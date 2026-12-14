@@ -20,7 +20,7 @@ from lacing.model import Annotation
 from lacing.server.deps import get_oplog, get_store, get_trash
 from lacing.store.locking import write_lock_for, writing
 from lacing.server.etag import annotation_etag
-from lacing.server.trash_bin import deleted_at_of, discard, readable_entries
+from lacing.server.trash_bin import deleted_at_of, discard, forget, readable_entries
 from lacing.server.routers.annotations import _as_stored, _lookup, _refusals_as_http
 
 router = APIRouter(prefix="/trash", tags=["trash"])
@@ -33,6 +33,11 @@ def _entry(trash: Any, annotation_id: UUID) -> dict[str, Any]:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             detail=f"annotation {annotation_id} is not in the trash",
+        ) from None
+    except ValueError:  # a corrupt file: it can be purged, not restored
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"the trash entry {annotation_id} is corrupt; purge it",
         ) from None
 
 
@@ -88,7 +93,7 @@ def restore(
             payload={"annotation": annotation.model_dump(mode="json")},
             actor=annotation.provenance.was_attributed_to,
         )
-        discard(trash, str(annotation_id))  # another process may have pruned it
+        forget(trash, str(annotation_id))  # restored and logged already: a stuck file is not a failure
     response.headers["ETag"] = annotation_etag(annotation)
     response.headers["X-Lacing-Clock"] = str(clock)
     return annotation.model_dump(mode="json")
@@ -103,6 +108,13 @@ def purge(
     Not an erasure: the op-log still holds the annotation as it was added.
     """
     with writing(store):
-        _entry(trash, annotation_id)
-        discard(trash, str(annotation_id))
+        if str(annotation_id) not in trash:
+            _entry(trash, annotation_id)  # the 404
+        try:
+            discard(trash, str(annotation_id))  # without reading it: a corrupt entry can go
+        except OSError as exc:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=f"cannot remove the trash entry: {exc.strerror or exc}",
+            ) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)

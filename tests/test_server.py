@@ -1164,3 +1164,108 @@ def test_sqlite_extend_raises_the_typed_refusal():
     with pytest.raises(StoreRefusedError):
         store.extend([ann])
     assert len(list(store)) == 0
+
+
+# ── the trash bin on its real backend (lacing#242) ──────────────────────────
+
+
+@pytest.mark.skipif(
+    __import__("os").name == "nt" or (hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0),
+    reason="a read-only folder does not stop root or Windows",
+)
+def test_a_failed_removal_on_the_real_folder_backend_is_logged_and_the_entry_kept(
+    tmp_path, caplog
+):
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    from lacing.server.trash_bin import persistent_trash
+    from lacing.store.memory import MemoryStore
+
+    bin = persistent_trash(
+        MemoryStore(), folder=tmp_path / "bin", max_entries=1, prune_to=1.0
+    )
+    old = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    bin["old"] = {"annotation": {}, "deleted_at": old}
+    os.chmod(tmp_path / "bin", 0o500)  # no file can be removed or written
+    try:
+        with caplog.at_level("WARNING"):
+            bin._prune(keep="new", now=datetime.now(timezone.utc), keep_count=0)
+    finally:
+        os.chmod(tmp_path / "bin", 0o700)
+    assert "old" in bin and "cannot remove trash entry" in caplog.text  # kept, and said
+    # the failed delete raised on the real backend (it used to read as a missing key)
+    os.chmod(tmp_path / "bin", 0o500)
+    try:
+        with pytest.raises(PermissionError):
+            del bin.entries["old"]
+    finally:
+        os.chmod(tmp_path / "bin", 0o700)
+
+
+def test_a_new_clock_on_each_call_is_not_a_different_bound(tmp_path):
+    from datetime import datetime, timezone
+
+    from lacing.server.trash_bin import persistent_trash
+    from lacing.store.memory import MemoryStore
+
+    folder = tmp_path / "bin"
+    first = persistent_trash(MemoryStore(), folder=folder, max_entries=5, now=lambda: datetime.now(timezone.utc))
+    again = persistent_trash(MemoryStore(), folder=folder, max_entries=5, now=lambda: datetime.now(timezone.utc))
+    assert first is again
+    with pytest.raises(ValueError, match="made with"):
+        persistent_trash(MemoryStore(), folder=folder, max_entries=6)
+
+
+def test_an_unknown_keyword_is_a_type_error_whether_or_not_the_folder_has_a_bin(tmp_path):
+    from lacing.server.trash_bin import persistent_trash
+    from lacing.store.memory import MemoryStore
+
+    with pytest.raises(TypeError, match="bogus"):
+        persistent_trash(MemoryStore(), folder=tmp_path / "bin", bogus=1)
+    assert not (tmp_path / "bin").exists()  # refused before anything is made
+    persistent_trash(MemoryStore(), folder=tmp_path / "bin")
+    with pytest.raises(TypeError, match="bogus"):
+        persistent_trash(MemoryStore(), folder=tmp_path / "bin", bogus=1)
+
+
+def test_a_corrupt_trash_entry_can_be_purged_and_not_restored(oplog, tmp_path):
+    from fastapi import Depends
+
+    from lacing.server.deps import get_trash
+    from lacing.server.trash_bin import persistent_trash
+    from lacing.store.sqlite import SqliteStore
+
+    path = str(tmp_path / "c.annot")
+    with SqliteStore(path) as setup:
+        setup.add_tier(Tier(_annotation_payload()["tier"]))
+    store = SqliteStore(path, check_same_thread=False)
+    app = create_app()
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_oplog] = lambda: oplog
+    app.dependency_overrides[get_trash] = lambda s=Depends(get_store): persistent_trash(s)
+    client = TestClient(app)
+    try:
+        ann_id = client.post("/annotations", json=_annotation_payload()).json()["id"]
+        assert client.delete(f"/annotations/{ann_id}").status_code == 204
+        [entry_file] = list((tmp_path / "c.annot.trash").glob("*.json"))
+        entry_file.write_text("{")  # corrupt
+        assert client.post(f"/trash/{ann_id}/restore").status_code == 422
+        assert client.delete(f"/trash/{ann_id}").status_code == 204
+        assert not entry_file.exists()
+        assert client.delete(f"/trash/{ann_id}").status_code == 404
+    finally:
+        store.close()
+
+
+def test_listing_logs_what_it_cannot_read(caplog):
+    from lacing.server.trash_bin import readable_entries
+
+    class _Broken(dict):
+        def __iter__(self):
+            raise PermissionError("no listing")
+
+    with caplog.at_level("WARNING"):
+        assert list(readable_entries(_Broken())) == []
+        assert list(readable_entries({"k": "not a dict"})) == []
+    assert "cannot list the trash" in caplog.text and "not an entry" in caplog.text
