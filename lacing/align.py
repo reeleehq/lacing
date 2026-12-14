@@ -277,26 +277,54 @@ def _place_repeats(
     instead to the occurrence whose lyric position fits its time in the song, unless
     another run holds those words. Returns the pairs, in lyric order with increasing
     transcript positions, and the lyric indices whose match stays ambiguous."""
+    runs = _runs(pairs)
     taken = {n for n, _ in pairs}
     placed: list[tuple[int, int]] = []
     ambiguous: set[int] = set()
-    for run in _runs(pairs):
+    # how often each repeated run was heard
+    heard_times: dict[tuple[str, ...], int] = {}
+    candidates: list[tuple[list[tuple[int, int]], list[int]]] = []
+    for run in runs:
         found = (
             _occurrences(lyric, [lyric[n] for n, _ in run])
             if len(run) >= MIN_REPEATED_RUN
             else []
         )
+        candidates.append((run, found if len(found) > 1 else []))
         if len(found) > 1:
+            key = tuple(lyric[n] for n, _ in run)
+            heard_times[key] = heard_times.get(key, 0) + 1
+    for at, (run, found) in enumerate(candidates):
+        if found:
+            key = tuple(lyric[n] for n, _ in run)
             if duration_s is not None:
+                # only between the runs around it, in the lyric, so a relocated chorus
+                # never overtakes a unique run that pins it
+                lo = placed[-1][0] + 1 if placed else 0
+                hi = (
+                    candidates[at + 1][0][0][0]
+                    if at + 1 < len(candidates)
+                    else len(lyric)
+                )
                 when = heard[run[0][1]][1] / duration_s
-                best = min(found, key=lambda at: abs(at / len(lyric) - when))
-                own = {n for n, _ in run}
-                if best != run[0][0] and not (
-                    set(range(best, best + len(run))) & (taken - own)
-                ):
-                    taken = (taken - own) | set(range(best, best + len(run)))
+                fits = [
+                    f
+                    for f in found
+                    if lo <= f
+                    and f + len(run) <= hi
+                    and not (
+                        set(range(f, f + len(run))) & (taken - {n for n, _ in run})
+                    )
+                ]
+                if fits:
+                    best = min(fits, key=lambda f: abs(f / len(lyric) - when))
+                    taken = (taken - {n for n, _ in run}) | set(
+                        range(best, best + len(run))
+                    )
                     run = [(best + k, j) for k, (_, j) in enumerate(run)]
-            ambiguous.update(n for n, _ in run)
+            # a chorus heard as often as it is sung is not in doubt
+            if heard_times[key] < len(found):
+                ambiguous.update(n for n, _ in run)
         placed.extend(run)
     placed.sort()
     kept = [placed[i] for i in _longest_increasing([j for _, j in placed], strict=True)]

@@ -301,3 +301,36 @@ def test_the_store_round_trip_keeps_a_zero_length_word_before_one_that_starts_wi
     ]
     track = AlignedTrackV1(asset_id="a", text="ab cd", spans=spans)
     assert to_aligned_track(from_aligned_track(track), asset_id="a") == track
+
+
+def test_a_relocated_chorus_never_overtakes_the_unique_run_after_it():
+    words = _words(
+        ("la", 15, 16), ("la", 16, 17), ("la", 17, 18), ("uh", 17.5, 17.9),
+        ("verse", 18, 19), ("one", 19, 20), ("here", 20, 21),
+    )  # fmt: skip
+    track = align_lyrics(_CHORUS, asset_id="a", words=words, duration_s=24.0)
+    kinds = {
+        (track.text[slice(*s.chars)], s.start_ms): s.time.kind
+        for s in _spans(track, "word")
+    }
+    assert kinds[("verse", 18000)] == kinds[("one", 19000)] == "measured"
+
+
+def test_a_chorus_heard_each_time_it_is_sung_keeps_its_full_confidence():
+    words = _words(
+        ("la", 1, 2), ("la", 2, 3), ("la", 3, 4), ("verse", 5, 6), ("one", 6, 7),
+        ("here", 7, 8), ("la", 9, 10), ("la", 10, 11), ("la", 11, 12),
+    )  # fmt: skip
+    got = _word_times(align_lyrics(_CHORUS, asset_id="a", words=words, duration_s=13.0))
+    assert {c for _, _, c in got} == {align.EXACT_CONFIDENCE}
+
+
+def test_the_second_repro_a_chorus_does_not_steal_the_first_verses_words():
+    text = "oh my love\nfirst verse words\noh my love\nsecond verse words\noh my love"
+    words = _words(
+        ("oh", 30, 31), ("my", 31, 31.5), ("love", 31.5, 32), ("hmm", 33, 33.5),
+        ("first", 34, 35), ("verse", 35, 35.5), ("words", 35.5, 36),
+    )  # fmt: skip
+    track = align_lyrics(text, asset_id="a", words=words, duration_s=60.0)
+    first = [s for s in _spans(track, "word") if track.text[slice(*s.chars)] == "first"]
+    assert first[0].start_ms == 34000 and first[0].time.kind == "measured"
