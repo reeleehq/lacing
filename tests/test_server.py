@@ -656,6 +656,21 @@ def test_posting_an_existing_id_is_refused_and_logs_nothing(client, oplog):
     assert again.status_code == 409 and oplog.latest_clock() == clock
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"confidence": 2},
+        {"body_schema_uri": "bad"},
+        {"provenance": {}},
+    ],
+)
+def test_posting_an_invalid_annotation_is_a_422_and_logs_nothing(client, oplog, change):
+    clock = oplog.latest_clock()
+    r = client.post("/annotations", json={**_annotation_payload(), **change})
+    assert r.status_code == 422, r.text
+    assert oplog.latest_clock() == clock
+
+
 def test_a_deleted_annotation_can_be_restored_once(client, oplog):
     created = client.post("/annotations", json=_annotation_payload())
     ann_id, etag = created.json()["id"], created.headers["ETag"]
