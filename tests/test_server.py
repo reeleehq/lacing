@@ -1169,6 +1169,10 @@ def test_sqlite_extend_raises_the_typed_refusal():
 # ── the trash bin on its real backend (lacing#242) ──────────────────────────
 
 
+@pytest.mark.skipif(
+    __import__("os").name == "nt" or (hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0),
+    reason="a read-only folder does not stop root or Windows",
+)
 def test_a_failed_removal_on_the_real_folder_backend_is_logged_and_the_entry_kept(
     tmp_path, caplog
 ):
@@ -1219,6 +1223,7 @@ def test_an_unknown_keyword_is_a_type_error_whether_or_not_the_folder_has_a_bin(
 
     with pytest.raises(TypeError, match="bogus"):
         persistent_trash(MemoryStore(), folder=tmp_path / "bin", bogus=1)
+    assert not (tmp_path / "bin").exists()  # refused before anything is made
     persistent_trash(MemoryStore(), folder=tmp_path / "bin")
     with pytest.raises(TypeError, match="bogus"):
         persistent_trash(MemoryStore(), folder=tmp_path / "bin", bogus=1)

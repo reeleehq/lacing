@@ -179,6 +179,15 @@ def discard(trash: MutableMapping, key: str) -> None:
         pass
 
 
+def forget(trash: MutableMapping, key: str) -> None:
+    """:func:`discard`, for when the entry's removal comes after the work it must not
+    undo: a failure to remove it is logged, not raised."""
+    try:
+        discard(trash, key)
+    except OSError:
+        _log.warning("cannot remove trash entry %r", key, exc_info=True)
+
+
 def deleted_at_of(entry: Any) -> datetime:
     """When ``entry`` was deleted, aware; the oldest possible time if unreadable."""
     try:
@@ -213,6 +222,9 @@ def persistent_trash(
             lambda store=Depends(get_store): persistent_trash(store)
         )
     """
+    unknown = sorted(set(bounds) - _BOUND_NAMES - {"now"})
+    if unknown:
+        raise TypeError(f"persistent_trash() got unexpected keyword(s) {unknown}")
     if folder is None:
         identity = _identity(store)
         if identity is None or identity[0] != "file":
@@ -222,9 +234,6 @@ def persistent_trash(
         folder = identity[1] + TRASH_FOLDER_SUFFIX
     folder = os.path.realpath(folder)
     os.makedirs(folder, exist_ok=True)  # again on each call: it may have been removed
-    unknown = sorted(set(bounds) - _BOUND_NAMES - {"now"})
-    if unknown:
-        raise TypeError(f"persistent_trash() got unexpected keyword(s) {unknown}")
     bin = _PERSISTENT.get(folder)
     checked = {n: v for n, v in bounds.items() if n in _BOUND_NAMES}  # `now` is a clock, not a bound
     if bin is not None and checked:
@@ -288,5 +297,5 @@ def remove_keeping_copy(store: Any, trash: MutableMapping, annotation_id: UUID):
         removed = store.remove(annotation_id)
     finally:
         if removed is None:
-            discard(trash, key)
+            forget(trash, key)
     return removed
