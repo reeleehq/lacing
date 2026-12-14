@@ -3530,6 +3530,7 @@ The advisory check [`lacing.Provenance`](#lacing.Provenance) runs on `was_genera
 
 | [`adapters`](lacing.adapters.html.md#module-lacing.adapters)             | I/O adapter registry.                                                                                           |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| [`align`](lacing.align.html.md#module-lacing.align)                   | The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).                      |
 | [`allen`](lacing.allen.html.md#module-lacing.allen)                   | Allen's 13 interval relations as pure predicates.                                                               |
 | [`artifact`](lacing.artifact.html.md#module-lacing.artifact)             | Content-addressed artifact references.                                                                          |
 | [`artifact_ref`](lacing.artifact_ref.html.md#module-lacing.artifact_ref)     | One spelling for a reference to an artifact: `artifact:[<store>/]<key>[@<sha256>]`.                             |

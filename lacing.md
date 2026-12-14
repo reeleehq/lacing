@@ -1,4 +1,4 @@
-> built 2026-12-12 10:41 UTC from dc0ad5d (main) · lacing 0.0.144. Details: build_info.json
+> built 2026-12-14 02:32 UTC from a3d9cdd (main) · lacing 0.0.145. Details: build_info.json
 
 # index.html.md
 
@@ -2054,6 +2054,145 @@ file without a BOM).
 
 * **Return type:**
   [`IntervalAnnotationStore`](_autosummary/lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)
+
+
+# _autosummary/lacing.align.html.md
+
+# lacing.align
+
+The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).
+
+A dependency-free home for the *seam* every lyric or transcript aligner plugs into, and
+for the one aligner that needs nothing: a token match of a known text against
+a word-timestamped transcript. Heavy backends (faster-whisper words, WhisperX, forced
+alignment by subprocess or by a paid service) stay in the packages that own their
+dependencies and register themselves here, so `align_lyrics(text, aligner="mine")`
+is one call whatever sits behind it.
+
+An aligner is a function `(text, *, asset_id, **evidence) -> AlignedTrackV1`. What the
+evidence is (a transcript’s words, an audio path, a service’s response) is the aligner’s
+business; the registry only names it, checks that its `requires` import, and calls it.
+
+```pycon
+>>> words = [
+...     {"text": "hello", "start": 0.0, "end": 0.4},
+...     {"text": "big", "start": 0.5, "end": 0.7},
+...     {"text": "world", "start": 0.8, "end": 1.2},
+... ]
+>>> track = align_lyrics("hello big world\nbye", asset_id="a.mp3", words=words)
+>>> [(s.level, track.text[slice(*s.chars)], s.start_ms, s.end_ms) for s in track.spans
+...  if s.level == "line"]
+[('line', 'hello big world', 0, 1200), ('line', 'bye', 1200, 1200)]
+>>> track.spans[-1].time.kind  # nothing in the transcript matched "bye"
+'interpolated'
+>>> "token-match" in list_aligners()
+True
+```
+
+Forced-alignment services return the whitespace between words as entries of their own
+(`{"text": " "}`, `{"text": "\n"}`); counting words per line over such a list shifts
+every line, so [`drop_blank_words()`](_autosummary/lacing.align.html.md#lacing.align.drop_blank_words) removes them first.
+
+### Module Attributes
+
+| [`Aligner`](_autosummary/lacing.align.html.md#lacing.align.Aligner)   | text in, a track out.   |
+|------------------------------------------------------------|-------------------------|
+
+### Functions
+
+| [`align_lyrics`](_autosummary/lacing.align.html.md#lacing.align.align_lyrics)(text, \*, asset_id[, aligner])        | Align `text` to the media `asset_id` with the named aligner.         |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| [`aligner_info`](_autosummary/lacing.align.html.md#lacing.align.aligner_info)(name)                                 | The registry row for `name`; `KeyError` names what is registered.    |
+| [`drop_blank_words`](_autosummary/lacing.align.html.md#lacing.align.drop_blank_words)(words)                            | The words of a service response without its whitespace-only entries. |
+| [`token_match`](_autosummary/lacing.align.html.md#lacing.align.token_match)(text, \*, asset_id, words[, ...])      | Token match of `text` against transcript `words`.                    |
+| [`list_aligners`](_autosummary/lacing.align.html.md#lacing.align.list_aligners)()                                    | The registered aligner names, sorted.                                |
+| [`register_aligner`](_autosummary/lacing.align.html.md#lacing.align.register_aligner)(name, fn, \*, description[, ...]) | Register `fn` under `name`.                                          |
+
+### Classes
+
+| [`AlignerSpec`](_autosummary/lacing.align.html.md#lacing.align.AlignerSpec)(\*, name, description, fn[, requires])   | One row of the registry.   |
+|-------------------------------------------------------------------------------------------------------|----------------------------|
+
+### lacing.align.Aligner
+
+text in, a track out. Evidence arrives as keyword arguments.
+
+* **Type:**
+  An aligner
+
+alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[…], [`AlignedTrackV1`](_autosummary/lacing.bodies.aligned_track.html.md#lacing.bodies.aligned_track.AlignedTrackV1)]
+
+### *class* lacing.align.AlignerSpec(, name, description, fn, requires=())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One row of the registry.
+
+### lacing.align.align_lyrics(text, , asset_id, aligner='token-match', \*\*evidence)
+
+Align `text` to the media `asset_id` with the named aligner.
+
+`evidence` is passed through to the aligner (the built-in one takes `words`).
+A missing `requires` import is reported with what to install.
+
+* **Return type:**
+  [`AlignedTrackV1`](_autosummary/lacing.bodies.aligned_track.html.md#lacing.bodies.aligned_track.AlignedTrackV1)
+
+### lacing.align.aligner_info(name)
+
+The registry row for `name`; `KeyError` names what is registered.
+
+* **Return type:**
+  [`AlignerSpec`](_autosummary/lacing.align.html.md#lacing.align.AlignerSpec)
+
+### lacing.align.drop_blank_words(words)
+
+The words of a service response without its whitespace-only entries.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### lacing.align.list_aligners()
+
+The registered aligner names, sorted.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### lacing.align.register_aligner(name, fn, , description, requires=(), force=False)
+
+Register `fn` under `name`.
+
+Registering an identical row again is a no-op (a module imported twice); a different
+one under a taken name raises [`lacing.registry.RegistryConflictError`](_autosummary/lacing.registry.html.md#lacing.registry.RegistryConflictError) unless
+`force=True`, so two packages never silently shadow each other’s aligner.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### lacing.align.token_match(text, , asset_id, words, duration_s=None, lookahead=6, max_words_per_s=8.0, max_word_s=1.0, source='aligner:token-match')
+
+Token match of `text` against transcript `words`.
+
+`words` are `{"text", "start", "end"}` with times in seconds (an entry with a
+missing or non-finite time is ignored). The lyric words are matched to the transcript
+tokens exactly and in order, globally (`difflib`: an extra or a missing transcript
+word cannot drag a later word onto the wrong one; case, accents composed or not, and
+punctuation are ignored); then, inside the gaps between those matches, a lyric word
+takes a transcript word within `lookahead` that is one letter off. A match that goes
+back in time is refused. With a `duration_s` (`None` or 0: unknown), a matched
+word is also refused when the lyric after it cannot be sung in the time left at
+`max_words_per_s` (`None` turns that off): the match is wrong, however good the
+token.
+
+Matched words are `measured`; the others are spread between their matched
+neighbours, at most `max_word_s` each (a long intro or outro is not divided
+among the first words), and marked `interpolated`. A line is `measured` only
+when both its first and last word are. Lines are the non-blank lines of `text`
+(stripped); word spans cover the word without its punctuation.
+
+* **Return type:**
+  [`AlignedTrackV1`](_autosummary/lacing.bodies.aligned_track.html.md#lacing.bodies.aligned_track.AlignedTrackV1)
 
 
 # _autosummary/lacing.allen.html.md
@@ -9120,6 +9259,7 @@ The advisory check [`lacing.Provenance`](_autosummary/lacing.html.md#lacing.Prov
 
 | [`adapters`](_autosummary/lacing.adapters.html.md#module-lacing.adapters)             | I/O adapter registry.                                                                                           |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| [`align`](_autosummary/lacing.align.html.md#module-lacing.align)                   | The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).                      |
 | [`allen`](_autosummary/lacing.allen.html.md#module-lacing.allen)                   | Allen's 13 interval relations as pure predicates.                                                               |
 | [`artifact`](_autosummary/lacing.artifact.html.md#module-lacing.artifact)             | Content-addressed artifact references.                                                                          |
 | [`artifact_ref`](_autosummary/lacing.artifact_ref.html.md#module-lacing.artifact_ref)     | One spelling for a reference to an artifact: `artifact:[<store>/]<key>[@<sha256>]`.                             |
@@ -14966,18 +15106,18 @@ Build an Arq `WorkerSettings` class with lacing processors registered.
 
 # About this build
 
-This documentation was built on **2026-12-12 10:41 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d</code></a> on branch <code>main</code>, for **lacing 0.0.144** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 02:32 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdd</code></a> on branch <code>main</code>, for **lacing 0.0.145** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.144) is behind the latest release on PyPI (0.0.145): `pip install lacing` gives newer code than these docs describe.
+- The documented version (0.0.145) is behind the latest release on PyPI (0.0.146): `pip install lacing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d4128a32431a13380425133235473aec2c</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -14988,9 +15128,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/lacing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/48964174009">48964174009</a>      |
+| Run          | <a href="https://github.com/reeleehq/lacing/actions/runs/49198811388">49198811388</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>dc0ad5d4128a32431a13380425133235473aec2c</code> (in the history of the built commit) |
+| Event commit | <code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -15015,13 +15155,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.145/">0.0.145</a>, newer than the documented version (0.0.144).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.146/">0.0.146</a>, newer than the documented version (0.0.145).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout dc0ad5d4128a32431a13380425133235473aec2c
+git checkout a3d9cdda9d318e38e10dea09b98f094a0314615b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

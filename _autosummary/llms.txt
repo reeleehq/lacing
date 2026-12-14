@@ -20,6 +20,7 @@
 - [lacing.adapters.textgrid](lacing.adapters.textgrid.html.md): Praat TextGrid adapter.
 - [lacing.adapters.web_annotation](lacing.adapters.web_annotation.html.md): W3C Web Annotation Data Model adapter (JSON-LD).
 - [lacing.adapters.webvtt](lacing.adapters.webvtt.html.md): WebVTT (W3C TimedText) adapter.
+- [lacing.align](lacing.align.html.md): The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).
 - [lacing.allen](lacing.allen.html.md): Allen’s 13 interval relations as pure predicates.
 - [lacing.artifact](lacing.artifact.html.md): Content-addressed artifact references.
 - [lacing.artifact_ref](lacing.artifact_ref.html.md): One spelling for a reference to an artifact: &#96;artifact:&#91;&lt;store&gt;/&#93;&lt;key&gt;&#91;@&lt;sha256&gt;&#93;&#96;.

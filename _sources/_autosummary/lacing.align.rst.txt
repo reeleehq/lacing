@@ -1,0 +1,29 @@
+lacing.align
+============
+
+.. automodule:: lacing.align
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      Aligner
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      align_lyrics
+      aligner_info
+      drop_blank_words
+      token_match
+      list_aligners
+      register_aligner
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AlignerSpec
+   

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=1412e09f"></script>
+    <script src="_static/documentation_options.js?v=b06a6486"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.144" />
+  <meta name="docsearch:version" content="0.0.145" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -805,6 +805,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="_autosummary/lacing.allen.html#lacing.allen.after">after() (in module lacing.allen)</a>
 </li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.align_lyrics">align_lyrics() (in module lacing.align)</a>
+</li>
       <li><a href="_autosummary/lacing.bodies.aligned_track.html#lacing.bodies.aligned_track.AlignedSpan">AlignedSpan (class in lacing.bodies.aligned_track)</a>
 </li>
       <li><a href="_autosummary/lacing.bodies.aligned_track.html#lacing.bodies.aligned_track.AlignedSpanBodyV1">AlignedSpanBodyV1 (class in lacing.bodies.aligned_track)</a>
@@ -812,6 +814,12 @@ window.runMermaid = runMermaid;</script>
       <li><a href="_autosummary/lacing.bodies.aligned_track.html#lacing.bodies.aligned_track.AlignedTextBodyV1">AlignedTextBodyV1 (class in lacing.bodies.aligned_track)</a>
 </li>
       <li><a href="_autosummary/lacing.bodies.aligned_track.html#lacing.bodies.aligned_track.AlignedTrackV1">AlignedTrackV1 (class in lacing.bodies.aligned_track)</a>
+</li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.Aligner">Aligner (in module lacing.align)</a>
+</li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.aligner_info">aligner_info() (in module lacing.align)</a>
+</li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.AlignerSpec">AlignerSpec (class in lacing.align)</a>
 </li>
       <li><a href="_autosummary/lacing.html#lacing.IntervalAnnotationStore.all">all() (lacing.IntervalAnnotationStore method)</a>
 
@@ -1237,10 +1245,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="_autosummary/lacing.id_slug.html#lacing.id_slug.distinct_id_slug">(in module lacing.id_slug)</a>
 </li>
       </ul></li>
-      <li><a href="_autosummary/lacing.derived.html#lacing.derived.drop_paths">drop_paths() (in module lacing.derived)</a>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.drop_blank_words">drop_blank_words() (in module lacing.align)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="_autosummary/lacing.derived.html#lacing.derived.drop_paths">drop_paths() (in module lacing.derived)</a>
+</li>
       <li><a href="_autosummary/lacing.adapters.html#lacing.adapters.dump">dump() (in module lacing.adapters)</a>
 
       <ul>
@@ -2009,6 +2019,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    lacing.align
+
+      <ul>
+        <li><a href="_autosummary/lacing.align.html#module-lacing.align">module</a>
+</li>
+      </ul></li>
+      <li>
     lacing.allen
 
       <ul>
@@ -2385,6 +2402,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="_autosummary/lacing.tracks.html#lacing.tracks.SubtitleTrack.lines_in">(lacing.tracks.SubtitleTrack method)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.list_aligners">list_aligners() (in module lacing.align)</a>
+</li>
       <li><a href="_autosummary/lacing.cli.html#lacing.cli.list_formats">list_formats() (in module lacing.cli)</a>
 </li>
       <li><a href="_autosummary/lacing.adapters.html#lacing.adapters.load">load() (in module lacing.adapters)</a>
@@ -2688,6 +2707,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="_autosummary/lacing.adapters.web_annotation.html#module-lacing.adapters.web_annotation">lacing.adapters.web_annotation</a>
 </li>
         <li><a href="_autosummary/lacing.adapters.webvtt.html#module-lacing.adapters.webvtt">lacing.adapters.webvtt</a>
+</li>
+        <li><a href="_autosummary/lacing.align.html#module-lacing.align">lacing.align</a>
 </li>
         <li><a href="_autosummary/lacing.allen.html#module-lacing.allen">lacing.allen</a>
 </li>
@@ -3104,6 +3125,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="_autosummary/lacing.adapters.html#lacing.adapters.register_adapter">register_adapter() (in module lacing.adapters)</a>
 </li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.register_aligner">register_aligner() (in module lacing.align)</a>
+</li>
       <li><a href="_autosummary/lacing.html#lacing.register_body_schema">register_body_schema() (in module lacing)</a>
 
       <ul>
@@ -3186,6 +3209,8 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="_autosummary/lacing.store.locking.html#lacing.store.locking.KeyedTurn.release">release() (lacing.store.locking.KeyedTurn method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="_autosummary/lacing.html#lacing.IntervalAnnotationStore.remove">remove() (lacing.IntervalAnnotationStore method)</a>
 
       <ul>
@@ -3216,8 +3241,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="_autosummary/lacing.store.html#lacing.store.SqliteStore.remove">(lacing.store.SqliteStore method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="_autosummary/lacing.html#lacing.MappingStore.remove_tier">remove_tier() (lacing.MappingStore method)</a>
 
       <ul>
@@ -3634,6 +3657,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="_autosummary/lacing.html#lacing.TimeInterval.to_wire">(lacing.TimeInterval method)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/lacing.align.html#lacing.align.token_match">token_match() (in module lacing.align)</a>
+</li>
       <li><a href="_autosummary/lacing.html#lacing.traced">traced() (in module lacing)</a>
 
       <ul>

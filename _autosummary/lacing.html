@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=1412e09f"></script>
+    <script src="../_static/documentation_options.js?v=b06a6486"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.144" />
+  <meta name="docsearch:version" content="0.0.145" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -336,6 +336,7 @@
 <li class="toctree-l3"><a class="reference internal" href="lacing.adapters.webvtt.html">lacing.adapters.webvtt</a></li>
 </ul>
 </details></li>
+<li class="toctree-l2"><a class="reference internal" href="lacing.align.html">lacing.align</a></li>
 <li class="toctree-l2"><a class="reference internal" href="lacing.allen.html">lacing.allen</a></li>
 <li class="toctree-l2"><a class="reference internal" href="lacing.artifact.html">lacing.artifact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="lacing.artifact_ref.html">lacing.artifact_ref</a></li>
@@ -5000,85 +5001,88 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <tr class="row-odd"><td><p><a class="reference internal" href="lacing.adapters.html#module-lacing.adapters" title="lacing.adapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">adapters</span></code></a></p></td>
 <td><p>I/O adapter registry.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.allen.html#module-lacing.allen" title="lacing.allen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">allen</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.align.html#module-lacing.align" title="lacing.align"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align</span></code></a></p></td>
+<td><p>The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.allen.html#module-lacing.allen" title="lacing.allen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">allen</span></code></a></p></td>
 <td><p>Allen's 13 interval relations as pure predicates.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.artifact.html#module-lacing.artifact" title="lacing.artifact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.artifact.html#module-lacing.artifact" title="lacing.artifact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact</span></code></a></p></td>
 <td><p>Content-addressed artifact references.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.artifact_ref.html#module-lacing.artifact_ref" title="lacing.artifact_ref"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact_ref</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.artifact_ref.html#module-lacing.artifact_ref" title="lacing.artifact_ref"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact_ref</span></code></a></p></td>
 <td><p>One spelling for a reference to an artifact: <code class="docutils literal notranslate"><span class="pre">artifact:[&lt;store&gt;/]&lt;key&gt;[&#64;&lt;sha256&gt;]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.artifact_store.html#module-lacing.artifact_store" title="lacing.artifact_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact_store</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.artifact_store.html#module-lacing.artifact_store" title="lacing.artifact_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">artifact_store</span></code></a></p></td>
 <td><p>Artifact store — a metadata catalog and a blob store behind one facade.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.bodies.html#module-lacing.bodies" title="lacing.bodies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bodies</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.bodies.html#module-lacing.bodies" title="lacing.bodies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bodies</span></code></a></p></td>
 <td><p>Built-in body schemas.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.cli.html#module-lacing.cli" title="lacing.cli"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cli</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.cli.html#module-lacing.cli" title="lacing.cli"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cli</span></code></a></p></td>
 <td><p>Command-line interface for lacing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.derived.html#module-lacing.derived" title="lacing.derived"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.derived.html#module-lacing.derived" title="lacing.derived"><code class="xref py py-obj docutils literal notranslate"><span class="pre">derived</span></code></a></p></td>
 <td><p>Which body fields are <em>derived</em> from another field of the same object.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.digest.html#module-lacing.digest" title="lacing.digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">digest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.digest.html#module-lacing.digest" title="lacing.digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">digest</span></code></a></p></td>
 <td><p>Content digests over an annotation's <em>value</em> — the freshness primitive.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.exhibit.html#module-lacing.exhibit" title="lacing.exhibit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exhibit</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.exhibit.html#module-lacing.exhibit" title="lacing.exhibit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exhibit</span></code></a></p></td>
 <td><p>Artifact exhibit — render an annotation graph as a readable document.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.generator_id.html#module-lacing.generator_id" title="lacing.generator_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generator_id</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.generator_id.html#module-lacing.generator_id" title="lacing.generator_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generator_id</span></code></a></p></td>
 <td><p>The grammar of <code class="docutils literal notranslate"><span class="pre">Provenance.was_generated_by</span></code>, and an advisory check of it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.id_slug.html#module-lacing.id_slug" title="lacing.id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">id_slug</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.id_slug.html#module-lacing.id_slug" title="lacing.id_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">id_slug</span></code></a></p></td>
 <td><p>The federation's one <strong>id-slug</strong> rule: a traversal-safe path segment.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.locations.html#module-lacing.locations" title="lacing.locations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">locations</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.locations.html#module-lacing.locations" title="lacing.locations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">locations</span></code></a></p></td>
 <td><p>Which body fields hold locations (urls, file paths).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.model.html#module-lacing.model" title="lacing.model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">model</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.model.html#module-lacing.model" title="lacing.model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">model</span></code></a></p></td>
 <td><p>Annotation envelope, references, and provenance.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.oplog.html#module-lacing.oplog" title="lacing.oplog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">oplog</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.oplog.html#module-lacing.oplog" title="lacing.oplog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">oplog</span></code></a></p></td>
 <td><p>Operation log for time-travel debug + audit.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.otel.html#module-lacing.otel" title="lacing.otel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">otel</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.otel.html#module-lacing.otel" title="lacing.otel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">otel</span></code></a></p></td>
 <td><p>Optional OpenTelemetry instrumentation for the lacing server.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.processors.html#module-lacing.processors" title="lacing.processors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">processors</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.processors.html#module-lacing.processors" title="lacing.processors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">processors</span></code></a></p></td>
 <td><p>Background processors — pluggable jobs that run against a store + op-log.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.quality.html#module-lacing.quality" title="lacing.quality"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.quality.html#module-lacing.quality" title="lacing.quality"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality</span></code></a></p></td>
 <td><p>Inter-annotator agreement and boundary metrics.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.registry.html#module-lacing.registry" title="lacing.registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.registry.html#module-lacing.registry" title="lacing.registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registry</span></code></a></p></td>
 <td><p>The replacement rule shared by lacing's registries (lacing#19).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.restrictions.html#module-lacing.restrictions" title="lacing.restrictions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restrictions</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.restrictions.html#module-lacing.restrictions" title="lacing.restrictions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restrictions</span></code></a></p></td>
 <td><p>What a <a class="reference internal" href="#lacing.Restriction" title="lacing.Restriction"><code class="xref py py-class docutils literal notranslate"><span class="pre">lacing.Restriction</span></code></a> means for one use (reeleehq/an#743).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.schema.html#module-lacing.schema" title="lacing.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.schema.html#module-lacing.schema" title="lacing.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
 <td><p>Body schema registry, JSON Schema export, and migrations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.store.html#module-lacing.store" title="lacing.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.store.html#module-lacing.store" title="lacing.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
 <td><p>Interval-keyed annotation stores.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.territory.html#module-lacing.territory" title="lacing.territory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">territory</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.territory.html#module-lacing.territory" title="lacing.territory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">territory</span></code></a></p></td>
 <td><p>Territories: the vocabulary a <code class="docutils literal notranslate"><span class="pre">territory_excluded</span></code> restriction is written in.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.testing.html#module-lacing.testing" title="lacing.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.testing.html#module-lacing.testing" title="lacing.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
 <td><p>Test helpers that downstream packages can import (lacing#166).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.tier.html#module-lacing.tier" title="lacing.tier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tier</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.tier.html#module-lacing.tier" title="lacing.tier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tier</span></code></a></p></td>
 <td><p>Tiers and the five ELAN stereotypes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.time.html#module-lacing.time" title="lacing.time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">time</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.time.html#module-lacing.time" title="lacing.time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">time</span></code></a></p></td>
 <td><p>Rational time and half-open intervals — the foundations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="lacing.tracks.html#module-lacing.tracks" title="lacing.tracks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tracks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="lacing.tracks.html#module-lacing.tracks" title="lacing.tracks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tracks</span></code></a></p></td>
 <td><p>High-level &quot;track-shaped&quot; facades on top of <code class="docutils literal notranslate"><span class="pre">lacing</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="lacing.worker.html#module-lacing.worker" title="lacing.worker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">worker</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="lacing.worker.html#module-lacing.worker" title="lacing.worker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">worker</span></code></a></p></td>
 <td><p>Optional Arq integration — queue processors through Redis.</p></td>
 </tr>
 </tbody>

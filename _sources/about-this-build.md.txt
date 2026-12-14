@@ -5,19 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-12 10:41 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d</code></a> on branch <code>main</code>, for **lacing 0.0.144** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 02:32 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdd</code></a> on branch <code>main</code>, for **lacing 0.0.145** (from <code>pyproject.toml</code>).
 
 :::{warning}
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.144) is behind the latest release on PyPI (0.0.145): `pip install lacing` gives newer code than these docs describe.
+- The documented version (0.0.145) is behind the latest release on PyPI (0.0.146): `pip install lacing` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/lacing/commit/dc0ad5d4128a32431a13380425133235473aec2c"><code>dc0ad5d4128a32431a13380425133235473aec2c</code></a> |
+| Commit | <a href="https://github.com/reeleehq/lacing/commit/a3d9cdda9d318e38e10dea09b98f094a0314615b"><code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +28,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>reeleehq/lacing</code> |
-| Run | <a href="https://github.com/reeleehq/lacing/actions/runs/48964174009">48964174009</a> |
+| Run | <a href="https://github.com/reeleehq/lacing/actions/runs/49198811388">49198811388</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>dc0ad5d4128a32431a13380425133235473aec2c</code> (in the history of the built commit) |
+| Event commit | <code>a3d9cdda9d318e38e10dea09b98f094a0314615b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +55,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.145/">0.0.145</a>, newer than the documented version (0.0.144).
+Latest release: <a href="https://pypi.org/project/lacing/0.0.146/">0.0.146</a>, newer than the documented version (0.0.145).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout dc0ad5d4128a32431a13380425133235473aec2c
+git checkout a3d9cdda9d318e38e10dea09b98f094a0314615b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

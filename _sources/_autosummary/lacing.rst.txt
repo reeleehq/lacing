@@ -120,6 +120,7 @@
    :recursive:
 
    adapters
+   align
    allen
    artifact
    artifact_ref
