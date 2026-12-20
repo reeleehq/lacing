@@ -385,6 +385,28 @@ class TestImportExport:
         r = client.post("/import", params={"format": "neverheard"}, files=files)
         assert r.status_code == 400
 
+    def test_import_malformed_file_is_422(self, client):
+        files = {"file": ("bad.vtt", b"\xff\xfe not a vtt \x00", "text/vtt")}
+        r = client.post("/import", params={"format": "webvtt"}, files=files)
+        assert r.status_code == 422
+        assert "webvtt" in r.json()["detail"]
+
+    def test_import_store_failure_rolls_back(self, client, store, oplog):
+        files = {"file": ("s.vtt", SAMPLE_VTT.encode("utf-8"), "text/vtt")}
+        real_add, calls = store.add, []
+
+        def flaky_add(ann):
+            calls.append(ann)
+            if len(calls) == 2:
+                raise ValueError("boom")
+            return real_add(ann)
+
+        store.add = flaky_add
+        r = client.post("/import", params={"format": "webvtt", "rate": 1000}, files=files)
+        assert r.status_code == 422
+        assert len(list(store.all())) == 0
+        assert len(list(oplog.entries())) == 0
+
     def test_export_webvtt(self, client):
         # First create an annotation that uses the WebVTT body shape:
         client.post(

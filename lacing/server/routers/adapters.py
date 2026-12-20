@@ -81,38 +81,59 @@ _DEFAULT_MEDIA_TYPES: dict[str, str] = {
 def _merge_into(store: Any, oplog: Any, parsed_store: Any) -> tuple[int, int]:
     """Add the parsed tiers and annotations; return how many of each were added.
 
-    Each addition is op-logged, so a replay of the log includes imported data.
+    All-or-nothing: if a store write fails midway, what this call already added
+    is removed again and nothing is op-logged. Each addition is op-logged once
+    the whole file is in, so a replay of the log includes imported data.
     """
-    n_tiers = n_added = 0
+    ops: list[tuple[str, str, dict[str, Any], Any]] = []
+    added_tiers: list[str] = []
+    added_ids: list[Any] = []
     with writing(store):
-        for tier in parsed_store.tiers():
-            if store.get_tier(tier.name) is None:
-                store.add_tier(tier)
-                oplog.append(
-                    "add_tier",
-                    target_id=tier.name,
-                    payload={
-                        "name": tier.name,
-                        "stereotype": tier.stereotype.value,
-                        "parent": tier.parent,
-                        "metadata": tier.metadata,
-                    },
-                )
-                n_tiers += 1
-        iter_all = getattr(parsed_store, "all", None)
-        if callable(iter_all):
-            for ann in iter_all():
-                store.add(ann)
-                by_id = getattr(store, "by_id", None)
-                ann = (by_id(ann.id) if callable(by_id) else None) or ann
-                oplog.append(
-                    "add_annotation",
-                    target_id=str(ann.id),
-                    payload={"annotation": ann.model_dump(mode="json")},
-                    actor=ann.provenance.was_attributed_to,
-                )
-                n_added += 1
-    return n_tiers, n_added
+        try:
+            for tier in parsed_store.tiers():
+                if store.get_tier(tier.name) is None:
+                    store.add_tier(tier)
+                    added_tiers.append(tier.name)
+                    ops.append(
+                        (
+                            "add_tier",
+                            tier.name,
+                            {
+                                "name": tier.name,
+                                "stereotype": tier.stereotype.value,
+                                "parent": tier.parent,
+                                "metadata": tier.metadata,
+                            },
+                            None,
+                        )
+                    )
+            iter_all = getattr(parsed_store, "all", None)
+            if callable(iter_all):
+                for ann in iter_all():
+                    store.add(ann)
+                    by_id = getattr(store, "by_id", None)
+                    ann = (by_id(ann.id) if callable(by_id) else None) or ann
+                    added_ids.append(ann.id)
+                    ops.append(
+                        (
+                            "add_annotation",
+                            str(ann.id),
+                            {"annotation": ann.model_dump(mode="json")},
+                            ann.provenance.was_attributed_to,
+                        )
+                    )
+        except Exception:
+            for ann_id in reversed(added_ids):
+                store.remove(ann_id)
+            for name in reversed(added_tiers):
+                store.remove_tier(name)
+            raise
+        for kind, target_id, payload, actor in ops:
+            if actor is None:
+                oplog.append(kind, target_id=target_id, payload=payload)
+            else:
+                oplog.append(kind, target_id=target_id, payload=payload, actor=actor)
+    return len(added_tiers), len(added_ids)
 
 
 @router.post("/import", status_code=status.HTTP_201_CREATED)
@@ -139,10 +160,24 @@ async def import_file(
         )
 
     payload = await file.read()
-    parsed_store = spec.load(payload, rate=rate)
+    try:
+        parsed_store = spec.load(payload, rate=rate)
+    except Exception as exc:  # adapters raise their own parse errors
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"cannot parse file as {format!r}: {exc}",
+        ) from exc
 
     # off the event loop: waiting for the write lock there would stall every request
-    n_tiers, n_added = await run_in_threadpool(_merge_into, store, oplog, parsed_store)
+    try:
+        n_tiers, n_added = await run_in_threadpool(
+            _merge_into, store, oplog, parsed_store
+        )
+    except (ValueError, KeyError) as exc:  # includes pydantic ValidationError
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"imported {format!r} data was rejected by the store: {exc}",
+        ) from exc
 
     return {
         "format": format,
