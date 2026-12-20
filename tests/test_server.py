@@ -385,6 +385,74 @@ class TestImportExport:
         r = client.post("/import", params={"format": "neverheard"}, files=files)
         assert r.status_code == 400
 
+    def test_import_malformed_file_is_422(self, client):
+        files = {"file": ("bad.vtt", b"\xff\xfe not a vtt \x00", "text/vtt")}
+        r = client.post("/import", params={"format": "webvtt"}, files=files)
+        assert r.status_code == 422
+        assert "webvtt" in r.json()["detail"]
+
+    def test_import_store_failure_rolls_back(self, client, store, oplog):
+        files = {"file": ("s.vtt", SAMPLE_VTT.encode("utf-8"), "text/vtt")}
+        real_add, calls = store.add, []
+
+        def flaky_add(ann):
+            calls.append(ann)
+            if len(calls) == 2:
+                raise ValueError("boom")
+            return real_add(ann)
+
+        store.add = flaky_add
+        r = client.post(
+            "/import", params={"format": "webvtt", "rate": 1000}, files=files
+        )
+        assert r.status_code == 422
+        assert len(list(store.all())) == 0
+        assert len(list(oplog.entries())) == 0
+
+    def test_import_failure_keeps_existing_data_and_tiers(self, client, store):
+        client.post(
+            "/import",
+            params={"format": "webvtt", "rate": 1000},
+            files={"file": ("a.vtt", SAMPLE_VTT.encode(), "text/vtt")},
+        )
+        before = sorted(a.id for a in store.all())
+        tiers_before = sorted(t.name for t in store.tiers())
+        # the same file again: its ids may clash, or its store write may fail; either
+        # way what was there stays and no half import remains.
+        real_add = store.add
+
+        def failing(ann):
+            raise ValueError("boom")
+
+        store.add = failing
+        r = client.post(
+            "/import",
+            params={"format": "webvtt", "rate": 1000},
+            files={"file": ("a.vtt", SAMPLE_VTT.encode(), "text/vtt")},
+        )
+        store.add = real_add
+        assert r.status_code == 422 and "boom" in r.json()["detail"]
+        assert sorted(a.id for a in store.all()) == before
+        assert sorted(t.name for t in store.tiers()) == tiers_before
+
+    def test_import_clashing_id_is_409_and_leaves_the_original(self, client, store):
+        # a re-import of an export keeps ids: dump, then import into the same store
+        client.post(
+            "/import",
+            params={"format": "webvtt", "rate": 1000},
+            files={"file": ("a.vtt", SAMPLE_VTT.encode(), "text/vtt")},
+        )
+        exported = client.get("/export", params={"format": "annot"})
+        assert exported.status_code == 200
+        before = [a.model_dump(mode="json") for a in store.all()]
+        r = client.post(
+            "/import",
+            params={"format": "annot", "rate": 1000},
+            files={"file": ("a.annot", exported.content, "application/octet-stream")},
+        )
+        assert r.status_code == 409
+        assert [a.model_dump(mode="json") for a in store.all()] == before
+
     def test_export_webvtt(self, client):
         # First create an annotation that uses the WebVTT body shape:
         client.post(
@@ -1185,7 +1253,8 @@ def test_sqlite_extend_raises_the_typed_refusal():
 
 
 @pytest.mark.skipif(
-    __import__("os").name == "nt" or (hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0),
+    __import__("os").name == "nt"
+    or (hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0),
     reason="a read-only folder does not stop root or Windows",
 )
 def test_a_failed_removal_on_the_real_folder_backend_is_logged_and_the_entry_kept(
@@ -1225,14 +1294,26 @@ def test_a_new_clock_on_each_call_is_not_a_different_bound(tmp_path):
     from lacing.store.memory import MemoryStore
 
     folder = tmp_path / "bin"
-    first = persistent_trash(MemoryStore(), folder=folder, max_entries=5, now=lambda: datetime.now(timezone.utc))
-    again = persistent_trash(MemoryStore(), folder=folder, max_entries=5, now=lambda: datetime.now(timezone.utc))
+    first = persistent_trash(
+        MemoryStore(),
+        folder=folder,
+        max_entries=5,
+        now=lambda: datetime.now(timezone.utc),
+    )
+    again = persistent_trash(
+        MemoryStore(),
+        folder=folder,
+        max_entries=5,
+        now=lambda: datetime.now(timezone.utc),
+    )
     assert first is again
     with pytest.raises(ValueError, match="made with"):
         persistent_trash(MemoryStore(), folder=folder, max_entries=6)
 
 
-def test_an_unknown_keyword_is_a_type_error_whether_or_not_the_folder_has_a_bin(tmp_path):
+def test_an_unknown_keyword_is_a_type_error_whether_or_not_the_folder_has_a_bin(
+    tmp_path,
+):
     from lacing.server.trash_bin import persistent_trash
     from lacing.store.memory import MemoryStore
 
@@ -1258,7 +1339,9 @@ def test_a_corrupt_trash_entry_can_be_purged_and_not_restored(oplog, tmp_path):
     app = create_app()
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_oplog] = lambda: oplog
-    app.dependency_overrides[get_trash] = lambda s=Depends(get_store): persistent_trash(s)
+    app.dependency_overrides[get_trash] = lambda s=Depends(get_store): persistent_trash(
+        s
+    )
     client = TestClient(app)
     try:
         ann_id = client.post("/annotations", json=_annotation_payload()).json()["id"]

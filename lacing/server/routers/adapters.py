@@ -24,9 +24,16 @@ from fastapi import (
 )
 from fastapi.concurrency import run_in_threadpool
 
+import logging
+
+from pydantic import ValidationError
+
 from lacing.server.deps import get_oplog, get_store
+from lacing.server.routers.annotations import _UNPROCESSABLE, _refusals_as_http
 from lacing.store.locking import writing
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["adapters"])
 
@@ -78,41 +85,87 @@ _DEFAULT_MEDIA_TYPES: dict[str, str] = {
 }
 
 
+def _undo(store: Any, added_ids: list[Any], added_tiers: list[str]) -> None:
+    """Best-effort removal of what a failed import added; never raises, so the
+    import's own error is the one the caller sees."""
+    for remove, key in [(store.remove, i) for i in reversed(added_ids)] + [
+        (store.remove_tier, n) for n in reversed(added_tiers)
+    ]:
+        try:
+            remove(key)
+        except Exception:  # a tier now holding other annotations stays
+            logger.warning("import rollback could not remove %r", key, exc_info=True)
+
+
 def _merge_into(store: Any, oplog: Any, parsed_store: Any) -> tuple[int, int]:
     """Add the parsed tiers and annotations; return how many of each were added.
 
-    Each addition is op-logged, so a replay of the log includes imported data.
+    All-or-nothing: if a store write fails midway, what this call already added
+    is removed again and nothing is op-logged. Each addition is op-logged once
+    the whole file is in, so a replay of the log includes imported data.
     """
-    n_tiers = n_added = 0
+    ops: list[tuple[str, dict[str, Any]]] = []
+    added_tiers: list[str] = []
+    added_ids: list[Any] = []
+    by_id = getattr(store, "by_id", None)
     with writing(store):
-        for tier in parsed_store.tiers():
-            if store.get_tier(tier.name) is None:
-                store.add_tier(tier)
-                oplog.append(
-                    "add_tier",
-                    target_id=tier.name,
-                    payload={
-                        "name": tier.name,
-                        "stereotype": tier.stereotype.value,
-                        "parent": tier.parent,
-                        "metadata": tier.metadata,
-                    },
+        if callable(by_id):
+            # An id already in the store is refused up front: a rollback could not
+            # tell the import's copy from the one that was there.
+            clash = next(
+                (
+                    a.id
+                    for a in getattr(parsed_store, "all", lambda: ())()
+                    if by_id(a.id)
+                ),
+                None,
+            )
+            if clash is not None:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    detail=f"annotation {clash} already exists",
                 )
-                n_tiers += 1
-        iter_all = getattr(parsed_store, "all", None)
-        if callable(iter_all):
-            for ann in iter_all():
-                store.add(ann)
-                by_id = getattr(store, "by_id", None)
-                ann = (by_id(ann.id) if callable(by_id) else None) or ann
-                oplog.append(
-                    "add_annotation",
-                    target_id=str(ann.id),
-                    payload={"annotation": ann.model_dump(mode="json")},
-                    actor=ann.provenance.was_attributed_to,
-                )
-                n_added += 1
-    return n_tiers, n_added
+        try:
+            for tier in parsed_store.tiers():
+                if store.get_tier(tier.name) is None:
+                    store.add_tier(tier)
+                    added_tiers.append(tier.name)
+                    ops.append(
+                        (
+                            "add_tier",
+                            {
+                                "target_id": tier.name,
+                                "payload": {
+                                    "name": tier.name,
+                                    "stereotype": tier.stereotype.value,
+                                    "parent": tier.parent,
+                                    "metadata": tier.metadata,
+                                },
+                            },
+                        )
+                    )
+            iter_all = getattr(parsed_store, "all", None)
+            if callable(iter_all):
+                for ann in iter_all():
+                    store.add(ann)
+                    ann = (by_id(ann.id) if callable(by_id) else None) or ann
+                    added_ids.append(ann.id)
+                    ops.append(
+                        (
+                            "add_annotation",
+                            {
+                                "target_id": str(ann.id),
+                                "payload": {"annotation": ann.model_dump(mode="json")},
+                                "actor": ann.provenance.was_attributed_to,
+                            },
+                        )
+                    )
+        except Exception:
+            _undo(store, added_ids, added_tiers)
+            raise
+        for kind, kwargs in ops:
+            oplog.append(kind, **kwargs)
+    return len(added_tiers), len(added_ids)
 
 
 @router.post("/import", status_code=status.HTTP_201_CREATED)
@@ -139,10 +192,27 @@ async def import_file(
         )
 
     payload = await file.read()
-    parsed_store = spec.load(payload, rate=rate)
+    try:
+        parsed_store = spec.load(payload, rate=rate)
+    except (ValueError, LookupError, SyntaxError) as exc:  # the parse errors:
+        # UnicodeDecodeError, JSONDecodeError and XML ParseError are all of these;
+        # any other exception is an adapter bug and stays a 500 with its traceback.
+        raise HTTPException(
+            _UNPROCESSABLE,
+            detail=f"cannot parse file as {format!r}: {exc}",
+        ) from exc
 
     # off the event loop: waiting for the write lock there would stall every request
-    n_tiers, n_added = await run_in_threadpool(_merge_into, store, oplog, parsed_store)
+    try:
+        with _refusals_as_http():  # a store refusal is a 4xx, as for POST /annotations
+            n_tiers, n_added = await run_in_threadpool(
+                _merge_into, store, oplog, parsed_store
+            )
+    except (ValueError, ValidationError) as exc:
+        raise HTTPException(
+            _UNPROCESSABLE,
+            detail=f"imported {format!r} data was rejected: {exc}",
+        ) from exc
 
     return {
         "format": format,
