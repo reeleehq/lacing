@@ -59,7 +59,7 @@ its own map (`checks=`); a kind missing from the map is not cleared.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Restriction`](lacing.artifact.html.md#lacing.artifact.Restriction), [`Use`](#lacing.restrictions.Use)], str | None]
 
-### *class* lacing.restrictions.Use(, revenue_usd=None, territory=None, standalone=None)
+### *class* lacing.restrictions.Use(`*`, revenue_usd=None, territory=None, standalone=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

@@ -88,7 +88,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when opening a `.annot` file with an incompatible schema.
 
-### *class* lacing.store.sqlite.SqliteStore(path, , check_same_thread=True, migrate=False)
+### *class* lacing.store.sqlite.SqliteStore(path, `*`, check_same_thread=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

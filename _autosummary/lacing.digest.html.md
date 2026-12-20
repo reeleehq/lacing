@@ -289,7 +289,7 @@ the latest excludes derived fields.
 Annotation fields that constitute its *value*. See the module docstring for
 why each is in, and why `id` and `provenance` are out.
 
-### lacing.digest.accepted_value_digests(annotation, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
+### lacing.digest.accepted_value_digests(annotation, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
 
 Every digest [`value_digest_matches()`](#lacing.digest.value_digest_matches) accepts for `annotation`.
 
@@ -378,7 +378,7 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.digest.annotation_value_digest(annotation, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None)
+### lacing.digest.annotation_value_digest(annotation, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None)
 
 Return the SHA-256 hex digest of `annotation`’s value.
 
@@ -498,7 +498,7 @@ Empty for an unregistered `uri`, as [`registered_derived_paths()`](#lacing.diges
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### lacing.digest.value_digest_matches(annotation, recorded, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
+### lacing.digest.value_digest_matches(annotation, recorded, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
 
 Whether `recorded`, a value digest a trace stored under `scheme`, still
 describes `annotation`’s value.

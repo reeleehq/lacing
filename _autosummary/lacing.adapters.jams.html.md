@@ -56,7 +56,7 @@ Spec: [https://jams.readthedocs.io/](https://jams.readthedocs.io/)
 |---------------------------------------------------------------------------------------------------|-------------------------------------------------|
 | [`load`](#lacing.adapters.jams.load)(source, \*[, rate, asset_id, attribution])  | Load a JAMS file or bytes into a `MemoryStore`. |
 
-### lacing.adapters.jams.dump(store, target=None, , title='', artist='', duration=None, \*\*\_kwargs)
+### lacing.adapters.jams.dump(store, target=None, `*`, title='', artist='', duration=None, \*\*\_kwargs)
 
 Serialize `store` as a JAMS file.
 
@@ -71,7 +71,7 @@ Serialize `store` as a JAMS file.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.jams.load(source, , rate=24000, asset_id=None, attribution=None, \*\*\_kwargs)
+### lacing.adapters.jams.load(source, `*`, rate=24000, asset_id=None, attribution=None, \*\*\_kwargs)
 
 Load a JAMS file or bytes into a `MemoryStore`.
 

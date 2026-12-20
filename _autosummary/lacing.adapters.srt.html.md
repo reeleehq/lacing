@@ -62,7 +62,7 @@ There is no formal SubRip specification; the de facto description is
 |--------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 | [`load`](#lacing.adapters.srt.load)(source, \*[, rate, asset_id, ...])   | Parse a SubRip file, or SubRip bytes or text, into a `MemoryStore`. |
 
-### lacing.adapters.srt.dump(store, target=None, , tier=None, lines_tier='lines', \*\*\_kwargs)
+### lacing.adapters.srt.dump(store, target=None, `*`, tier=None, lines_tier='lines', \*\*\_kwargs)
 
 Write annotations as SubRip.
 
@@ -81,7 +81,7 @@ Write annotations as SubRip.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.srt.load(source, , rate=1000, asset_id='srt:unspecified', attribution='anonymous', tier='cues', encoding=None, \*\*\_kwargs)
+### lacing.adapters.srt.load(source, `*`, rate=1000, asset_id='srt:unspecified', attribution='anonymous', tier='cues', encoding=None, \*\*\_kwargs)
 
 Parse a SubRip file, or SubRip bytes or text, into a `MemoryStore`.
 

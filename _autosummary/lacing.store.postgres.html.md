@@ -108,7 +108,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.postgres.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
+### *class* lacing.store.postgres.PostgresStore(connection_string, `*`, rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -149,7 +149,7 @@ Add an annotation to the store.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### add_tier(tier, , enforce_no_overlap=False)
+#### add_tier(tier, `*`, enforce_no_overlap=False)
 
 Add or update a tier.
 
@@ -434,7 +434,7 @@ Close every registered connection pool (test teardown / shutdown).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.store.postgres.from_memory(memory_store, connection_string, , rate=24000, owner_id='default', project_id='default')
+### lacing.store.postgres.from_memory(memory_store, connection_string, `*`, rate=24000, owner_id='default', project_id='default')
 
 Replicate an in-memory store into a Postgres database (one tenant).
 

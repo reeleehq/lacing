@@ -100,7 +100,7 @@ cannot hold exactly, or a non-string `version`.
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | [`load`](#lacing.adapters.podcast_transcript.load)(source, \*[, rate, rounding, asset_id, ...]) | Parse a podcast transcript JSON file, bytes or text into a `MemoryStore`. |
 
-### lacing.adapters.podcast_transcript.dump(store, target=None, , tier=None, \*\*\_kwargs)
+### lacing.adapters.podcast_transcript.dump(store, target=None, `*`, tier=None, \*\*\_kwargs)
 
 Write annotations as podcast transcript JSON.
 
@@ -115,7 +115,7 @@ Write annotations as podcast transcript JSON.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.podcast_transcript.load(source, , rate=None, rounding=None, asset_id='podcast-transcript:unspecified', attribution='anonymous', tier='segments', \*\*\_kwargs)
+### lacing.adapters.podcast_transcript.load(source, `*`, rate=None, rounding=None, asset_id='podcast-transcript:unspecified', attribution='anonymous', tier='segments', \*\*\_kwargs)
 
 Parse a podcast transcript JSON file, bytes or text into a `MemoryStore`.
 

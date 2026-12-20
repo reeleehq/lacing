@@ -51,7 +51,7 @@ string indices: in TypeScript, index `Array.from(text)`.
 | [`AlignedTrackV1`](#lacing.bodies.aligned_track.AlignedTrackV1)(\*, asset_id, text[, ...])         | An aligned text: the text once, and its spans at every level.           |
 | [`SpanTime`](#lacing.bodies.aligned_track.SpanTime)(\*, kind[, confidence, source])          | How a span's times were obtained.                                       |
 
-### *class* lacing.bodies.aligned_track.AlignedSpan(, level, chars=None, label=None, time, start_ms, end_ms, parent=None)
+### *class* lacing.bodies.aligned_track.AlignedSpan(`*`, level, chars=None, label=None, time, start_ms, end_ms, parent=None)
 
 Bases: `_SpanFields`, `SchemaModel`
 
@@ -61,7 +61,7 @@ One span of the wire document.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.bodies.aligned_track.AlignedSpanBodyV1(, level, chars=None, label=None, time, text=None, parent_id=None)
+### *class* lacing.bodies.aligned_track.AlignedSpanBodyV1(`*`, level, chars=None, label=None, time, text=None, parent_id=None)
 
 Bases: `_SpanFields`, `SchemaModel`
 
@@ -71,7 +71,7 @@ The body of one span’s annotation (its interval is the annotation’s).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.bodies.aligned_track.AlignedTextBodyV1(, text, language=None)
+### *class* lacing.bodies.aligned_track.AlignedTextBodyV1(`*`, text, language=None)
 
 Bases: `SchemaModel`
 
@@ -98,7 +98,7 @@ the order of the levels in a track.
 * **Type:**
   Coarse to fine
 
-### *class* lacing.bodies.aligned_track.SpanTime(, kind, confidence=None, source=None)
+### *class* lacing.bodies.aligned_track.SpanTime(`*`, kind, confidence=None, source=None)
 
 Bases: `SchemaModel`
 

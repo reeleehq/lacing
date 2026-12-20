@@ -48,7 +48,7 @@ Reference: lacing #193; sibling of [`lacing.bodies.reference_lock`](lacing.bodie
 | [`RegionV1`](#lacing.bodies.subject_placement.RegionV1)(\*, x, y, w, h)                           | A box in normalised frame coordinates: `x`, `y` the top left corner, `w`, `h` its size, all in 0..1 of the frame, inside the frame (`x + w` and `y + h` at most 1, a rule JSON Schema cannot express: a mirror in another language checks it itself). |
 | [`SubjectPlacementBodyV1`](#lacing.bodies.subject_placement.SubjectPlacementBodyV1)(\*, shot_ref, placements)   | Body of a subject-placement annotation: the subjects of `shot_ref` and where they are.                                                                                                                                                                |
 
-### *class* lacing.bodies.subject_placement.PlacementV1(, subject_kind, subject_id, lock_id=None, region=None, depth_order=None, role=None)
+### *class* lacing.bodies.subject_placement.PlacementV1(`*`, subject_kind, subject_id, lock_id=None, region=None, depth_order=None, role=None)
 
 Bases: `SchemaModel`
 
@@ -58,7 +58,7 @@ One subject in the shot.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.bodies.subject_placement.RegionV1(, x, y, w, h)
+### *class* lacing.bodies.subject_placement.RegionV1(`*`, x, y, w, h)
 
 Bases: `SchemaModel`
 
@@ -70,7 +70,7 @@ most 1, a rule JSON Schema cannot express: a mirror in another language checks i
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.bodies.subject_placement.SubjectPlacementBodyV1(, shot_ref, placements)
+### *class* lacing.bodies.subject_placement.SubjectPlacementBodyV1(`*`, shot_ref, placements)
 
 Bases: `SchemaModel`
 
@@ -80,7 +80,7 @@ Body of a subject-placement annotation: the subjects of `shot_ref` and where the
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-#### placement_of(subject_id, , subject_kind=None)
+#### placement_of(subject_id, `*`, subject_kind=None)
 
 The placement of `subject_id` (of `subject_kind`, when given), or `None`
 when it is not in the shot; `ValueError` when the id is placed under more than

@@ -117,7 +117,7 @@ after ID tags; word stamps going backwards.
 |-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | [`load`](#lacing.adapters.lrc.load)(source, \*[, rate, asset_id, ...])        | Parse an LRC file, or LRC bytes or text, into a `MemoryStore`.  |
 
-### lacing.adapters.lrc.dump(store, target=None, , tier=None, words_tier='words', precision='cs', \*\*\_kwargs)
+### lacing.adapters.lrc.dump(store, target=None, `*`, tier=None, words_tier='words', precision='cs', \*\*\_kwargs)
 
 Write annotations as LRC (enhanced LRC when there are words).
 
@@ -141,7 +141,7 @@ by it, so that loading applies it again.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.lrc.load(source, , rate=1000, asset_id='lrc:unspecified', attribution='anonymous', tier='lines', words_tier='words', tags_tier='tags', encoding=None, \*\*\_kwargs)
+### lacing.adapters.lrc.load(source, `*`, rate=1000, asset_id='lrc:unspecified', attribution='anonymous', tier='lines', words_tier='words', tags_tier='tags', encoding=None, \*\*\_kwargs)
 
 Parse an LRC file, or LRC bytes or text, into a `MemoryStore`.
 

@@ -2,30 +2,29 @@
 
 > Interval annotation system
 
-
 ## Pages
 
 - [lacing](index.html.md): A standoff, interval-keyed annotation system for time-based media (audio, video, speech, music), usa...
-- [API reference](api.html.md): | &#96;lacing&#96;   | lacing — interval annotation system.   |
+- [API reference](api.html.md): | lacing | lacing — interval annotation system. |
 - [lacing](_autosummary/lacing.html.md): lacing — interval annotation system.
 - [lacing.adapters](_autosummary/lacing.adapters.html.md): I/O adapter registry.
-- [lacing.adapters.annot](_autosummary/lacing.adapters.annot.html.md): &#96;.annot&#96; portable file format adapter.
+- [lacing.adapters.annot](_autosummary/lacing.adapters.annot.html.md): .annot portable file format adapter.
 - [lacing.adapters.ass](_autosummary/lacing.adapters.ass.html.md): ASS / SSA (Advanced SubStation Alpha) subtitle adapter, with karaoke timing.
 - [lacing.adapters.eaf](_autosummary/lacing.adapters.eaf.html.md): ELAN EAF adapter (Max Planck Institute’s annotation tool format).
 - [lacing.adapters.jams](_autosummary/lacing.adapters.jams.html.md): JAMS (JSON Annotated Music Specification) adapter.
 - [lacing.adapters.label_studio](_autosummary/lacing.adapters.label_studio.html.md): Label Studio JSON adapter.
-- [lacing.adapters.lrc](_autosummary/lacing.adapters.lrc.html.md): LRC (&#96;.lrc&#96;) lyrics adapter: plain LRC and enhanced LRC with word timing.
+- [lacing.adapters.lrc](_autosummary/lacing.adapters.lrc.html.md): LRC (.lrc) lyrics adapter: plain LRC and enhanced LRC with word timing.
 - [lacing.adapters.otio](_autosummary/lacing.adapters.otio.html.md): OpenTimelineIO (OTIO) adapter — NLE / video editing interchange.
-- [lacing.adapters.podcast_chapters](_autosummary/lacing.adapters.podcast_chapters.html.md): Podcasting 2.0 &#96;podcast:chapters&#96; JSON adapter.
-- [lacing.adapters.podcast_transcript](_autosummary/lacing.adapters.podcast_transcript.html.md): Podcasting 2.0 &#96;podcast:transcript&#96; JSON adapter.
-- [lacing.adapters.srt](_autosummary/lacing.adapters.srt.html.md): SubRip (&#96;.srt&#96;) adapter.
+- [lacing.adapters.podcast_chapters](_autosummary/lacing.adapters.podcast_chapters.html.md): Podcasting 2.0 podcast:chapters JSON adapter.
+- [lacing.adapters.podcast_transcript](_autosummary/lacing.adapters.podcast_transcript.html.md): Podcasting 2.0 podcast:transcript JSON adapter.
+- [lacing.adapters.srt](_autosummary/lacing.adapters.srt.html.md): SubRip (.srt) adapter.
 - [lacing.adapters.textgrid](_autosummary/lacing.adapters.textgrid.html.md): Praat TextGrid adapter.
 - [lacing.adapters.web_annotation](_autosummary/lacing.adapters.web_annotation.html.md): W3C Web Annotation Data Model adapter (JSON-LD).
 - [lacing.adapters.webvtt](_autosummary/lacing.adapters.webvtt.html.md): WebVTT (W3C TimedText) adapter.
 - [lacing.align](_autosummary/lacing.align.html.md): The aligner registry: text plus audio-side evidence in, an aligned track out (lacing#178).
 - [lacing.allen](_autosummary/lacing.allen.html.md): Allen’s 13 interval relations as pure predicates.
 - [lacing.artifact](_autosummary/lacing.artifact.html.md): Content-addressed artifact references.
-- [lacing.artifact_ref](_autosummary/lacing.artifact_ref.html.md): One spelling for a reference to an artifact: &#96;artifact:&#91;&lt;store&gt;/&#93;&lt;key&gt;&#91;@&lt;sha256&gt;&#93;&#96;.
+- [lacing.artifact_ref](_autosummary/lacing.artifact_ref.html.md): One spelling for a reference to an artifact: artifact:&#91;&lt;store&gt;/&#93;&lt;key&gt;&#91;@&lt;sha256&gt;&#93;.
 - [lacing.artifact_store](_autosummary/lacing.artifact_store.html.md): Artifact store — a metadata catalog and a blob store behind one facade.
 - [lacing.bodies](_autosummary/lacing.bodies.html.md): Built-in body schemas.
 - [lacing.bodies.aligned_track](_autosummary/lacing.bodies.aligned_track.html.md): The aligned-track wire model and its store body (lacing#107).
@@ -33,18 +32,18 @@
 - [lacing.bodies.continuity_violation](_autosummary/lacing.bodies.continuity_violation.html.md): Body schema for continuity violations — generic, cross-media.
 - [lacing.bodies.lyric_line](_autosummary/lacing.bodies.lyric_line.html.md): Body schema for one line of lyrics or subtitles on a lines tier.
 - [lacing.bodies.named_entity](_autosummary/lacing.bodies.named_entity.html.md): Body schemas for named-entity (NER) annotations.
-- [lacing.bodies.reference_lock](_autosummary/lacing.bodies.reference_lock.html.md): Body schema for a &#42;locked reference&#42; — a first-class “this is canonical”.
+- [lacing.bodies.reference_lock](_autosummary/lacing.bodies.reference_lock.html.md): Body schema for a locked reference — a first-class “this is canonical”.
 - [lacing.bodies.review](_autosummary/lacing.bodies.review.html.md): Body schema for review notes — the edit-loop’s communication channel.
-- [lacing.bodies.review_candidate](_autosummary/lacing.bodies.review_candidate.html.md): Body schema for review &#42;candidates&#42; — “this needs a human’s eyes”.
+- [lacing.bodies.review_candidate](_autosummary/lacing.bodies.review_candidate.html.md): Body schema for review candidates — “this needs a human’s eyes”.
 - [lacing.bodies.song_section](_autosummary/lacing.bodies.song_section.html.md): Body schema for a section of a song (intro, verse, chorus) on a sections tier.
-- [lacing.bodies.subject_placement](_autosummary/lacing.bodies.subject_placement.html.md): Body schema for &#42;subject placement&#42; — who is in a shot, and where.
+- [lacing.bodies.subject_placement](_autosummary/lacing.bodies.subject_placement.html.md): Body schema for subject placement — who is in a shot, and where.
 - [lacing.bodies.word](_autosummary/lacing.bodies.word.html.md): Body schema for word-level annotations (e.g., transcription, forced alignment).
 - [lacing.cli](_autosummary/lacing.cli.html.md): Command-line interface for lacing.
-- [lacing.derived](_autosummary/lacing.derived.html.md): Which body fields are &#42;derived&#42; from another field of the same object.
-- [lacing.digest](_autosummary/lacing.digest.html.md): Content digests over an annotation’s &#42;value&#42; — the freshness primitive.
+- [lacing.derived](_autosummary/lacing.derived.html.md): Which body fields are derived from another field of the same object.
+- [lacing.digest](_autosummary/lacing.digest.html.md): Content digests over an annotation’s value — the freshness primitive.
 - [lacing.exhibit](_autosummary/lacing.exhibit.html.md): Artifact exhibit — render an annotation graph as a readable document.
-- [lacing.generator_id](_autosummary/lacing.generator_id.html.md): The grammar of &#96;Provenance.was_generated_by&#96;, and an advisory check of it.
-- [lacing.id_slug](_autosummary/lacing.id_slug.html.md): The federation’s one &#42;&#42;id-slug&#42;&#42; rule: a traversal-safe path segment.
+- [lacing.generator_id](_autosummary/lacing.generator_id.html.md): The grammar of Provenance.was_generated_by, and an advisory check of it.
+- [lacing.id_slug](_autosummary/lacing.id_slug.html.md): The federation’s one id-slug rule: a traversal-safe path segment.
 - [lacing.locations](_autosummary/lacing.locations.html.md): Which body fields hold locations (urls, file paths).
 - [lacing.model](_autosummary/lacing.model.html.md): Annotation envelope, references, and provenance.
 - [lacing.oplog](_autosummary/lacing.oplog.html.md): Operation log for time-travel debug + audit.
@@ -52,28 +51,28 @@
 - [lacing.processors](_autosummary/lacing.processors.html.md): Background processors — pluggable jobs that run against a store + op-log.
 - [lacing.quality](_autosummary/lacing.quality.html.md): Inter-annotator agreement and boundary metrics.
 - [lacing.registry](_autosummary/lacing.registry.html.md): The replacement rule shared by lacing’s registries (lacing#19).
-- [lacing.restrictions](_autosummary/lacing.restrictions.html.md): What a &#96;lacing.Restriction&#96; means for one use (reeleehq/an#743).
+- [lacing.restrictions](_autosummary/lacing.restrictions.html.md): What a lacing.Restriction means for one use (reeleehq/an#743).
 - [lacing.schema](_autosummary/lacing.schema.html.md): Body schema registry, JSON Schema export, and migrations.
 - [lacing.store](_autosummary/lacing.store.html.md): Interval-keyed annotation stores.
-- [lacing.store.base](_autosummary/lacing.store.base.html.md): &#96;IntervalAnnotationStore&#96; — the headline Pythonic API.
-- [lacing.store.locking](_autosummary/lacing.store.locking.html.md): Named exclusive locks for stores: the mechanisms behind &#96;store.lock(key)&#96;.
-- [lacing.store.mapping](_autosummary/lacing.store.mapping.html.md): &#96;MappingStore&#96; — an &#96;IntervalAnnotationStore&#96; persisted to any &#96;MutableMapping&#96;.
+- [lacing.store.base](_autosummary/lacing.store.base.html.md): IntervalAnnotationStore — the headline Pythonic API.
+- [lacing.store.locking](_autosummary/lacing.store.locking.html.md): Named exclusive locks for stores: the mechanisms behind store.lock(key).
+- [lacing.store.mapping](_autosummary/lacing.store.mapping.html.md): MappingStore — an IntervalAnnotationStore persisted to any MutableMapping.
 - [lacing.store.memory](_autosummary/lacing.store.memory.html.md): In-memory annotation store backed by an interval tree.
 - [lacing.store.migrations](_autosummary/lacing.store.migrations.html.md): Store-level schema migrations — the on-disk counterpart of the body ladder.
-- [lacing.store.postgres](_autosummary/lacing.store.postgres.html.md): PostgreSQL-backed annotation store using &#96;int8range&#96; + GiST.
-- [lacing.store.sqlite](_autosummary/lacing.store.sqlite.html.md): SQLite-backed annotation store and the &#96;.annot&#96; portable file format.
-- [lacing.territory](_autosummary/lacing.territory.html.md): Territories: the vocabulary a &#96;territory_excluded&#96; restriction is written in.
+- [lacing.store.postgres](_autosummary/lacing.store.postgres.html.md): PostgreSQL-backed annotation store using int8range + GiST.
+- [lacing.store.sqlite](_autosummary/lacing.store.sqlite.html.md): SQLite-backed annotation store and the .annot portable file format.
+- [lacing.territory](_autosummary/lacing.territory.html.md): Territories: the vocabulary a territory_excluded restriction is written in.
 - [lacing.testing](_autosummary/lacing.testing.html.md): Test helpers that downstream packages can import (lacing#166).
 - [lacing.testing.alpha_contract](_autosummary/lacing.testing.alpha_contract.html.md): The contract every Krippendorff’s alpha adapter must meet (lacing#115).
 - [lacing.testing.postgres](_autosummary/lacing.testing.postgres.html.md): The shared part of a per-test Postgres harness (lacing#166).
 - [lacing.tier](_autosummary/lacing.tier.html.md): Tiers and the five ELAN stereotypes.
 - [lacing.time](_autosummary/lacing.time.html.md): Rational time and half-open intervals — the foundations.
-- [lacing.tracks](_autosummary/lacing.tracks.html.md): High-level “track-shaped” facades on top of &#96;lacing&#96;.
+- [lacing.tracks](_autosummary/lacing.tracks.html.md): High-level “track-shaped” facades on top of lacing.
 - [lacing.tracks.aligned](_autosummary/lacing.tracks.aligned.html.md): Aligned tracks: one text, spans at every level, in a store and on the wire.
 - [lacing.tracks.subtitle](_autosummary/lacing.tracks.subtitle.html.md): Subtitle / lyric / caption tracks — the (sections, lines, words) trio.
 - [lacing.worker](_autosummary/lacing.worker.html.md): Optional Arq integration — queue processors through Redis.
-- [For AI agents](ai-agents.html.md): &#96;lacing&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 13:46 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [For AI agents](ai-agents.html.md): lacing ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-20 15:40 UTC from commit 04474e5 on branch main, for lacing ...
 
 ## Optional
 

@@ -30,7 +30,7 @@ Tier stereotype mapping:
 |-------------------------------------------------------------------------------------------------|----------------------------------------------------------|
 | [`load`](#lacing.adapters.textgrid.load)(source, \*[, rate, asset_id, ...])        | Load a TextGrid file or bytes into a `MemoryStore`.      |
 
-### lacing.adapters.textgrid.dump(store, target=None, , format='long_textgrid', include_empty=True, \*\*\_kwargs)
+### lacing.adapters.textgrid.dump(store, target=None, `*`, format='long_textgrid', include_empty=True, \*\*\_kwargs)
 
 Write a `IntervalAnnotationStore` as a Praat TextGrid.
 
@@ -45,7 +45,7 @@ Write a `IntervalAnnotationStore` as a Praat TextGrid.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.textgrid.load(source, , rate=24000, asset_id='textgrid:unspecified', attribution='anonymous', include_empty=True, encoding=None, \*\*\_kwargs)
+### lacing.adapters.textgrid.load(source, `*`, rate=24000, asset_id='textgrid:unspecified', attribution='anonymous', include_empty=True, encoding=None, \*\*\_kwargs)
 
 Load a TextGrid file or bytes into a `MemoryStore`.
 

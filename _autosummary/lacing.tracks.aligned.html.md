@@ -65,7 +65,7 @@ The tier each level lives on in a store.
 
 The tier of the one annotation that holds a track’s text.
 
-### lacing.tracks.aligned.from_aligned_track(track, store=None, , rate=1000, attribution='anonymous', tiers={'line': 'lines', 'phone': 'phones', 'section': 'sections', 'syllable': 'syllables', 'word': 'words'}, text_tier='text')
+### lacing.tracks.aligned.from_aligned_track(track, store=None, `*`, rate=1000, attribution='anonymous', tiers={'line': 'lines', 'phone': 'phones', 'section': 'sections', 'syllable': 'syllables', 'word': 'words'}, text_tier='text')
 
 The track as annotations in `store` (a new `MemoryStore` by default).
 
@@ -79,7 +79,7 @@ holds one for `track.asset_id` raises `ValueError`.
 * **Return type:**
   [`IntervalAnnotationStore`](lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)
 
-### lacing.tracks.aligned.to_aligned_track(store, , asset_id, language=None, quantize=None)
+### lacing.tracks.aligned.to_aligned_track(store, `*`, asset_id, language=None, quantize=None)
 
 The spans of `store` about `asset_id` as a wire document.
 

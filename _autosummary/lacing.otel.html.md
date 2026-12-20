@@ -61,7 +61,7 @@ Return a tracer or a no-op fallback.
   object whose `start_as_current_span()` is a context manager
   yielding a no-op span.
 
-### lacing.otel.instrument_app(app, , tracer_name='lacing.server')
+### lacing.otel.instrument_app(app, `*`, tracer_name='lacing.server')
 
 Add OpenTelemetry instrumentation to a FastAPI app.
 
@@ -91,7 +91,7 @@ Open a span on `tracer`, attaching `attributes` if supported.
 
 Works with both real OTel tracers and the no-op fallback.
 
-### lacing.otel.traced(tracer, span_name=None, , record_args=False)
+### lacing.otel.traced(tracer, span_name=None, `*`, record_args=False)
 
 Decorator: wrap a function in a span on `tracer`.
 

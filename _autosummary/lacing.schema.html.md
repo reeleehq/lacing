@@ -152,7 +152,7 @@ from silently redirecting every [`migrate_to_default()`](#lacing.schema.migrate_
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.schema.export_json_schemas(target_dir, , overwrite=True, include_meta=True, allow_empty=False)
+### lacing.schema.export_json_schemas(target_dir, `*`, overwrite=True, include_meta=True, allow_empty=False)
 
 Write every registered schema as JSON files under `target_dir`.
 
@@ -218,7 +218,7 @@ Build a `body_schema_uri` from a name and major version.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.schema.migrate(body, , from_uri, to_uri)
+### lacing.schema.migrate(body, `*`, from_uri, to_uri)
 
 Migrate `body` from `from_uri` to `to_uri` via registered steps.
 
@@ -228,7 +228,7 @@ step is missing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### lacing.schema.migrate_to_default(body, , from_uri)
+### lacing.schema.migrate_to_default(body, `*`, from_uri)
 
 Migrate `body` to the [`default_version()`](#lacing.schema.default_version) of its schema.
 
@@ -239,7 +239,7 @@ could not happen while the target was always the highest version.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### lacing.schema.migrate_to_latest(body, , from_uri)
+### lacing.schema.migrate_to_latest(body, `*`, from_uri)
 
 Alias of [`migrate_to_default()`](#lacing.schema.migrate_to_default): migrates to the *default* version.
 
@@ -249,7 +249,7 @@ version; it is the highest only while no default is declared.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### lacing.schema.on_register(listener, , replay=True)
+### lacing.schema.on_register(listener, `*`, replay=True)
 
 Call `listener(uri, model)` whenever a body schema is registered.
 
@@ -289,7 +289,7 @@ Raises `ValueError` on malformed input.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### lacing.schema.register_body_schema(uri, model, , force=False, default=False)
+### lacing.schema.register_body_schema(uri, model, `*`, force=False, default=False)
 
 Register `model` as the validator for `uri`. Returns `model`.
 
@@ -302,7 +302,7 @@ replaces nothing, unless `force`.
 * **Return type:**
   [`type`](https://docs.python.org/3/builtins/functions.html#type)[`BaseModel`]
 
-### lacing.schema.register_migration(, schema_name, from_version, to_version, force=False)
+### lacing.schema.register_migration(`*`, schema_name, from_version, to_version, force=False)
 
 Register a forward migration from `v<from_version>` to `v<to_version>`.
 

@@ -12,7 +12,7 @@ accepted.
 | [`SongSectionBodyV1`](#lacing.bodies.song_section.SongSectionBodyV1)(\*, label[, title, energy, ...])   | A labelled section of a song, with optional descriptors.   |
 |-------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
 
-### *class* lacing.bodies.song_section.SongSectionBodyV1(, label, title=None, energy=None, mood=None, \*\*extra_data)
+### *class* lacing.bodies.song_section.SongSectionBodyV1(`*`, label, title=None, energy=None, mood=None, \*\*extra_data)
 
 Bases: `SchemaModel`
 

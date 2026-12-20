@@ -26,7 +26,7 @@ the common case ergonomic and consistent.
 |------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
 | [`SubtitleTrack`](#lacing.tracks.SubtitleTrack)(store, \*, asset_id[, rate])          | Read-side facade for `(sections, lines, words)` over an asset. |
 
-### *class* lacing.tracks.SubtitleBuilder(store, , asset_id, rate=1000, was_generated_by='processor:lacing.tracks.subtitle', was_attributed_to='lacing', ensure_tiers=True)
+### *class* lacing.tracks.SubtitleBuilder(store, `*`, asset_id, rate=1000, was_generated_by='processor:lacing.tracks.subtitle', was_attributed_to='lacing', ensure_tiers=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -48,14 +48,14 @@ transactional semantics. Calling `.section()` / `.line()` /
     they don’t exist. Pass False if your store uses different
     tier names and you’ve created them yourself.
 
-#### add(, tier, body_schema_uri, body, start_s, end_s)
+#### add(`*`, tier, body_schema_uri, body, start_s, end_s)
 
 Add an annotation to `tier` with explicit schema/body.
 
 * **Return type:**
   `_BuiltAnnotation`
 
-#### line(text, start_s, end_s, , line_index=None, section='', words=(), extra=None)
+#### line(text, start_s, end_s, `*`, line_index=None, section='', words=(), extra=None)
 
 Add a lyric line. `words` is an optional list of
 `(text, start, end)` or `(text, start, end, confidence)`
@@ -64,14 +64,14 @@ tuples that will be inserted on the `words` tier.
 * **Return type:**
   `_BuiltAnnotation`
 
-#### section(label, start_s, end_s, , title='', energy='', mood='', extra=None)
+#### section(label, start_s, end_s, `*`, title='', energy='', mood='', extra=None)
 
 Add a song section.
 
 * **Return type:**
   `_BuiltAnnotation`
 
-#### word(text, start_s, end_s, , line_index=None, confidence=None, extra=None)
+#### word(text, start_s, end_s, `*`, line_index=None, confidence=None, extra=None)
 
 Add one word. `confidence` goes in the body and on the envelope
 (`Annotation.confidence`, which `low_confidence_review` reads).
@@ -79,7 +79,7 @@ Add one word. `confidence` goes in the body and on the envelope
 * **Return type:**
   `_BuiltAnnotation`
 
-### *class* lacing.tracks.SubtitleTrack(store, , asset_id, rate=1000)
+### *class* lacing.tracks.SubtitleTrack(store, `*`, asset_id, rate=1000)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -137,7 +137,7 @@ Words that overlap `[start_s, end_s]`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
-### lacing.tracks.from_aligned_track(track, store=None, , rate=1000, attribution='anonymous', tiers={'line': 'lines', 'phone': 'phones', 'section': 'sections', 'syllable': 'syllables', 'word': 'words'}, text_tier='text')
+### lacing.tracks.from_aligned_track(track, store=None, `*`, rate=1000, attribution='anonymous', tiers={'line': 'lines', 'phone': 'phones', 'section': 'sections', 'syllable': 'syllables', 'word': 'words'}, text_tier='text')
 
 The track as annotations in `store` (a new `MemoryStore` by default).
 
@@ -159,7 +159,7 @@ registered when this module (or [`lacing.bodies`](lacing.bodies.html.md#module-l
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.tracks.to_aligned_track(store, , asset_id, language=None, quantize=None)
+### lacing.tracks.to_aligned_track(store, `*`, asset_id, language=None, quantize=None)
 
 The spans of `store` about `asset_id` as a wire document.
 

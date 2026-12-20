@@ -46,7 +46,7 @@ Spec: [https://www.mpi.nl/tools/elan/EAFv3.0.xsd](https://www.mpi.nl/tools/elan/
 |---------------------------------------------------------------------------------------------|---------------------------------------------|
 | [`load`](#lacing.adapters.eaf.load)(source, \*[, rate, asset_id, ...])    | Load an ELAN EAF file into a `MemoryStore`. |
 
-### lacing.adapters.eaf.dump(store, target=None, , pretty=True, media_url=None, \*\*\_kwargs)
+### lacing.adapters.eaf.dump(store, target=None, `*`, pretty=True, media_url=None, \*\*\_kwargs)
 
 Write annotations as an ELAN EAF file.
 
@@ -61,7 +61,7 @@ Write annotations as an ELAN EAF file.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.eaf.load(source, , rate=24000, asset_id=None, attribution='anonymous', drop_default_tier=True, \*\*\_kwargs)
+### lacing.adapters.eaf.load(source, `*`, rate=24000, asset_id=None, attribution='anonymous', drop_default_tier=True, \*\*\_kwargs)
 
 Load an ELAN EAF file into a `MemoryStore`.
 

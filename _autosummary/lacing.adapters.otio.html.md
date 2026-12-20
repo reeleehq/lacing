@@ -61,7 +61,7 @@ Spec: [https://opentimelineio.readthedocs.io/](https://opentimelineio.readthedoc
 |--------------------------------------------------------------------------------------------------|----------------------------------------------|
 | [`load`](#lacing.adapters.otio.load)(source, \*[, rate, asset_id, attribution]) | Load an OTIO file/JSON into a `MemoryStore`. |
 
-### lacing.adapters.otio.dump(store, target=None, , name='lacing', \*\*\_kwargs)
+### lacing.adapters.otio.dump(store, target=None, `*`, name='lacing', \*\*\_kwargs)
 
 Serialize `store` as an OTIO file.
 
@@ -79,7 +79,7 @@ tier; gaps between intervals become explicit `Gap` items.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.otio.load(source, , rate=24000, asset_id=None, attribution='anonymous', \*\*\_kwargs)
+### lacing.adapters.otio.load(source, `*`, rate=24000, asset_id=None, attribution='anonymous', \*\*\_kwargs)
 
 Load an OTIO file/JSON into a `MemoryStore`.
 

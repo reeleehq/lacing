@@ -26,7 +26,7 @@ store you can mutate, use `SqliteStore(path)` directly:
 |------------------------------------------------------------------------------------------|---------------------------------------------|
 | [`load`](#lacing.adapters.annot.load)(source, \*[, persistent, migrate]) | Open an `.annot` file.                      |
 
-### lacing.adapters.annot.dump(store, target=None, , overwrite=True, \*\*\_kwargs)
+### lacing.adapters.annot.dump(store, target=None, `*`, overwrite=True, \*\*\_kwargs)
 
 Write `store` as an `.annot` SQLite file.
 
@@ -38,7 +38,7 @@ Write `store` as an `.annot` SQLite file.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.annot.load(source, , persistent=False, migrate=False, \*\*\_kwargs)
+### lacing.adapters.annot.load(source, `*`, persistent=False, migrate=False, \*\*\_kwargs)
 
 Open an `.annot` file.
 

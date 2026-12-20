@@ -105,7 +105,7 @@ The rule, unanchored. Use it with [`re.fullmatch()`](https://docs.python.org/3/l
 
 The compiled rule; call `ID_SLUG_RE.fullmatch(value)`.
 
-### *exception* lacing.id_slug.IdSlugError(message, , value, label, problem, suggestion)
+### *exception* lacing.id_slug.IdSlugError(message, `*`, value, label, problem, suggestion)
 
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
@@ -121,7 +121,7 @@ value (`None` for `"type"`).
 The filesystem’s per-path-component limit (255 bytes on ext4, APFS and NTFS;
 one byte per character for an ASCII id).
 
-### lacing.id_slug.check_id_slug(value, , label='id', max_length=255, reason='', hint='', fallback='id')
+### lacing.id_slug.check_id_slug(value, `*`, label='id', max_length=255, reason='', hint='', fallback='id')
 
 Return `value` if it is an id slug, else raise [`IdSlugError`](#lacing.id_slug.IdSlugError).
 
@@ -163,7 +163,7 @@ lacing.id_slug.IdSlugError: invalid project id '我的': ... Try 'project'. Keep
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.id_slug.distinct_id_slug(value, , max_length=255, digest_chars=6, fallback='id')
+### lacing.id_slug.distinct_id_slug(value, `*`, max_length=255, digest_chars=6, fallback='id')
 
 `value` itself when it is already an id slug, else its slug plus a short
 digest of `value`.
@@ -205,7 +205,7 @@ digest (`ValueError` otherwise).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.id_slug.is_id_slug(value, , max_length=255)
+### lacing.id_slug.is_id_slug(value, `*`, max_length=255)
 
 Whether `value` is a string that satisfies the id-slug rule.
 
@@ -226,7 +226,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### lacing.id_slug.slugify_id(value, , max_length=255, fallback='id')
+### lacing.id_slug.slugify_id(value, `*`, max_length=255, fallback='id')
 
 A best-effort id slug for `value`: the *suggestion* in a refusal.
 

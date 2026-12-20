@@ -59,14 +59,14 @@ The `was_generated_by` of what adapter `name` at `version` imports.
 * **Return type:**
   [`GeneratorId`](lacing.generator_id.html.md#lacing.generator_id.GeneratorId)
 
-### lacing.adapters.dump(store, target=None, , format, \*\*kwargs)
+### lacing.adapters.dump(store, target=None, `*`, format, \*\*kwargs)
 
 Convenience: serialize `store` via the named adapter.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.find_adapter(, extension=None, media_type=None)
+### lacing.adapters.find_adapter(`*`, extension=None, media_type=None)
 
 Find an adapter by extension (case-insensitive) or media type.
 
@@ -96,7 +96,7 @@ Look up an adapter by name. Raises `KeyError` if missing.
 * **Return type:**
   [`AdapterSpec`](#lacing.adapters.AdapterSpec)
 
-### lacing.adapters.load(source, , format=None, \*\*kwargs)
+### lacing.adapters.load(source, `*`, format=None, \*\*kwargs)
 
 Convenience: dispatch `source` to the right adapter.
 
@@ -106,7 +106,7 @@ path, infers from extension. Raises `ValueError` if it can’t pick.
 * **Return type:**
   [`IntervalAnnotationStore`](lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)
 
-### lacing.adapters.register_adapter(, name, load, dump, extensions=(), media_types=(), body_schema_uris=(), description='', version=None, force=False)
+### lacing.adapters.register_adapter(`*`, name, load, dump, extensions=(), media_types=(), body_schema_uris=(), description='', version=None, force=False)
 
 Register an adapter under `name`; returns its [`AdapterSpec`](#lacing.adapters.AdapterSpec).
 

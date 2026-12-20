@@ -30,7 +30,7 @@ and `.claude/skills/lacing-schema-codegen/SKILL.md`.
 | [`NodeRef`](#lacing.model.NodeRef)(\*[, kind])                              | Reference to a node in a structured scene/document graph.                      |
 | [`Provenance`](#lacing.model.Provenance)(\*, was_generated_by, ...[, ...])     | W3C PROV-O subset, embedded inline on every annotation.                        |
 
-### *class* lacing.model.Annotation(, id, tier, reference, body, body_schema_uri, provenance, confidence=None)
+### *class* lacing.model.Annotation(`*`, id, tier, reference, body, body_schema_uri, provenance, confidence=None)
 
 Bases: `SchemaModel`
 
@@ -47,7 +47,7 @@ the reference’s interval, if any.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.model.AnnotationRef(, kind='annotation', target_id, interval=None)
+### *class* lacing.model.AnnotationRef(`*`, kind='annotation', target_id, interval=None)
 
 Bases: `SchemaModel`
 
@@ -69,7 +69,7 @@ design. Format-disjoint from a UUID string (36 hyphenated chars), so the
 
 alias of `Annotated`[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=64), MaxLen(max_length=64), \_PydanticGeneralMetadata(pattern=’^[0-9a-f]{64}$’)])]
 
-### *class* lacing.model.MediaRef(, kind='media', asset_id, interval)
+### *class* lacing.model.MediaRef(`*`, kind='media', asset_id, interval)
 
 Bases: `SchemaModel`
 
@@ -79,7 +79,7 @@ Reference to a region of a content-addressed media asset.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.model.NodeRef(, kind='node', scene_path, interval)
+### *class* lacing.model.NodeRef(`*`, kind='node', scene_path, interval)
 
 Bases: `SchemaModel`
 
@@ -165,7 +165,7 @@ unknown is **unverifiable**, hence stale, never “the oldest thing in the
 project”. Test with [`Provenance.generated_at_is_known`](#lacing.model.Provenance.generated_at_is_known); never order
 a tick-0 annotation against a real timestamp.
 
-### lacing.model.import_provenance(generated_by, attributed_to, , generated_at=None, activity='import')
+### lacing.model.import_provenance(generated_by, attributed_to, `*`, generated_at=None, activity='import')
 
 The provenance a loader stamps on what it brings in (lacing#176, #189): who
 generated it (`generated_by`, the loader’s generator id), who is

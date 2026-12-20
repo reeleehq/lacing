@@ -9,7 +9,7 @@ URI: `annot://schema/word/v1`
 | [`WordBodyV1`](#lacing.bodies.word.WordBodyV1)(\*, text[, speaker, line_index, ...])   | A single word annotation.   |
 |-----------------------------------------------------------------------------------------------------|-----------------------------|
 
-### *class* lacing.bodies.word.WordBodyV1(, text, speaker=None, line_index=None, confidence=None)
+### *class* lacing.bodies.word.WordBodyV1(`*`, text, speaker=None, line_index=None, confidence=None)
 
 Bases: `SchemaModel`
 

@@ -62,13 +62,13 @@ text in, a track out. Evidence arrives as keyword arguments.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[…], [`AlignedTrackV1`](lacing.bodies.aligned_track.html.md#lacing.bodies.aligned_track.AlignedTrackV1)]
 
-### *class* lacing.align.AlignerSpec(, name, description, fn, requires=())
+### *class* lacing.align.AlignerSpec(`*`, name, description, fn, requires=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One row of the registry.
 
-### lacing.align.align_lyrics(text, , asset_id, aligner='token-match', \*\*evidence)
+### lacing.align.align_lyrics(text, `*`, asset_id, aligner='token-match', \*\*evidence)
 
 Align `text` to the media `asset_id` with the named aligner.
 
@@ -99,7 +99,7 @@ The registered aligner names, sorted.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### lacing.align.register_aligner(name, fn, , description, requires=(), force=False)
+### lacing.align.register_aligner(name, fn, `*`, description, requires=(), force=False)
 
 Register `fn` under `name`.
 
@@ -110,7 +110,7 @@ one under a taken name raises [`lacing.registry.RegistryConflictError`](lacing.r
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.align.token_match(text, , asset_id, words, duration_s=None, lookahead=6, max_words_per_s=8.0, max_word_s=1.0, source='aligner:token-match')
+### lacing.align.token_match(text, `*`, asset_id, words, duration_s=None, lookahead=6, max_words_per_s=8.0, max_word_s=1.0, source='aligner:token-match')
 
 Token match of `text` against transcript `words`.
 

@@ -66,7 +66,7 @@ if they don’t intersect (including when only one is a point).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### lacing.quality.krippendorff_alpha(annotations, , distance='nominal')
+### lacing.quality.krippendorff_alpha(annotations, `*`, distance='nominal')
 
 Krippendorff’s α across any number of annotators.
 

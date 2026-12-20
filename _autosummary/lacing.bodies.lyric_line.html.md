@@ -11,7 +11,7 @@ a caller’s own fields (`extra=`) are kept.
 | [`LyricLineBodyV1`](#lacing.bodies.lyric_line.LyricLineBodyV1)(\*, text[, line_index, section])   | A line of text, with its position in the song.   |
 |-----------------------------------------------------------------------------------------------------|--------------------------------------------------|
 
-### *class* lacing.bodies.lyric_line.LyricLineBodyV1(, text, line_index=None, section=None, \*\*extra_data)
+### *class* lacing.bodies.lyric_line.LyricLineBodyV1(`*`, text, line_index=None, section=None, \*\*extra_data)
 
 Bases: `SchemaModel`
 

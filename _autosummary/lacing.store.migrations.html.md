@@ -100,7 +100,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a store migration step is missing or fails.
 
-### lacing.store.migrations.migrate_annot_file(path, , to_version=None)
+### lacing.store.migrations.migrate_annot_file(path, `*`, to_version=None)
 
 Migrate a `.annot` file in place, returning `(from, to)` versions.
 
@@ -118,7 +118,7 @@ runner’s in-transaction guarantees.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### lacing.store.migrations.migrate_postgres_connection(conn, , to_version)
+### lacing.store.migrations.migrate_postgres_connection(conn, `*`, to_version)
 
 Run the Postgres ladder on an open psycopg connection; returns the version
 reached. Each step is one transaction, serialised on the `meta` row.
@@ -126,7 +126,7 @@ reached. Each step is one transaction, serialised on the `meta` row.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### lacing.store.migrations.migrate_sqlite_connection(conn, , to_version)
+### lacing.store.migrations.migrate_sqlite_connection(conn, `*`, to_version)
 
 Run the SQLite ladder on an already-open connection.
 
@@ -160,7 +160,7 @@ float→exact-bound comparisons never drop hits — see
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### lacing.store.migrations.register_store_migration(, store_kind, from_version, to_version)
+### lacing.store.migrations.register_store_migration(`*`, store_kind, from_version, to_version)
 
 Register a forward store migration from `from_version` to `to_version`.
 

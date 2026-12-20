@@ -40,7 +40,7 @@ Spec: [https://labelstud.io/guide/export.html](https://labelstud.io/guide/export
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------|
 | [`load`](#lacing.adapters.label_studio.load)(source, \*[, rate, asset_id, attribution]) | Load a Label Studio JSON export into a `MemoryStore`. |
 
-### lacing.adapters.label_studio.dump(store, target=None, , pretty=True, \*\*\_kwargs)
+### lacing.adapters.label_studio.dump(store, target=None, `*`, pretty=True, \*\*\_kwargs)
 
 Serialize `store` as a Label Studio JSON export.
 
@@ -52,7 +52,7 @@ region. `confidence < 0.5` flips the result into Label Studio’s
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.label_studio.load(source, , rate=24000, asset_id=None, attribution=None, \*\*\_kwargs)
+### lacing.adapters.label_studio.load(source, `*`, rate=24000, asset_id=None, attribution=None, \*\*\_kwargs)
 
 Load a Label Studio JSON export into a `MemoryStore`.
 

@@ -136,7 +136,7 @@ The inverse relation.
 * **Return type:**
   [`AllenRelation`](lacing.allen.html.md#lacing.allen.AllenRelation)
 
-### *class* lacing.Annotation(, id, tier, reference, body, body_schema_uri, provenance, confidence=None)
+### *class* lacing.Annotation(`*`, id, tier, reference, body, body_schema_uri, provenance, confidence=None)
 
 Bases: `SchemaModel`
 
@@ -153,7 +153,7 @@ the reference’s interval, if any.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.AnnotationRef(, kind='annotation', target_id, interval=None)
+### *class* lacing.AnnotationRef(`*`, kind='annotation', target_id, interval=None)
 
 Bases: `SchemaModel`
 
@@ -163,7 +163,7 @@ Reference to another annotation (for discussion threads, review, derivations).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.Artifact(, asset_id, kind, path=None, url=None, bytes_size, duration_s=None, mime=None, provenance, cost_usd=None, producer_call_id=None, rights=None)
+### *class* lacing.Artifact(`*`, asset_id, kind, path=None, url=None, bytes_size, duration_s=None, mime=None, provenance, cost_usd=None, producer_call_id=None, rights=None)
 
 Bases: `BaseModel`
 
@@ -179,14 +179,14 @@ machines and re-runs.
 and annotations. An annotation referencing an artifact does so via
 `MediaRef(asset_id=artifact.asset_id, …)`.
 
-#### *classmethod* from_bytes(data, , kind, was_generated_by, was_attributed_to, path=None, url=None, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
+#### *classmethod* from_bytes(data, `*`, kind, was_generated_by, was_attributed_to, path=None, url=None, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
 
 Create an Artifact from in-memory bytes.
 
 * **Return type:**
   [`Artifact`](lacing.artifact.html.md#lacing.artifact.Artifact)
 
-#### *classmethod* from_path(path, , kind, was_generated_by, was_attributed_to, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
+#### *classmethod* from_path(path, `*`, kind, was_generated_by, was_attributed_to, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
 
 Create an Artifact from a local file. Hashes the file’s bytes.
 
@@ -226,7 +226,7 @@ The reference as text: `artifact:[<store>/]<key>[@<pin>]`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### locate(mall, , default_store)
+#### locate(mall, `*`, default_store)
 
 This reference with its `store` decided against `mall`.
 
@@ -248,7 +248,7 @@ ArtifactRef(key='k', store='transcripts', pin=None)
 * **Return type:**
   [`ArtifactRef`](lacing.artifact_ref.html.md#lacing.artifact_ref.ArtifactRef)
 
-#### *classmethod* parse(text, , require_prefix=True)
+#### *classmethod* parse(text, `*`, require_prefix=True)
 
 The reference `text` spells, with the whole name as `key`
 (`store` is `None`; see [`locate()`](#lacing.ArtifactRef.locate)).
@@ -701,7 +701,7 @@ not exist.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-#### iter_blob(content_hash, , chunk_size=65536)
+#### iter_blob(content_hash, `*`, chunk_size=65536)
 
 Yield the blob’s bytes in `chunk_size` chunks.
 
@@ -864,7 +864,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### resolve(ref, , read=True)
+#### resolve(ref, `*`, read=True)
 
 The record and bytes `ref` names in this store.
 
@@ -913,7 +913,7 @@ pin; with `read=True` a pinned read does.
 True
 ```
 
-#### save(artifact_id, record, , data=None)
+#### save(artifact_id, record, `*`, data=None)
 
 Persist one artifact, optionally with its bytes.
 
@@ -1007,7 +1007,7 @@ Bases: [`UserWarning`](https://docs.python.org/3/builtins/exceptions.html#UserWa
 
 A `was_generated_by` that is not of the `<prefix>:<name>[@<version>]` shape.
 
-### *exception* lacing.IdSlugError(message, , value, label, problem, suggestion)
+### *exception* lacing.IdSlugError(message, `*`, value, label, problem, suggestion)
 
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
@@ -1024,14 +1024,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Simple list-backed op-log. Thread-safe via an RLock.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry to the log.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate over the logged entries.
 
@@ -1306,7 +1306,7 @@ Replace the stored annotation that has the same id.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### *class* lacing.MediaRef(, kind='media', asset_id, interval)
+### *class* lacing.MediaRef(`*`, kind='media', asset_id, interval)
 
 Bases: `SchemaModel`
 
@@ -1508,7 +1508,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a migration step is missing or fails.
 
-### *class* lacing.NodeRef(, kind='node', scene_path, interval)
+### *class* lacing.NodeRef(`*`, kind='node', scene_path, interval)
 
 Bases: `SchemaModel`
 
@@ -1545,14 +1545,14 @@ Implementations must guarantee that the clock returned by
 [`append()`](#lacing.OpLog.append) is strictly greater than every previously-returned
 clock value across the lifetime of the log.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry; return its assigned clock.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate entries, optionally bounded by clock range (inclusive).
 
@@ -1683,7 +1683,7 @@ or any real number (see [`from_seconds_lossy()`](#lacing.RationalTime.from_secon
 * **Return type:**
   [`RationalTime`](lacing.time.html.md#lacing.time.RationalTime)
 
-#### *classmethod* from_seconds_lossy(seconds, , rate=24000, mode='round')
+#### *classmethod* from_seconds_lossy(seconds, `*`, rate=24000, mode='round')
 
 Build from seconds, quantizing to the nearest sample at `rate`.
 
@@ -1833,7 +1833,7 @@ Alias for field number 0
 
 Alias for field number 1
 
-### *class* lacing.Restriction(, kind, terms=None, \*\*extra_data)
+### *class* lacing.Restriction(`*`, kind, terms=None, \*\*extra_data)
 
 Bases: `BaseModel`
 
@@ -1872,7 +1872,7 @@ pydantic_core._pydantic_core.ValidationError: 1 validation error for Restriction
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.Rights(, provider, id=None, title=None, license=None, license_url=None, attribution=None, source_page_url=None, author=None, author_url=None, cacheable=None, restrictions=())
+### *class* lacing.Rights(`*`, provider, id=None, title=None, license=None, license_url=None, attribution=None, source_page_url=None, author=None, author_url=None, cacheable=None, restrictions=())
 
 Bases: `BaseModel`
 
@@ -1946,7 +1946,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when opening a `.annot` file with an incompatible schema.
 
-### *class* lacing.SqliteOpLog(path, , check_same_thread=True)
+### *class* lacing.SqliteOpLog(path, `*`, check_same_thread=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1956,7 +1956,7 @@ Designed to share a database file with `SqliteStore` so the store
 snapshot + the op-log live together and survive a single
 `cp project.annot project.backup` step.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry to the log.
 
@@ -1970,7 +1970,7 @@ Release the underlying resources.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate over the logged entries.
 
@@ -1984,7 +1984,7 @@ Return the highest logical clock in the log.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### *class* lacing.SqliteStore(path, , check_same_thread=True, migrate=False)
+### *class* lacing.SqliteStore(path, `*`, check_same_thread=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2221,7 +2221,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a store migration step is missing or fails.
 
-### *class* lacing.Tier(name, , stereotype=TierStereotype.NONE, parent=None, metadata=None)
+### *class* lacing.Tier(name, `*`, stereotype=TierStereotype.NONE, parent=None, metadata=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2313,7 +2313,7 @@ Build an interval from start and end given in seconds.
 * **Return type:**
   [`TimeInterval`](lacing.time.html.md#lacing.time.TimeInterval)
 
-#### *classmethod* from_seconds_lossy(start, end, , rate=24000, mode='round')
+#### *classmethod* from_seconds_lossy(start, end, `*`, rate=24000, mode='round')
 
 Build from seconds, quantizing each end to a tick at `rate`.
 
@@ -2382,7 +2382,7 @@ Bases: [`KeyError`](https://docs.python.org/3/builtins/exceptions.html#KeyError)
 
 Raised when an annotation’s body_schema_uri has no registered model.
 
-### *class* lacing.Use(, revenue_usd=None, territory=None, standalone=None)
+### *class* lacing.Use(`*`, revenue_usd=None, territory=None, standalone=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2408,7 +2408,7 @@ Use(revenue_usd=None, territory=None, standalone=None)
         negative.
   * [**TypeError**](https://docs.python.org/3/builtins/exceptions.html#TypeError) – If `revenue_usd` is not an `int` (a `bool` is not).
 
-### lacing.accepted_value_digests(annotation, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
+### lacing.accepted_value_digests(annotation, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
 
 Every digest [`value_digest_matches()`](#lacing.value_digest_matches) accepts for `annotation`.
 
@@ -2497,7 +2497,7 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.annotation_value_digest(annotation, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None)
+### lacing.annotation_value_digest(annotation, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None)
 
 Return the SHA-256 hex digest of `annotation`’s value.
 
@@ -2595,7 +2595,7 @@ Unmatched intervals in either set contribute 0.0 to the mean.
   Mean IoU ∈ [0, 1]. Returns 0.0 if both sets are empty (defensible
   as a “no agreement to measure” baseline).
 
-### lacing.check_id_slug(value, , label='id', max_length=255, reason='', hint='', fallback='id')
+### lacing.check_id_slug(value, `*`, label='id', max_length=255, reason='', hint='', fallback='id')
 
 Return `value` if it is an id slug, else raise [`IdSlugError`](#lacing.IdSlugError).
 
@@ -2717,7 +2717,7 @@ A fresh deep copy on every call, so mutating it cannot reach the cache.
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### lacing.distinct_id_slug(value, , max_length=255, digest_chars=6, fallback='id')
+### lacing.distinct_id_slug(value, `*`, max_length=255, digest_chars=6, fallback='id')
 
 `value` itself when it is already an id slug, else its slug plus a short
 digest of `value`.
@@ -2759,7 +2759,7 @@ digest (`ValueError` otherwise).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.export_json_schemas(target_dir, , overwrite=True, include_meta=True, allow_empty=False)
+### lacing.export_json_schemas(target_dir, `*`, overwrite=True, include_meta=True, allow_empty=False)
 
 Write every registered schema as JSON files under `target_dir`.
 
@@ -2782,7 +2782,7 @@ written, in registration order.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-### lacing.generated_by_model(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
+### lacing.generated_by_model(was_generated_by, `*`, prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
 
 Whether `was_generated_by` names a model or service, or `None` when it
 cannot be told. A generated artifact’s AI disclosure is derived from this,
@@ -2812,7 +2812,7 @@ True
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.generator_id_findings(value, , prefixes={'adapter': 'an import/export format adapter: \`\`adapter:<format>@<version>\`\`', 'agent': 'a model or service: \`\`agent:<model>@<version digest or snapshot>\`\`', 'fetch': 'a retrieval from an external source: \`\`fetch:<source>\`\`', 'processor': 'a lacing processor: \`\`processor:<name>\`\`', 'server': 'a server-side operation: \`\`server:<service>\`\`', 'system': "the application's own bookkeeping (project init, seeds, migrations): \`\`system:<operation>\`\`", 'transform': 'a pipeline transform: \`\`transform:<name>@<version>\`\`', 'user': 'a person acting through a UI or API: \`\`user:<handle>\`\`'}, versioned=frozenset({'agent'}))
+### lacing.generator_id_findings(value, `*`, prefixes={'adapter': 'an import/export format adapter: \`\`adapter:<format>@<version>\`\`', 'agent': 'a model or service: \`\`agent:<model>@<version digest or snapshot>\`\`', 'fetch': 'a retrieval from an external source: \`\`fetch:<source>\`\`', 'processor': 'a lacing processor: \`\`processor:<name>\`\`', 'server': 'a server-side operation: \`\`server:<service>\`\`', 'system': "the application's own bookkeeping (project init, seeds, migrations): \`\`system:<operation>\`\`", 'transform': 'a pipeline transform: \`\`transform:<name>@<version>\`\`', 'user': 'a person acting through a UI or API: \`\`user:<handle>\`\`'}, versioned=frozenset({'agent'}))
 
 What `value` does differently from the documented convention; empty if nothing.
 
@@ -2861,14 +2861,14 @@ Return the canonical `asset_id` (SHA-256 hex) for `data`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.hash_file(path, , chunk_size=1048576)
+### lacing.hash_file(path, `*`, chunk_size=1048576)
 
 Return the canonical `asset_id` (SHA-256 hex) for the file at `path`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.instrument_otel(app, , tracer_name='lacing.server')
+### lacing.instrument_otel(app, `*`, tracer_name='lacing.server')
 
 Add OpenTelemetry instrumentation to a FastAPI app.
 
@@ -2895,7 +2895,7 @@ if they don’t intersect (including when only one is a point).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### lacing.is_id_slug(value, , max_length=255)
+### lacing.is_id_slug(value, `*`, max_length=255)
 
 Whether `value` is a string that satisfies the id-slug rule.
 
@@ -2975,7 +2975,7 @@ atomic. `content_hash` reads a record’s hash (as the default policy,
 True
 ```
 
-### lacing.krippendorff_alpha(annotations, , distance='nominal')
+### lacing.krippendorff_alpha(annotations, `*`, distance='nominal')
 
 Krippendorff’s α across any number of annotators.
 
@@ -3043,7 +3043,7 @@ Open a span on `tracer`, attaching `attributes` if supported.
 
 Works with both real OTel tracers and the no-op fallback.
 
-### lacing.migrate(body, , from_uri, to_uri)
+### lacing.migrate(body, `*`, from_uri, to_uri)
 
 Migrate `body` from `from_uri` to `to_uri` via registered steps.
 
@@ -3053,7 +3053,7 @@ step is missing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### lacing.migrate_annot_file(path, , to_version=None)
+### lacing.migrate_annot_file(path, `*`, to_version=None)
 
 Migrate a `.annot` file in place, returning `(from, to)` versions.
 
@@ -3071,7 +3071,7 @@ runner’s in-transaction guarantees.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### lacing.migrate_to_default(body, , from_uri)
+### lacing.migrate_to_default(body, `*`, from_uri)
 
 Migrate `body` to the [`default_version()`](#lacing.default_version) of its schema.
 
@@ -3097,7 +3097,7 @@ could not happen while the target was always the highest version.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.on_register(listener, , replay=True)
+### lacing.on_register(listener, `*`, replay=True)
 
 Call `listener(uri, model)` whenever a body schema is registered.
 
@@ -3128,7 +3128,7 @@ listener (idempotent).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
-### lacing.owes_ai_disclosure(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
+### lacing.owes_ai_disclosure(was_generated_by, `*`, prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
 
 Whether an artifact with this provenance must be disclosed as AI-made.
 
@@ -3162,7 +3162,7 @@ True
 * **Return type:**
   [`GeneratorId`](lacing.generator_id.html.md#lacing.generator_id.GeneratorId) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.register_body_schema(uri, model, , force=False, default=False)
+### lacing.register_body_schema(uri, model, `*`, force=False, default=False)
 
 Register `model` as the validator for `uri`. Returns `model`.
 
@@ -3175,7 +3175,7 @@ replaces nothing, unless `force`.
 * **Return type:**
   [`type`](https://docs.python.org/3/builtins/functions.html#type)[`BaseModel`]
 
-### lacing.register_migration(, schema_name, from_version, to_version, force=False)
+### lacing.register_migration(`*`, schema_name, from_version, to_version, force=False)
 
 Register a forward migration from `v<from_version>` to `v<to_version>`.
 
@@ -3187,13 +3187,13 @@ Re-registering the same function for the same step is a no-op; a
 different one raises ([`lacing.RegistryConflictError`](#lacing.RegistryConflictError)) and replaces
 nothing, unless `force` (tests, hot-reload).
 
-### lacing.register_processor(func=None, , name=None)
+### lacing.register_processor(func=None, `*`, name=None)
 
 Register a processor under `name` (defaults to the function name).
 
 The function may be sync or async; we wrap sync funcs to a coroutine.
 
-### lacing.register_store_migration(, store_kind, from_version, to_version)
+### lacing.register_store_migration(`*`, store_kind, from_version, to_version)
 
 Register a forward store migration from `from_version` to `to_version`.
 
@@ -3273,7 +3273,7 @@ the graph actually has images.
       converter (`weasyprint` / `dn`) is not installed — the
       message names the install command.
 
-### lacing.replay_oplog(log, , until_clock=None, target_factory=None)
+### lacing.replay_oplog(log, `*`, until_clock=None, target_factory=None)
 
 Rebuild a store by replaying `log` up to (and including) `until_clock`.
 
@@ -3290,7 +3290,7 @@ Rebuild a store by replaying `log` up to (and including) `until_clock`.
   body schemas or tier parents are still applied; the caller is
   responsible for any post-replay validation.
 
-### lacing.resolve_in_mall(ref, mall, , default_store, read=True)
+### lacing.resolve_in_mall(ref, mall, `*`, default_store, read=True)
 
 What `ref` names in `mall` (store names -> [`ArtifactStore`](#lacing.ArtifactStore)).
 
@@ -3327,14 +3327,14 @@ with no entry in `checks` is never cleared (lacing#106’s consumer rule).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### *async* lacing.run_processor_async(name, , store, oplog, \*\*kwargs)
+### *async* lacing.run_processor_async(name, `*`, store, oplog, \*\*kwargs)
 
 Run a processor in the current event loop. For async callers.
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
-### lacing.run_processor_sync(name, , store, oplog, \*\*kwargs)
+### lacing.run_processor_sync(name, `*`, store, oplog, \*\*kwargs)
 
 Run a processor synchronously and return its result.
 
@@ -3345,7 +3345,7 @@ active). Most callers from sync code want the former.
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
-### lacing.slugify_id(value, , max_length=255, fallback='id')
+### lacing.slugify_id(value, `*`, max_length=255, fallback='id')
 
 A best-effort id slug for `value`: the *suggestion* in a refusal.
 
@@ -3374,7 +3374,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.territory_excluded(excluded, territory, , regions={'EU': frozenset({'AT', 'AX', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GF', 'GP', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MF', 'MQ', 'MT', 'NL', 'PL', 'PT', 'RE', 'RO', 'SE', 'SI', 'SK', 'YT'})})
+### lacing.territory_excluded(excluded, territory, `*`, regions={'EU': frozenset({'AT', 'AX', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GF', 'GP', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MF', 'MQ', 'MT', 'NL', 'PL', 'PT', 'RE', 'RO', 'SE', 'SI', 'SK', 'YT'})})
 
 Whether a use in `territory` falls in `excluded` (a region covers its members).
 
@@ -3399,7 +3399,7 @@ it meant; a recorded `"WORLD"` excludes every use by definition.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### lacing.traced(tracer, span_name=None, , record_args=False)
+### lacing.traced(tracer, span_name=None, `*`, record_args=False)
 
 Decorator: wrap a function in a span on `tracer`.
 
@@ -3410,7 +3410,7 @@ Decorator: wrap a function in a span on `tracer`.
     args as span attributes `arg.<n>` / `kwarg.<name>`. Off
     by default — args may contain large or sensitive data.
 
-### lacing.unplaceable_codes(codes, , regions={'EU': frozenset({'AT', 'AX', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GF', 'GP', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MF', 'MQ', 'MT', 'NL', 'PL', 'PT', 'RE', 'RO', 'SE', 'SI', 'SK', 'YT'})})
+### lacing.unplaceable_codes(codes, `*`, regions={'EU': frozenset({'AT', 'AX', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GF', 'GP', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MF', 'MQ', 'MT', 'NL', 'PL', 'PT', 'RE', 'RO', 'SE', 'SI', 'SK', 'YT'})})
 
 The recorded `codes` no use can be placed against, as recorded: one that
 is not an ISO code, an alias of one, or a region, and `WORLDWIDE`
@@ -3435,7 +3435,7 @@ or [`UnknownBodySchemaError`](#lacing.UnknownBodySchemaError) if the URI isn’t
 * **Return type:**
   `BaseModel`
 
-### lacing.value_digest_matches(annotation, recorded, , scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
+### lacing.value_digest_matches(annotation, recorded, `*`, scheme='lacing/annotation-value-digest/v2', resolve_derived=None, max_mixed_fills=1024, max_mixed_bytes=4000000)
 
 Whether `recorded`, a value digest a trace stored under `scheme`, still
 describes `annotation`’s value.

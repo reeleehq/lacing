@@ -40,7 +40,7 @@ no Redis needed.
 | [`build_worker_settings`](#lacing.worker.build_worker_settings)(\*, store_factory, ...)   | Build an Arq `WorkerSettings` class with lacing processors registered.   |
 |--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 
-### lacing.worker.build_worker_settings(, store_factory, oplog_factory, redis_settings=None)
+### lacing.worker.build_worker_settings(`*`, store_factory, oplog_factory, redis_settings=None)
 
 Build an Arq `WorkerSettings` class with lacing processors registered.
 

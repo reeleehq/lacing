@@ -32,7 +32,7 @@ default) while human/agent reviews land on `"review"`
 | [`ReviewCandidateBodyV1`](#lacing.bodies.review_candidate.ReviewCandidateBodyV1)(\*, reason, source_id)   | Body of a review-candidate annotation.   |
 |-------------------------------------------------------------------------------------------------|------------------------------------------|
 
-### *class* lacing.bodies.review_candidate.ReviewCandidateBodyV1(, reason, source_id, source_confidence=None, source_tier='')
+### *class* lacing.bodies.review_candidate.ReviewCandidateBodyV1(`*`, reason, source_id, source_confidence=None, source_tier='')
 
 Bases: `SchemaModel`
 

@@ -39,7 +39,7 @@ Spec: [https://www.w3.org/TR/annotation-model/](https://www.w3.org/TR/annotation
 |-------------------------------------------------------------------------------------------------|----------------------------------------------------------|
 | [`load`](#lacing.adapters.web_annotation.load)(source, \*[, rate, asset_id, tier])       | Load a W3C Web Annotation document into a `MemoryStore`. |
 
-### lacing.adapters.web_annotation.dump(store, target=None, , as_collection=True, pretty=True, \*\*\_kwargs)
+### lacing.adapters.web_annotation.dump(store, target=None, `*`, as_collection=True, pretty=True, \*\*\_kwargs)
 
 Serialize `store` as W3C Web Annotation JSON-LD.
 
@@ -54,7 +54,7 @@ Serialize `store` as W3C Web Annotation JSON-LD.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.web_annotation.load(source, , rate=1000, asset_id=None, tier='annotations', \*\*\_kwargs)
+### lacing.adapters.web_annotation.load(source, `*`, rate=1000, asset_id=None, tier='annotations', \*\*\_kwargs)
 
 Load a W3C Web Annotation document into a `MemoryStore`.
 

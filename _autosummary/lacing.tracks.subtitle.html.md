@@ -75,7 +75,7 @@ The section and line schemas, registered on import of [`lacing.bodies`](lacing.b
 (lacing#144). Words use the built-in `word/v1` schema. Kept for callers of
 the 0.0.8x API; `lacing.schema.get_body_schema(uri)` is the general lookup.
 
-### *class* lacing.tracks.subtitle.SubtitleBuilder(store, , asset_id, rate=1000, was_generated_by='processor:lacing.tracks.subtitle', was_attributed_to='lacing', ensure_tiers=True)
+### *class* lacing.tracks.subtitle.SubtitleBuilder(store, `*`, asset_id, rate=1000, was_generated_by='processor:lacing.tracks.subtitle', was_attributed_to='lacing', ensure_tiers=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -97,14 +97,14 @@ transactional semantics. Calling `.section()` / `.line()` /
     they don’t exist. Pass False if your store uses different
     tier names and you’ve created them yourself.
 
-#### add(, tier, body_schema_uri, body, start_s, end_s)
+#### add(`*`, tier, body_schema_uri, body, start_s, end_s)
 
 Add an annotation to `tier` with explicit schema/body.
 
 * **Return type:**
   `_BuiltAnnotation`
 
-#### line(text, start_s, end_s, , line_index=None, section='', words=(), extra=None)
+#### line(text, start_s, end_s, `*`, line_index=None, section='', words=(), extra=None)
 
 Add a lyric line. `words` is an optional list of
 `(text, start, end)` or `(text, start, end, confidence)`
@@ -113,14 +113,14 @@ tuples that will be inserted on the `words` tier.
 * **Return type:**
   `_BuiltAnnotation`
 
-#### section(label, start_s, end_s, , title='', energy='', mood='', extra=None)
+#### section(label, start_s, end_s, `*`, title='', energy='', mood='', extra=None)
 
 Add a song section.
 
 * **Return type:**
   `_BuiltAnnotation`
 
-#### word(text, start_s, end_s, , line_index=None, confidence=None, extra=None)
+#### word(text, start_s, end_s, `*`, line_index=None, confidence=None, extra=None)
 
 Add one word. `confidence` goes in the body and on the envelope
 (`Annotation.confidence`, which `low_confidence_review` reads).
@@ -128,7 +128,7 @@ Add one word. `confidence` goes in the body and on the envelope
 * **Return type:**
   `_BuiltAnnotation`
 
-### *class* lacing.tracks.subtitle.SubtitleTrack(store, , asset_id, rate=1000)
+### *class* lacing.tracks.subtitle.SubtitleTrack(store, `*`, asset_id, rate=1000)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

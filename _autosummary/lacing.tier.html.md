@@ -23,7 +23,7 @@ ANN-DOC §C and OSS-DOC tier-2.4.
 | [`TierInUseError`](#lacing.tier.TierInUseError)   | A tier cannot be removed while annotations or child tiers refer to it.   |
 |-------------------------------------------------------------------|--------------------------------------------------------------------------|
 
-### *class* lacing.tier.Tier(name, , stereotype=TierStereotype.NONE, parent=None, metadata=None)
+### *class* lacing.tier.Tier(name, `*`, stereotype=TierStereotype.NONE, parent=None, metadata=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -97,7 +97,7 @@ Ordered subdivision; children share parent’s interval as a sequence (no times)
 
 Children fully partition the parent’s interval (no gaps, no overlap).
 
-### lacing.tier.require_unused(name, , tiers, annotations)
+### lacing.tier.require_unused(name, `*`, tiers, annotations)
 
 Raise [`TierInUseError`](#lacing.tier.TierInUseError) unless nothing refers to the tier `name`.
 

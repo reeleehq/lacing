@@ -38,7 +38,7 @@ A libpq connection string for pytest-postgresql’s `postgresql` fixture.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.testing.postgres.postgres_unavailable(, modules=('pytest_postgresql', 'psycopg'), binaries=('pg_ctl',))
+### lacing.testing.postgres.postgres_unavailable(`*`, modules=('pytest_postgresql', 'psycopg'), binaries=('pg_ctl',))
 
 Why a per-test Postgres cannot run here, or `None` when it can.
 

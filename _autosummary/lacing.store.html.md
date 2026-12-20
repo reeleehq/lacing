@@ -493,7 +493,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised on opening a database whose schema_version differs.
 
-### *class* lacing.store.PostgresStore(connection_string, , rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
+### *class* lacing.store.PostgresStore(connection_string, `*`, rate=24000, owner_id='default', project_id='default', autocommit=True, use_pool=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -534,7 +534,7 @@ Add an annotation to the store.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### add_tier(tier, , enforce_no_overlap=False)
+#### add_tier(tier, `*`, enforce_no_overlap=False)
 
 Add or update a tier.
 
@@ -786,7 +786,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when opening a `.annot` file with an incompatible schema.
 
-### *class* lacing.store.SqliteStore(path, , check_same_thread=True, migrate=False)
+### *class* lacing.store.SqliteStore(path, `*`, check_same_thread=True, migrate=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1064,7 +1064,7 @@ catch it (see [`PostgresStore`](#lacing.store.PostgresStore)).
 * **Returns:**
   The shared pool for this conninfo.
 
-### lacing.store.migrate_annot_file(path, , to_version=None)
+### lacing.store.migrate_annot_file(path, `*`, to_version=None)
 
 Migrate a `.annot` file in place, returning `(from, to)` versions.
 
@@ -1105,7 +1105,7 @@ float→exact-bound comparisons never drop hits — see
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### lacing.store.register_store_migration(, store_kind, from_version, to_version)
+### lacing.store.register_store_migration(`*`, store_kind, from_version, to_version)
 
 Register a forward store migration from `from_version` to `to_version`.
 

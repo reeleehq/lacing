@@ -73,7 +73,7 @@ The reference as text: `artifact:[<store>/]<key>[@<pin>]`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### locate(mall, , default_store)
+#### locate(mall, `*`, default_store)
 
 This reference with its `store` decided against `mall`.
 
@@ -95,7 +95,7 @@ ArtifactRef(key='k', store='transcripts', pin=None)
 * **Return type:**
   [`ArtifactRef`](#lacing.artifact_ref.ArtifactRef)
 
-#### *classmethod* parse(text, , require_prefix=True)
+#### *classmethod* parse(text, `*`, require_prefix=True)
 
 The reference `text` spells, with the whole name as `key`
 (`store` is `None`; see [`locate()`](#lacing.artifact_ref.ArtifactRef.locate)).

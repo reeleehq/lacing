@@ -59,7 +59,7 @@ coerce in the body.\*\*
 | [`query`](#lacing.cli.query)(path, \*[, tier, start, end, relation, ...]) | Print annotations from PATH matching a tier and/or time-interval query.                                                                   |
 | [`validate`](#lacing.cli.validate)(path, \*[, src_format, rate, encoding])   | Round-trip PATH through load + dump and report a summary.                                                                                 |
 
-### lacing.cli.convert(src, dst, , src_format=None, dst_format=None, rate=24000, encoding=None, tier=None, lines_tier=None)
+### lacing.cli.convert(src, dst, `*`, src_format=None, dst_format=None, rate=24000, encoding=None, tier=None, lines_tier=None)
 
 Convert between annotation file formats.
 
@@ -94,7 +94,7 @@ exit 2 rather than 0.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.cli.migrate(path, , to_version=None)
+### lacing.cli.migrate(path, `*`, to_version=None)
 
 Upgrade PATH (a `.annot` file) to the current store schema, in place.
 
@@ -112,7 +112,7 @@ Build the `lacing` parser — a plain [`argparse.ArgumentParser`](https://docs.p
 * **Return type:**
   [`ArgumentParser`](https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser)
 
-### lacing.cli.query(path, , tier=None, start=None, end=None, relation='intersects', src_format=None, rate=24000, encoding=None, limit=100)
+### lacing.cli.query(path, `*`, tier=None, start=None, end=None, relation='intersects', src_format=None, rate=24000, encoding=None, limit=100)
 
 Print annotations from PATH matching a tier and/or time-interval query.
 
@@ -123,7 +123,7 @@ starts, finishes, equals.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.cli.validate(path, , src_format=None, rate=24000, encoding=None)
+### lacing.cli.validate(path, `*`, src_format=None, rate=24000, encoding=None)
 
 Round-trip PATH through load + dump and report a summary.
 

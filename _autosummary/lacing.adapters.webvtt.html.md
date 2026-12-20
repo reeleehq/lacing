@@ -37,7 +37,7 @@ Spec: [https://www.w3.org/TR/webvtt1/](https://www.w3.org/TR/webvtt1/)
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | [`load`](#lacing.adapters.webvtt.load)(source, \*[, rate, asset_id, ...])   | Parse a WebVTT file or string/bytes into a `MemoryStore`. |
 
-### lacing.adapters.webvtt.dump(store, target=None, , tier=None, lines_tier='lines', \*\*\_kwargs)
+### lacing.adapters.webvtt.dump(store, target=None, `*`, tier=None, lines_tier='lines', \*\*\_kwargs)
 
 Write annotations as WebVTT.
 
@@ -57,7 +57,7 @@ Write annotations as WebVTT.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.adapters.webvtt.load(source, , rate=1000, asset_id='webvtt:unspecified', attribution='anonymous', tier='cues', encoding=None, \*\*\_kwargs)
+### lacing.adapters.webvtt.load(source, `*`, rate=1000, asset_id='webvtt:unspecified', attribution='anonymous', tier='cues', encoding=None, \*\*\_kwargs)
 
 Parse a WebVTT file or string/bytes into a `MemoryStore`.
 

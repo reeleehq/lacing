@@ -39,7 +39,7 @@ ratings, its input container) is outside it: write a test of your own that pins 
 
 alias of `Callable`[[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### lacing.testing.alpha_contract.check_alpha_adapter(alpha, , levels=('nominal', 'ordinal', 'interval', 'ratio'), missing=None, trials=25, seed=115)
+### lacing.testing.alpha_contract.check_alpha_adapter(alpha, `*`, levels=('nominal', 'ordinal', 'interval', 'ratio'), missing=None, trials=25, seed=115)
 
 Assert that `alpha` computes Krippendorff’s alpha as lacing does, or raise
 `AssertionError` naming the case.

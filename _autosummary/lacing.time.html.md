@@ -90,7 +90,7 @@ or any real number (see [`from_seconds_lossy()`](#lacing.time.RationalTime.from_
 * **Return type:**
   [`RationalTime`](#lacing.time.RationalTime)
 
-#### *classmethod* from_seconds_lossy(seconds, , rate=24000, mode='round')
+#### *classmethod* from_seconds_lossy(seconds, `*`, rate=24000, mode='round')
 
 Build from seconds, quantizing to the nearest sample at `rate`.
 
@@ -229,7 +229,7 @@ Build an interval from start and end given in seconds.
 * **Return type:**
   [`TimeInterval`](#lacing.time.TimeInterval)
 
-#### *classmethod* from_seconds_lossy(start, end, , rate=24000, mode='round')
+#### *classmethod* from_seconds_lossy(start, end, `*`, rate=24000, mode='round')
 
 Build from seconds, quantizing each end to a tick at `rate`.
 

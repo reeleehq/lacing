@@ -93,7 +93,7 @@ True
 | [`Restriction`](#lacing.artifact.Restriction)(\*, kind[, terms])                   | One usage restriction that a licence code does not imply (lacing#106). |
 | [`Rights`](#lacing.artifact.Rights)(\*, provider[, id, title, license, ...])  | Who owns the bytes of an *acquired* artifact, and on what terms.       |
 
-### *class* lacing.artifact.Artifact(, asset_id, kind, path=None, url=None, bytes_size, duration_s=None, mime=None, provenance, cost_usd=None, producer_call_id=None, rights=None)
+### *class* lacing.artifact.Artifact(`*`, asset_id, kind, path=None, url=None, bytes_size, duration_s=None, mime=None, provenance, cost_usd=None, producer_call_id=None, rights=None)
 
 Bases: `BaseModel`
 
@@ -109,14 +109,14 @@ machines and re-runs.
 and annotations. An annotation referencing an artifact does so via
 `MediaRef(asset_id=artifact.asset_id, …)`.
 
-#### *classmethod* from_bytes(data, , kind, was_generated_by, was_attributed_to, path=None, url=None, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
+#### *classmethod* from_bytes(data, `*`, kind, was_generated_by, was_attributed_to, path=None, url=None, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
 
 Create an Artifact from in-memory bytes.
 
 * **Return type:**
   [`Artifact`](#lacing.artifact.Artifact)
 
-#### *classmethod* from_path(path, , kind, was_generated_by, was_attributed_to, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
+#### *classmethod* from_path(path, `*`, kind, was_generated_by, was_attributed_to, was_derived_from=(), activity='create', generated_at_time=None, duration_s=None, mime=None, cost_usd=None, producer_call_id=None, rights=None)
 
 Create an Artifact from a local file. Hashes the file’s bytes.
 
@@ -161,7 +161,7 @@ given as `usd` (a positive int), e.g. a model licence’s USD 1,000,000 cap.
 * **Type:**
   A [`Restriction`](#lacing.artifact.Restriction) kind
 
-### *class* lacing.artifact.Restriction(, kind, terms=None, \*\*extra_data)
+### *class* lacing.artifact.Restriction(`*`, kind, terms=None, \*\*extra_data)
 
 Bases: `BaseModel`
 
@@ -200,7 +200,7 @@ pydantic_core._pydantic_core.ValidationError: 1 validation error for Restriction
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* lacing.artifact.Rights(, provider, id=None, title=None, license=None, license_url=None, attribution=None, source_page_url=None, author=None, author_url=None, cacheable=None, restrictions=())
+### *class* lacing.artifact.Rights(`*`, provider, id=None, title=None, license=None, license_url=None, attribution=None, source_page_url=None, author=None, author_url=None, cacheable=None, restrictions=())
 
 Bases: `BaseModel`
 
@@ -289,7 +289,7 @@ Return the canonical `asset_id` (SHA-256 hex) for `data`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### lacing.artifact.hash_file(path, , chunk_size=1048576)
+### lacing.artifact.hash_file(path, `*`, chunk_size=1048576)
 
 Return the canonical `asset_id` (SHA-256 hex) for the file at `path`.
 

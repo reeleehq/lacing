@@ -90,7 +90,7 @@ as long as it takes); `False` when it is still held.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### *async* acquire_async(, poll_s=None, deadline_s=None)
+#### *async* acquire_async(`*`, poll_s=None, deadline_s=None)
 
 Take the turn from an event loop: [`try_acquire()`](#lacing.store.locking.KeyedTurn.try_acquire) every `poll_s`
 (default the turn’s), for at most `deadline_s` seconds (`None`: until

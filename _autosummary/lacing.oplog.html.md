@@ -40,14 +40,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Simple list-backed op-log. Thread-safe via an RLock.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry to the log.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate over the logged entries.
 
@@ -71,14 +71,14 @@ Implementations must guarantee that the clock returned by
 [`append()`](#lacing.oplog.OpLog.append) is strictly greater than every previously-returned
 clock value across the lifetime of the log.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry; return its assigned clock.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate entries, optionally bounded by clock range (inclusive).
 
@@ -140,7 +140,7 @@ Serialise the entry to a plain dict.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* lacing.oplog.SqliteOpLog(path, , check_same_thread=True)
+### *class* lacing.oplog.SqliteOpLog(path, `*`, check_same_thread=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -150,7 +150,7 @@ Designed to share a database file with `SqliteStore` so the store
 snapshot + the op-log live together and survive a single
 `cp project.annot project.backup` step.
 
-#### append(operation, , target_id=None, payload=None, actor='anonymous')
+#### append(operation, `*`, target_id=None, payload=None, actor='anonymous')
 
 Append an entry to the log.
 
@@ -164,7 +164,7 @@ Release the underlying resources.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### entries(, until_clock=None, from_clock=None)
+#### entries(`*`, until_clock=None, from_clock=None)
 
 Iterate over the logged entries.
 
@@ -185,7 +185,7 @@ Return whether the log holds any entries.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### lacing.oplog.replay(log, , until_clock=None, target_factory=None)
+### lacing.oplog.replay(log, `*`, until_clock=None, target_factory=None)
 
 Rebuild a store by replaying `log` up to (and including) `until_clock`.
 

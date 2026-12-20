@@ -494,7 +494,7 @@ not exist.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-#### iter_blob(content_hash, , chunk_size=65536)
+#### iter_blob(content_hash, `*`, chunk_size=65536)
 
 Yield the blob’s bytes in `chunk_size` chunks.
 
@@ -657,7 +657,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### resolve(ref, , read=True)
+#### resolve(ref, `*`, read=True)
 
 The record and bytes `ref` names in this store.
 
@@ -706,7 +706,7 @@ pin; with `read=True` a pinned read does.
 True
 ```
 
-#### save(artifact_id, record, , data=None)
+#### save(artifact_id, record, `*`, data=None)
 
 Persist one artifact, optionally with its bytes.
 
@@ -851,7 +851,7 @@ atomic. `content_hash` reads a record’s hash (as the default policy,
 True
 ```
 
-### lacing.artifact_store.resolve_in_mall(ref, mall, , default_store, read=True)
+### lacing.artifact_store.resolve_in_mall(ref, mall, `*`, default_store, read=True)
 
 What `ref` names in `mall` (store names -> [`ArtifactStore`](#lacing.artifact_store.ArtifactStore)).
 

@@ -110,7 +110,7 @@ call or not, so the string cannot tell (lacing#231).
 
 Prefixes whose convention asks for an `@<version>`.
 
-### lacing.generator_id.generated_by_model(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
+### lacing.generator_id.generated_by_model(was_generated_by, `*`, prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
 
 Whether `was_generated_by` names a model or service, or `None` when it
 cannot be told. A generated artifact’s AI disclosure is derived from this,
@@ -140,7 +140,7 @@ True
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.generator_id.generator_id_findings(value, , prefixes={'adapter': 'an import/export format adapter: \`\`adapter:<format>@<version>\`\`', 'agent': 'a model or service: \`\`agent:<model>@<version digest or snapshot>\`\`', 'fetch': 'a retrieval from an external source: \`\`fetch:<source>\`\`', 'processor': 'a lacing processor: \`\`processor:<name>\`\`', 'server': 'a server-side operation: \`\`server:<service>\`\`', 'system': "the application's own bookkeeping (project init, seeds, migrations): \`\`system:<operation>\`\`", 'transform': 'a pipeline transform: \`\`transform:<name>@<version>\`\`', 'user': 'a person acting through a UI or API: \`\`user:<handle>\`\`'}, versioned=frozenset({'agent'}))
+### lacing.generator_id.generator_id_findings(value, `*`, prefixes={'adapter': 'an import/export format adapter: \`\`adapter:<format>@<version>\`\`', 'agent': 'a model or service: \`\`agent:<model>@<version digest or snapshot>\`\`', 'fetch': 'a retrieval from an external source: \`\`fetch:<source>\`\`', 'processor': 'a lacing processor: \`\`processor:<name>\`\`', 'server': 'a server-side operation: \`\`server:<service>\`\`', 'system': "the application's own bookkeeping (project init, seeds, migrations): \`\`system:<operation>\`\`", 'transform': 'a pipeline transform: \`\`transform:<name>@<version>\`\`', 'user': 'a person acting through a UI or API: \`\`user:<handle>\`\`'}, versioned=frozenset({'agent'}))
 
 What `value` does differently from the documented convention; empty if nothing.
 
@@ -162,7 +162,7 @@ against a wider or stricter convention.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### lacing.generator_id.owes_ai_disclosure(was_generated_by, , prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
+### lacing.generator_id.owes_ai_disclosure(was_generated_by, `*`, prefixes=frozenset({'agent'}), non_model=frozenset({'adapter', 'system', 'user'}))
 
 Whether an artifact with this provenance must be disclosed as AI-made.
 

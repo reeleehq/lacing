@@ -50,7 +50,7 @@ No longer emitted: a conflicting registration raises
 [`RegistryConflictError`](#lacing.registry.RegistryConflictError) (lacing#121). Kept so a `-W` filter or a
 `pytest.warns` naming it still imports.
 
-### lacing.registry.refuse_replacing(registry, key, new, , what, force=False)
+### lacing.registry.refuse_replacing(registry, key, new, `*`, what, force=False)
 
 Raise [`RegistryConflictError`](#lacing.registry.RegistryConflictError) when writing `new` under `key`
 would replace a different object.
@@ -63,7 +63,7 @@ by identity, a migration’s `(to_version, func)` and a frozen
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### lacing.registry.warn_if_replacing(registry, key, new, , what, force=False)
+### lacing.registry.warn_if_replacing(registry, key, new, `*`, what, force=False)
 
 The name the register functions used while a conflict only warned (lacing#19).
 
