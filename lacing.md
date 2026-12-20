@@ -1,4 +1,4 @@
-> built 2026-12-20 15:40 UTC from 04474e5 (main) · lacing 0.0.151. Details: build_info.json
+> built 2026-12-20 16:16 UTC from f8b7ed1 (main) · lacing 0.0.152. Details: build_info.json
 
 # index.html.md
 
@@ -15195,18 +15195,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 15:40 UTC** from commit 04474e5 on branch main, for **lacing 0.0.151** (from pyproject.toml).
+This documentation was built on **2026-12-20 16:16 UTC** from commit f8b7ed1 on branch main, for **lacing 0.0.152** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.151) is behind the latest release on PyPI (0.0.152): `pip install lacing` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 04474e50d56974942b94d392c803397dcbcbbc2f |
+| Commit              | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -15217,9 +15215,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/lacing                                                               |
-| Run          | 50644935422                                                                   |
+| Run          | 50648720405                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 04474e50d56974942b94d392c803397dcbcbbc2f (in the history of the built commit) |
+| Event commit | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 (in the history of the built commit) |
 
 ## Tools
 
@@ -15244,13 +15242,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.152, newer than the documented version (0.0.151).
+Latest release: 0.0.152, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 04474e50d56974942b94d392c803397dcbcbbc2f
+git checkout f8b7ed113b8a1423ced5942c4a3cbdcd5920d455
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

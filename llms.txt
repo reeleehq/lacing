@@ -72,7 +72,7 @@
 - [lacing.tracks.subtitle](_autosummary/lacing.tracks.subtitle.html.md): Subtitle / lyric / caption tracks — the (sections, lines, words) trio.
 - [lacing.worker](_autosummary/lacing.worker.html.md): Optional Arq integration — queue processors through Redis.
 - [For AI agents](ai-agents.html.md): lacing ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-20 15:40 UTC from commit 04474e5 on branch main, for lacing ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-20 16:16 UTC from commit f8b7ed1 on branch main, for lacing ...
 
 ## Optional
 
