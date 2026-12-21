@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=1f2c240f"></script>
+    <script src="../_static/documentation_options.js?v=bb54a016"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.152" />
+  <meta name="docsearch:version" content="0.0.153" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -465,6 +465,7 @@
 <p>Phase 0 ships four metrics from ANN-DOC §D, all as pure functions:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#lacing.quality.cohen_kappa" title="lacing.quality.cohen_kappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">cohen_kappa()</span></code></a> — agreement between two annotators on a categorical label.</p></li>
+<li><p><a class="reference internal" href="#lacing.quality.is_missing" title="lacing.quality.is_missing"><code class="xref py py-func docutils literal notranslate"><span class="pre">is_missing()</span></code></a> — the missing-rating rule <a class="reference internal" href="#lacing.quality.krippendorff_alpha" title="lacing.quality.krippendorff_alpha"><code class="xref py py-func docutils literal notranslate"><span class="pre">krippendorff_alpha()</span></code></a> applies.</p></li>
 <li><p><a class="reference internal" href="#lacing.quality.krippendorff_alpha" title="lacing.quality.krippendorff_alpha"><code class="xref py py-func docutils literal notranslate"><span class="pre">krippendorff_alpha()</span></code></a> — agreement across any number of annotators
 (handles missing data, multiple distance metrics).</p></li>
 <li><p><a class="reference internal" href="#lacing.quality.interval_iou" title="lacing.quality.interval_iou"><code class="xref py py-func docutils literal notranslate"><span class="pre">interval_iou()</span></code></a> — Intersection-over-Union for two time intervals.</p></li>
@@ -486,7 +487,10 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#lacing.quality.interval_iou" title="lacing.quality.interval_iou"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interval_iou</span></code></a>(a, b)</p></td>
 <td><p>Intersection-over-Union for two time intervals.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#lacing.quality.krippendorff_alpha" title="lacing.quality.krippendorff_alpha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">krippendorff_alpha</span></code></a>(annotations, *[, distance])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#lacing.quality.is_missing" title="lacing.quality.is_missing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_missing</span></code></a>(x)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code> or a NaN of any numeric type (how pandas marks a missing rating).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#lacing.quality.krippendorff_alpha" title="lacing.quality.krippendorff_alpha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">krippendorff_alpha</span></code></a>(annotations, *[, distance])</p></td>
 <td><p>Krippendorff's α across any number of annotators.</p></td>
 </tr>
 </tbody>
@@ -547,6 +551,21 @@ if they don’t intersect (including when only one is a point).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="lacing.quality.is_missing">
+<span class="sig-prename descclassname"><span class="pre">lacing.quality.</span></span><span class="sig-name descname"><span class="pre">is_missing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/quality.html#is_missing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.quality.is_missing" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">None</span></code> or a NaN of any numeric type (how pandas marks a missing rating).</p>
+<p>A NaN is the only value unequal to itself, which also catches numpy’s <code class="docutils literal notranslate"><span class="pre">float32</span></code>
+and <code class="docutils literal notranslate"><span class="pre">float16</span></code> NaN (not <code class="docutils literal notranslate"><span class="pre">float</span></code> instances), so they are never read as a label.</p>
+<p>This is the rule <a class="reference internal" href="#lacing.quality.krippendorff_alpha" title="lacing.quality.krippendorff_alpha"><code class="xref py py-func docutils literal notranslate"><span class="pre">krippendorff_alpha()</span></code></a> applies, and part of its contract:
+adapters that need the same convention import it rather than copying it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -659,6 +678,7 @@ missing ratings (canonical nominal α = 0.743):</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.quality.boundary_iou"><code class="docutils literal notranslate"><span class="pre">boundary_iou()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.quality.cohen_kappa"><code class="docutils literal notranslate"><span class="pre">cohen_kappa()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.quality.interval_iou"><code class="docutils literal notranslate"><span class="pre">interval_iou()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.quality.is_missing"><code class="docutils literal notranslate"><span class="pre">is_missing()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.quality.krippendorff_alpha"><code class="docutils literal notranslate"><span class="pre">krippendorff_alpha()</span></code></a></li>
 </ul>
   </nav></div>

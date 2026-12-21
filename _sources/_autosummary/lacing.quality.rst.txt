@@ -11,5 +11,6 @@ lacing.quality
       boundary_iou
       cohen_kappa
       interval_iou
+      is_missing
       krippendorff_alpha
    

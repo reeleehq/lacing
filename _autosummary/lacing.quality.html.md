@@ -5,6 +5,7 @@ Inter-annotator agreement and boundary metrics.
 Phase 0 ships four metrics from ANN-DOC §D, all as pure functions:
 
 - [`cohen_kappa()`](#lacing.quality.cohen_kappa) — agreement between two annotators on a categorical label.
+- [`is_missing()`](#lacing.quality.is_missing) — the missing-rating rule [`krippendorff_alpha()`](#lacing.quality.krippendorff_alpha) applies.
 - [`krippendorff_alpha()`](#lacing.quality.krippendorff_alpha) — agreement across any number of annotators
   (handles missing data, multiple distance metrics).
 - [`interval_iou()`](#lacing.quality.interval_iou) — Intersection-over-Union for two time intervals.
@@ -18,11 +19,12 @@ Pure functions — no numpy dependency in Phase 0.
 
 ### Functions
 
-| [`boundary_iou`](#lacing.quality.boundary_iou)(a, b)                              | Mean IoU between two sets of intervals via greedy best-match.   |
-|--------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| [`cohen_kappa`](#lacing.quality.cohen_kappa)(a, b)                               | Cohen's kappa for two annotators on a categorical label.        |
-| [`interval_iou`](#lacing.quality.interval_iou)(a, b)                              | Intersection-over-Union for two time intervals.                 |
-| [`krippendorff_alpha`](#lacing.quality.krippendorff_alpha)(annotations, \*[, distance]) | Krippendorff's α across any number of annotators.               |
+| [`boundary_iou`](#lacing.quality.boundary_iou)(a, b)                              | Mean IoU between two sets of intervals via greedy best-match.            |
+|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`cohen_kappa`](#lacing.quality.cohen_kappa)(a, b)                               | Cohen's kappa for two annotators on a categorical label.                 |
+| [`interval_iou`](#lacing.quality.interval_iou)(a, b)                              | Intersection-over-Union for two time intervals.                          |
+| [`is_missing`](#lacing.quality.is_missing)(x)                                   | `None` or a NaN of any numeric type (how pandas marks a missing rating). |
+| [`krippendorff_alpha`](#lacing.quality.krippendorff_alpha)(annotations, \*[, distance]) | Krippendorff's α across any number of annotators.                        |
 
 ### lacing.quality.boundary_iou(a, b)
 
@@ -65,6 +67,19 @@ if they don’t intersect (including when only one is a point).
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### lacing.quality.is_missing(x)
+
+`None` or a NaN of any numeric type (how pandas marks a missing rating).
+
+A NaN is the only value unequal to itself, which also catches numpy’s `float32`
+and `float16` NaN (not `float` instances), so they are never read as a label.
+
+This is the rule [`krippendorff_alpha()`](#lacing.quality.krippendorff_alpha) applies, and part of its contract:
+adapters that need the same convention import it rather than copying it.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### lacing.quality.krippendorff_alpha(annotations, `*`, distance='nominal')
 

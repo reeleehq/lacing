@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=1f2c240f"></script>
+    <script src="../../_static/documentation_options.js?v=bb54a016"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.152" />
+  <meta name="docsearch:version" content="0.0.153" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -717,6 +717,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">Phase 0 ships four metrics from ANN-DOC §D, all as pure functions:</span>
 
 <span class="sd">- :func:`cohen_kappa` — agreement between two annotators on a categorical label.</span>
+<span class="sd">- :func:`is_missing` — the missing-rating rule :func:`krippendorff_alpha` applies.</span>
 <span class="sd">- :func:`krippendorff_alpha` — agreement across any number of annotators</span>
 <span class="sd">  (handles missing data, multiple distance metrics).</span>
 <span class="sd">- :func:`interval_iou` — Intersection-over-Union for two time intervals.</span>
@@ -864,13 +865,19 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">_LEVELS</span><span class="p">[</span><span class="n">distance</span><span class="p">](</span><span class="n">marginals</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_is_missing</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<div class="viewcode-block" id="is_missing">
+<a class="viewcode-back" href="../../_autosummary/lacing.quality.html#lacing.is_missing">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_missing</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""``None`` or a NaN of any numeric type (how pandas marks a missing rating).</span>
 
 <span class="sd">    A NaN is the only value unequal to itself, which also catches numpy's ``float32``</span>
 <span class="sd">    and ``float16`` NaN (not ``float`` instances), so they are never read as a label.</span>
+
+<span class="sd">    This is the rule :func:`krippendorff_alpha` applies, and part of its contract:</span>
+<span class="sd">    adapters that need the same convention import it rather than copying it.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Number</span><span class="p">)</span> <span class="ow">and</span> <span class="n">x</span> <span class="o">!=</span> <span class="n">x</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Number</span><span class="p">)</span> <span class="ow">and</span> <span class="n">x</span> <span class="o">!=</span> <span class="n">x</span><span class="p">)</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_pair_disagreement</span><span class="p">(</span><span class="n">counts</span><span class="p">:</span> <span class="n">Counter</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">T</span><span class="p">,</span> <span class="n">T</span><span class="p">],</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
@@ -950,7 +957,7 @@ window.runMermaid = runMermaid;</script>
             <span class="p">)</span>
 
     <span class="n">units</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">Counter</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">u</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">annotations</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_missing</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">u</span><span class="p">]))</span>
+        <span class="n">Counter</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">u</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">annotations</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">is_missing</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">u</span><span class="p">]))</span>
         <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_units</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">sized</span> <span class="o">=</span> <span class="p">((</span><span class="n">counts</span><span class="p">,</span> <span class="n">counts</span><span class="o">.</span><span class="n">total</span><span class="p">())</span> <span class="k">for</span> <span class="n">counts</span> <span class="ow">in</span> <span class="n">units</span><span class="p">)</span>

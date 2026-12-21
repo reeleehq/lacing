@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-20 16:16 UTC** from commit f8b7ed1 on branch main, for **lacing 0.0.152** (from pyproject.toml).
+This documentation was built on **2026-12-21 02:12 UTC** from commit 36bb286 on branch main, for **lacing 0.0.153** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 |
+| Commit              | 36bb286b14e7614a439485011efaaf3e6ee1aa1f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/lacing                                                               |
-| Run          | 50648720405                                                                   |
+| Run          | 50712255086                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 (in the history of the built commit) |
+| Event commit | 36bb286b14e7614a439485011efaaf3e6ee1aa1f (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.152, the same as the documented version.
+Latest release: 0.0.153, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout f8b7ed113b8a1423ced5942c4a3cbdcd5920d455
+git checkout 36bb286b14e7614a439485011efaaf3e6ee1aa1f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

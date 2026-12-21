@@ -1,4 +1,4 @@
-> built 2026-12-20 16:16 UTC from f8b7ed1 (main) · lacing 0.0.152. Details: build_info.json
+> built 2026-12-21 02:12 UTC from 36bb286 (main) · lacing 0.0.153. Details: build_info.json
 
 # index.html.md
 
@@ -10303,6 +10303,7 @@ Inter-annotator agreement and boundary metrics.
 Phase 0 ships four metrics from ANN-DOC §D, all as pure functions:
 
 - [`cohen_kappa()`](_autosummary/lacing.quality.html.md#lacing.quality.cohen_kappa) — agreement between two annotators on a categorical label.
+- [`is_missing()`](_autosummary/lacing.quality.html.md#lacing.quality.is_missing) — the missing-rating rule [`krippendorff_alpha()`](_autosummary/lacing.quality.html.md#lacing.quality.krippendorff_alpha) applies.
 - [`krippendorff_alpha()`](_autosummary/lacing.quality.html.md#lacing.quality.krippendorff_alpha) — agreement across any number of annotators
   (handles missing data, multiple distance metrics).
 - [`interval_iou()`](_autosummary/lacing.quality.html.md#lacing.quality.interval_iou) — Intersection-over-Union for two time intervals.
@@ -10316,11 +10317,12 @@ Pure functions — no numpy dependency in Phase 0.
 
 ### Functions
 
-| [`boundary_iou`](_autosummary/lacing.quality.html.md#lacing.quality.boundary_iou)(a, b)                              | Mean IoU between two sets of intervals via greedy best-match.   |
-|--------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| [`cohen_kappa`](_autosummary/lacing.quality.html.md#lacing.quality.cohen_kappa)(a, b)                               | Cohen's kappa for two annotators on a categorical label.        |
-| [`interval_iou`](_autosummary/lacing.quality.html.md#lacing.quality.interval_iou)(a, b)                              | Intersection-over-Union for two time intervals.                 |
-| [`krippendorff_alpha`](_autosummary/lacing.quality.html.md#lacing.quality.krippendorff_alpha)(annotations, \*[, distance]) | Krippendorff's α across any number of annotators.               |
+| [`boundary_iou`](_autosummary/lacing.quality.html.md#lacing.quality.boundary_iou)(a, b)                              | Mean IoU between two sets of intervals via greedy best-match.            |
+|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`cohen_kappa`](_autosummary/lacing.quality.html.md#lacing.quality.cohen_kappa)(a, b)                               | Cohen's kappa for two annotators on a categorical label.                 |
+| [`interval_iou`](_autosummary/lacing.quality.html.md#lacing.quality.interval_iou)(a, b)                              | Intersection-over-Union for two time intervals.                          |
+| [`is_missing`](_autosummary/lacing.quality.html.md#lacing.quality.is_missing)(x)                                   | `None` or a NaN of any numeric type (how pandas marks a missing rating). |
+| [`krippendorff_alpha`](_autosummary/lacing.quality.html.md#lacing.quality.krippendorff_alpha)(annotations, \*[, distance]) | Krippendorff's α across any number of annotators.                        |
 
 ### lacing.quality.boundary_iou(a, b)
 
@@ -10363,6 +10365,19 @@ if they don’t intersect (including when only one is a point).
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### lacing.quality.is_missing(x)
+
+`None` or a NaN of any numeric type (how pandas marks a missing rating).
+
+A NaN is the only value unequal to itself, which also catches numpy’s `float32`
+and `float16` NaN (not `float` instances), so they are never read as a label.
+
+This is the rule [`krippendorff_alpha()`](_autosummary/lacing.quality.html.md#lacing.quality.krippendorff_alpha) applies, and part of its contract:
+adapters that need the same convention import it rather than copying it.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### lacing.quality.krippendorff_alpha(annotations, `*`, distance='nominal')
 
@@ -15195,7 +15210,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 16:16 UTC** from commit f8b7ed1 on branch main, for **lacing 0.0.152** (from pyproject.toml).
+This documentation was built on **2026-12-21 02:12 UTC** from commit 36bb286 on branch main, for **lacing 0.0.153** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15204,7 +15219,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 |
+| Commit              | 36bb286b14e7614a439485011efaaf3e6ee1aa1f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -15215,9 +15230,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/lacing                                                               |
-| Run          | 50648720405                                                                   |
+| Run          | 50712255086                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f8b7ed113b8a1423ced5942c4a3cbdcd5920d455 (in the history of the built commit) |
+| Event commit | 36bb286b14e7614a439485011efaaf3e6ee1aa1f (in the history of the built commit) |
 
 ## Tools
 
@@ -15242,13 +15257,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.152, the same as the documented version.
+Latest release: 0.0.153, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout f8b7ed113b8a1423ced5942c4a3cbdcd5920d455
+git checkout 36bb286b14e7614a439485011efaaf3e6ee1aa1f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
