@@ -3,6 +3,7 @@
 Phase 0 ships four metrics from ANN-DOC §D, all as pure functions:
 
 - :func:`cohen_kappa` — agreement between two annotators on a categorical label.
+- :func:`is_missing` — the missing-rating rule :func:`krippendorff_alpha` applies.
 - :func:`krippendorff_alpha` — agreement across any number of annotators
   (handles missing data, multiple distance metrics).
 - :func:`interval_iou` — Intersection-over-Union for two time intervals.
@@ -147,11 +148,14 @@ def _resolve_distance(
     return _LEVELS[distance](marginals)
 
 
-def _is_missing(x: object) -> bool:
+def is_missing(x: object) -> bool:
     """``None`` or a NaN of any numeric type (how pandas marks a missing rating).
 
     A NaN is the only value unequal to itself, which also catches numpy's ``float32``
     and ``float16`` NaN (not ``float`` instances), so they are never read as a label.
+
+    This is the rule :func:`krippendorff_alpha` applies, and part of its contract:
+    adapters that need the same convention import it rather than copying it.
     """
     return x is None or (isinstance(x, numbers.Number) and x != x)
 
@@ -231,7 +235,7 @@ def krippendorff_alpha(
             )
 
     units = (
-        Counter(row[u] for row in annotations if not _is_missing(row[u]))
+        Counter(row[u] for row in annotations if not is_missing(row[u]))
         for u in range(n_units)
     )
     sized = ((counts, counts.total()) for counts in units)

@@ -391,3 +391,12 @@ def test_a_numpy_float32_nan_is_missing_not_a_label():
     assert round(krippendorff_alpha(rows.tolist(), distance="nominal"), 3) == 0.743  # float
     as_f32 = [list(row) for row in rows]  # numpy float32 scalars, NaN included
     assert round(krippendorff_alpha(as_f32, distance="nominal"), 3) == _K2011_ALPHA["nominal"]
+
+
+def test_is_missing_is_public_and_covers_none_and_every_nan():
+    import numpy as np
+
+    from lacing.quality import is_missing
+
+    assert is_missing(None) and is_missing(float("nan")) and is_missing(np.float32("nan"))
+    assert not is_missing(0) and not is_missing("") and not is_missing("a")
