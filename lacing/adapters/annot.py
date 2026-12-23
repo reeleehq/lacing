@@ -107,7 +107,8 @@ def dump(
         store: Source store. Can be any IntervalAnnotationStore.
         target: Output path. None = return bytes.
         overwrite: If True (default), replace any existing file at ``target``.
-            If False and the file exists, raise ``FileExistsError``.
+            If False and the file exists, raise ``FileExistsError``. The file of
+            ``store`` itself is never replaced: ``ValueError``.
     """
     if target is None:
         with tempfile.NamedTemporaryFile(suffix=".annot", delete=False) as f:
@@ -123,10 +124,17 @@ def dump(
     if target_path.exists():
         if not overwrite:
             raise FileExistsError(target_path)
+        if isinstance(store, SqliteStore) and _is_file_of(store, target_path):
+            raise ValueError(f"{target_path} is the open store itself")
         target_path.unlink()
     sqlite_store = _build_at(store, target_path)
     sqlite_store.close()
     return None
+
+
+def _is_file_of(store: SqliteStore, path: Path) -> bool:
+    own = Path(os.fspath(store.path))
+    return own.exists() and own.samefile(path)
 
 
 def _build_at(store: IntervalAnnotationStore, path) -> SqliteStore:

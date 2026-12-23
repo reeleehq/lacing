@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 from typing import Any
 from urllib.parse import unquote
 
@@ -59,11 +61,11 @@ class MetaSet(BaseModel):
 @router.put("/meta/{key}")
 def set_meta(key: str, payload: MetaSet, store=Depends(get_store)) -> dict[str, str]:
     """Store a metadata value under ``key``; 403 for a key the store writes itself
-    (:data:`~lacing.store.base.STORE_WRITTEN_META_KEYS`), 422 for one that is not
-    printable text without a colon (a shared store separates its scopes with one)."""
-    if ":" in key or not key.isprintable():
+    (:data:`~lacing.store.base.STORE_WRITTEN_META_KEYS`), 422 for one with a
+    control character or a colon (a shared store separates its scopes with one)."""
+    if any(c == ":" or unicodedata.category(c) == "Cc" for c in key):
         raise HTTPException(
-            422, detail="a metadata key is printable text without a colon"
+            422, detail="a metadata key has no colon and no control character"
         )
     if key in STORE_WRITTEN_META_KEYS:
         raise HTTPException(

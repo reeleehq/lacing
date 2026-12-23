@@ -229,6 +229,8 @@ def test_keys_the_store_writes_are_not_settable(key, tmp_path):
         assert client.put(f"/meta/{key}", json={"value": "7"}).status_code == 403
         assert sqlite.get_meta(key) == before
         assert client.put("/meta/project", json={"value": "demo"}).status_code == 200
+        spaced = client.put("/meta/caf%C3%A9%C2%A0x", json={"value": "7"})
+        assert spaced.status_code == 200
         for other in ("other%3Aproject", "project%00"):
             assert client.put(f"/meta/{other}", json={"value": "7"}).status_code == 422
     with SqliteStore(path) as again:

@@ -43,7 +43,7 @@ from lacing.store.locking import write_lock, write_lock_for  # noqa: F401  (re-e
 # Production overrides this via FastAPI's ``app.dependency_overrides``.
 _active_store: Any = None
 _active_oplog: Any = None
-_BUILDING = threading.Lock()
+_BUILDING = threading.RLock()  # a factory may ask for the other object
 
 
 def default_store_factory() -> Any:

@@ -229,6 +229,30 @@ class TestSqliteSourceFastPath:
                 assert copy.get_meta("project") == "demo"
 
 
+    def test_a_dump_onto_the_open_store_itself_is_refused(self, tmp_path):
+        with SqliteStore(tmp_path / "src.annot") as src:
+            src.add_tier(Tier("words"))
+            src.add(_ann(_ti(0, 100)))
+            with pytest.raises(ValueError, match="open store itself"):
+                adapter_module.dump(src, tmp_path / "src.annot")
+            src.add(_ann(_ti(100, 200)))
+        assert len(list(adapter_module.load(tmp_path / "src.annot").all())) == 2
+
+    def test_a_copy_needs_a_new_file_and_a_finished_write(self, tmp_path):
+        with SqliteStore(tmp_path / "src.annot") as src:
+            src.add_tier(Tier("words"))
+            (tmp_path / "taken").write_text("something")
+            with pytest.raises(FileExistsError):
+                src.copy_to(tmp_path / "taken")
+
+            def rows():
+                yield _ann(_ti(0, 100))
+                src.copy_to(tmp_path / "dst.annot")
+
+            with pytest.raises(RuntimeError, match="middle of a write"):
+                src.extend(rows())
+
+
 class TestV1FileHandling:
     """The adapter honors the store's migration contract (lacing#14 review)."""
 

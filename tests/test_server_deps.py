@@ -80,6 +80,12 @@ def test_first_requests_at_once_share_one_object(monkeypatch, what):
     assert len({id(o) for o in _together(getattr(deps, f"get_{what}"))}) == 1
 
 
+def test_an_oplog_factory_may_ask_for_the_store(monkeypatch):
+    monkeypatch.setattr(deps, "default_oplog_factory", deps.get_store)
+    asked = ThreadPoolExecutor(1).submit(deps.get_oplog)
+    assert asked.result(timeout=10) is deps.get_store()
+
+
 def test_first_requests_at_once_share_one_trash(monkeypatch):
     def slow(entries):
         time.sleep(0.02)

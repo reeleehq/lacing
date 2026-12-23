@@ -278,10 +278,19 @@ class SqliteStore:
         Goes through this store's own connection, never the file: closing a second
         descriptor of a live SQLite file drops the locks the first one holds on it
         (https://www.sqlite.org/howtocorrupt.html, section 2.2), and a copy of the
-        file alone lacks what is still in the write-ahead log.
+        file alone lacks what is still in the write-ahead log. So the store must be
+        open and used from a thread it accepts; it waits for the copy to end.
+
+        Raises ``FileExistsError`` if ``target`` has content, and ``RuntimeError``
+        inside an unfinished write of this store.
         """
-        with closing(sqlite3.connect(os.fspath(target))) as copy:
-            with self._lock:
+        path = Path(os.fspath(target))
+        if path.exists() and path.stat().st_size:
+            raise FileExistsError(path)
+        with self._lock:
+            if self._conn.in_transaction:  # backup would wait for it without end
+                raise RuntimeError("cannot copy a store in the middle of a write")
+            with closing(sqlite3.connect(path)) as copy:
                 self._conn.backup(copy)
         return SqliteStore(target)
 
