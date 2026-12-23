@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
-from lacing.allen import AllenRelation
 from lacing.bodies.review import REVIEW_BODY_SCHEMA_URI, ReviewBodyV1
 from lacing.model import (
     Annotation,
@@ -29,6 +28,7 @@ from lacing.model import (
     Reference,
 )
 from lacing.server.trash_bin import remove_keeping_copy, trash_for
+from lacing.store.base import related
 from lacing.tier import Tier, TierStereotype
 from lacing.time import RationalTime, TimeInterval
 
@@ -323,7 +323,10 @@ def query_annotations(
     rate: int = 1000,
     limit: int = 1000,
 ) -> list[Annotation]:
-    """Filter annotations by tier and/or time window via Allen relations."""
+    """Filter annotations by tier and/or time window via Allen relations.
+
+    ``relation`` is one of :data:`lacing.allen.RELATION_NAMES`; ``ValueError`` for
+    any other name."""
     iter_all = getattr(store, "all", None)
     if not callable(iter_all):
         return []
@@ -336,13 +339,7 @@ def query_annotations(
             RationalTime.from_seconds(str(start_seconds), rate=rate),
             RationalTime.from_seconds(str(end_seconds), rate=rate),
         )
-        method = getattr(store, relation, None)
-        if method is None or not callable(method):
-            raise ValueError(
-                f"unknown relation {relation!r}; expected one of: "
-                f"{', '.join(r.name.lower() for r in AllenRelation)}"
-            )
-        iter_anns = method(window)
+        iter_anns = related(store, window, relation)
 
     results: list[Annotation] = []
     for ann in iter_anns:

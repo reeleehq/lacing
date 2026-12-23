@@ -38,7 +38,7 @@ import sqlite3
 import threading
 import time as _time
 from collections.abc import Iterable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, closing, contextmanager
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -271,6 +271,29 @@ class SqliteStore:
             "SELECT value FROM meta WHERE key = 'schema_version'"
         ).fetchone()
         return None if row is None else int(row["value"])
+
+    def copy_to(self, target: str | os.PathLike) -> "SqliteStore":
+        """Copy the whole database, metadata included, to a new file and open it.
+
+        Goes through this store's own connection, never the file: closing a second
+        descriptor of a live SQLite file drops the locks the first one holds on it
+        (https://www.sqlite.org/howtocorrupt.html, section 2.2), and a copy of the
+        file alone lacks what is still in the write-ahead log. So the store must be
+        open and used from a thread it accepts; it waits for the copy to end.
+
+        Raises ``FileExistsError`` if ``target`` has content, and ``RuntimeError``
+        inside an unfinished write of this store.
+        """
+        path = Path(os.fspath(target))
+        if path.exists() and path.stat().st_size:
+            raise FileExistsError(path)
+        with self._lock:
+            self._conn.execute("SELECT 1")  # closed, or another thread's: no file yet
+            if self._conn.in_transaction:  # backup would wait for it without end
+                raise RuntimeError("cannot copy a store in the middle of a write")
+            with closing(sqlite3.connect(path)) as copy:
+                self._conn.backup(copy)
+        return SqliteStore(target)
 
     def close(self) -> None:
         """Release the underlying resources."""

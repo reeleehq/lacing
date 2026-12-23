@@ -183,11 +183,13 @@ def query(
     """Print annotations from PATH matching a tier and/or time-interval query.
 
     Output is JSON-lines on stdout. ``--start`` and ``--end`` are seconds.
-    ``--relation`` is one of: intersects, during, contains, overlaps, meets,
-    starts, finishes, equals.
+    ``--relation`` is one of: intersects, before, after, meets, met_by,
+    overlaps, overlapped_by, starts, started_by, during, contains, finishes,
+    finished_by, equals.
     """
     _ensure_adapters()
     from lacing.adapters import load as adapter_load
+    from lacing.store.base import related
     from lacing.time import RationalTime, TimeInterval
 
     store = adapter_load(
@@ -202,13 +204,10 @@ def query(
             RationalTime.from_seconds(str(start), rate=rate),
             RationalTime.from_seconds(str(end), rate=rate),
         )
-        method = getattr(store, relation, None)
-        if method is None or not callable(method):
-            raise SystemExit(
-                f"unknown relation {relation!r}. "
-                f"Try: intersects, during, contains, overlaps, meets, starts, finishes, equals."
-            )
-        iter_anns = method(window)
+        try:
+            iter_anns = related(store, window, relation)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     else:
         iter_anns = store.all() if hasattr(store, "all") else _iter_all(store)
 

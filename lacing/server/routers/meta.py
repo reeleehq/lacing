@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 from typing import Any
 from urllib.parse import unquote
 
@@ -14,6 +16,7 @@ from lacing.schema import (
     registered_uris,
 )
 from lacing.server.deps import get_store
+from lacing.store.base import STORE_WRITTEN_META_KEYS
 from lacing.store.locking import writing
 
 
@@ -57,7 +60,17 @@ class MetaSet(BaseModel):
 
 @router.put("/meta/{key}")
 def set_meta(key: str, payload: MetaSet, store=Depends(get_store)) -> dict[str, str]:
-    """Store a metadata value under ``key``."""
+    """Store a metadata value under ``key``; 403 for a key the store writes itself
+    (:data:`~lacing.store.base.STORE_WRITTEN_META_KEYS`), 422 for one with a
+    control character or a colon (a shared store separates its scopes with one)."""
+    if any(c == ":" or unicodedata.category(c) == "Cc" for c in key):
+        raise HTTPException(
+            422, detail="a metadata key has no colon and no control character"
+        )
+    if key in STORE_WRITTEN_META_KEYS:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail=f"{key!r} is written by the store"
+        )
     set_fn = getattr(store, "set_meta", None)
     if set_fn is None:
         raise HTTPException(

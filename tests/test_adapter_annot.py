@@ -186,6 +186,117 @@ class TestSqliteSourceFastPath:
         assert len(list(loaded.all())) == 1
 
 
+    @pytest.mark.parametrize("target", [None, "dst.annot"])
+    def test_a_dump_leaves_the_live_file_alone(self, tmp_path, target):
+        """Later writes of the open store reach the file, and every reader of it."""
+        import subprocess
+        import sys
+
+        count = (
+            "import sys; from lacing.store import SqliteStore\n"
+            "with SqliteStore(sys.argv[1]) as s: print(len(list(s.all())))"
+        )
+
+        def rows_seen_by_another_process():
+            done = subprocess.run(
+                [sys.executable, "-c", count, str(tmp_path / "src.annot")],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            return int(done.stdout)
+
+        with SqliteStore(tmp_path / "src.annot") as src:
+            src.add_tier(Tier("words"))
+            src.add(_ann(_ti(0, 100)))
+            adapter_module.dump(src, target and tmp_path / target)
+            assert rows_seen_by_another_process() == 1
+            src.add(_ann(_ti(100, 200)))
+            assert rows_seen_by_another_process() == 2
+
+    @pytest.mark.parametrize("where", [":memory:", "src.annot"])
+    def test_a_dump_of_an_open_store_has_its_last_write_and_its_meta(
+        self, tmp_path, where
+    ):
+        path = where if where == ":memory:" else tmp_path / where
+        with SqliteStore(path) as src:
+            src.add_tier(Tier("words"))
+            src.set_meta("project", "demo")
+            src.add(_ann(_ti(0, 100)))
+            adapter_module.dump(src, tmp_path / "dst.annot")
+            with SqliteStore(tmp_path / "dst.annot") as copy:
+                assert list(copy.all()) == list(src.all())
+                assert copy.get_meta("project") == "demo"
+
+
+    def test_a_dump_onto_the_open_store_itself_is_refused(self, tmp_path):
+        with SqliteStore(tmp_path / "src.annot") as src:
+            src.add_tier(Tier("words"))
+            src.add(_ann(_ti(0, 100)))
+            with pytest.raises(ValueError, match="open store itself"):
+                adapter_module.dump(src, tmp_path / "src.annot")
+            src.add(_ann(_ti(100, 200)))
+        assert len(list(adapter_module.load(tmp_path / "src.annot").all())) == 2
+
+    def test_the_open_store_is_known_by_the_file_it_opened(self, tmp_path, monkeypatch):
+        (tmp_path / "a").mkdir()
+        (tmp_path / "b").mkdir()
+        monkeypatch.chdir(tmp_path / "a")
+        with SqliteStore("src.annot") as src:
+            src.add_tier(Tier("words"))
+            monkeypatch.chdir(tmp_path / "b")
+            with pytest.raises(ValueError, match="open store itself"):
+                adapter_module.dump(src, tmp_path / "a" / "src.annot")
+            (tmp_path / "b" / "src.annot").write_text("another file")
+            adapter_module.dump(src, "src.annot")
+        assert adapter_module.load(tmp_path / "b" / "src.annot").tiers()
+
+    def test_a_copy_needs_a_new_file(self, tmp_path):
+        with SqliteStore(tmp_path / "src.annot") as src:
+            (tmp_path / "taken").write_text("something")
+            with pytest.raises(FileExistsError):
+                src.copy_to(tmp_path / "taken")
+
+    @pytest.mark.parametrize("state", ["closed", "mid-write", "other thread"])
+    def test_a_refused_dump_leaves_the_target_as_it_was(self, tmp_path, state):
+        import sqlite3
+        import threading
+
+        target = tmp_path / "out" / "dst.annot"
+        target.parent.mkdir()
+        target.write_text("the last export")
+        raised = []
+
+        def refused():  # in a daemon thread: a copy that waits must not hang the run
+            src = SqliteStore(tmp_path / "src.annot", check_same_thread=False)
+            src.add_tier(Tier("words"))
+            if state == "closed":
+                src.close()
+                dump = lambda: adapter_module.dump(src, target)
+            elif state == "other thread":
+                src = made_elsewhere
+                dump = lambda: adapter_module.dump(src, target)
+            else:
+
+                def rows():
+                    yield _ann(_ti(0, 100))
+                    adapter_module.dump(src, target)
+
+                dump = lambda: src.extend(rows())
+            try:
+                dump()
+            except (RuntimeError, sqlite3.ProgrammingError) as e:
+                raised.append(e)
+
+        made_elsewhere = SqliteStore(tmp_path / "other.annot")
+        thread = threading.Thread(target=refused, daemon=True)
+        thread.start()
+        thread.join(timeout=20)
+        assert raised
+        assert target.read_text() == "the last export"
+        assert [p.name for p in target.parent.iterdir()] == ["dst.annot"]
+
+
 class TestV1FileHandling:
     """The adapter honors the store's migration contract (lacing#14 review)."""
 

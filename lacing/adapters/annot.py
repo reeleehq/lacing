@@ -20,7 +20,6 @@ store you can mutate, use ``SqliteStore(path)`` directly:
 from __future__ import annotations
 
 import os
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -108,7 +107,8 @@ def dump(
         store: Source store. Can be any IntervalAnnotationStore.
         target: Output path. None = return bytes.
         overwrite: If True (default), replace any existing file at ``target``.
-            If False and the file exists, raise ``FileExistsError``.
+            If False and the file exists, raise ``FileExistsError``. The file of
+            ``store`` itself is never replaced: ``ValueError``.
     """
     if target is None:
         with tempfile.NamedTemporaryFile(suffix=".annot", delete=False) as f:
@@ -124,26 +124,31 @@ def dump(
     if target_path.exists():
         if not overwrite:
             raise FileExistsError(target_path)
-        target_path.unlink()
-    sqlite_store = _build_at(store, target_path)
-    sqlite_store.close()
+        if isinstance(store, SqliteStore) and _is_file_of(store, target_path):
+            raise ValueError(f"{target_path} is the open store itself")
+    # Built beside the target and moved over it, so a dump that fails leaves the
+    # file that was there.
+    with tempfile.TemporaryDirectory(dir=target_path.parent, prefix=".lacing-") as tmp:
+        built = Path(tmp) / target_path.name
+        _build_at(store, built).close()
+        os.replace(built, target_path)
     return None
+
+
+def _is_file_of(store: SqliteStore, path: Path) -> bool:
+    # the path SQLite opened: ``store.path`` may be relative to an earlier folder
+    own = store._conn.execute("PRAGMA database_list").fetchone()["file"]
+    return bool(own) and os.path.exists(own) and path.samefile(own)
 
 
 def _build_at(store: IntervalAnnotationStore, path) -> SqliteStore:
     """Materialize ``store`` as a fresh SqliteStore at ``path``.
 
-    If ``store`` is already a ``SqliteStore``, copy the underlying file
-    instead of re-inserting row by row — same content, faster and bit-exact.
+    If ``store`` is already a ``SqliteStore``, copy its database instead of
+    re-inserting row by row: same content, metadata included, and faster.
     """
     if isinstance(store, SqliteStore):
-        # Copy the file to the target location.
-        src = os.fspath(store.path)
-        if src == ":memory:":
-            # In-memory source — fall through to row-by-row.
-            return from_memory(_to_memory_like(store), path)
-        shutil.copyfile(src, os.fspath(path))
-        return SqliteStore(path)
+        return store.copy_to(path)
     return from_memory(_to_memory_like(store), path)
 
 
