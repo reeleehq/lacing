@@ -126,15 +126,19 @@ def dump(
             raise FileExistsError(target_path)
         if isinstance(store, SqliteStore) and _is_file_of(store, target_path):
             raise ValueError(f"{target_path} is the open store itself")
-        target_path.unlink()
-    sqlite_store = _build_at(store, target_path)
-    sqlite_store.close()
+    # Built beside the target and moved over it, so a dump that fails leaves the
+    # file that was there.
+    with tempfile.TemporaryDirectory(dir=target_path.parent, prefix=".lacing-") as tmp:
+        built = Path(tmp) / target_path.name
+        _build_at(store, built).close()
+        os.replace(built, target_path)
     return None
 
 
 def _is_file_of(store: SqliteStore, path: Path) -> bool:
-    own = Path(os.fspath(store.path))
-    return own.exists() and own.samefile(path)
+    # the path SQLite opened: ``store.path`` may be relative to an earlier folder
+    own = store._conn.execute("PRAGMA database_list").fetchone()["file"]
+    return bool(own) and os.path.exists(own) and path.samefile(own)
 
 
 def _build_at(store: IntervalAnnotationStore, path) -> SqliteStore:

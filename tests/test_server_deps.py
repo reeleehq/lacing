@@ -1,5 +1,6 @@
 """Tests for lacing.server.deps — lazily-built default store/op-log singletons."""
 
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -82,8 +83,11 @@ def test_first_requests_at_once_share_one_object(monkeypatch, what):
 
 def test_an_oplog_factory_may_ask_for_the_store(monkeypatch):
     monkeypatch.setattr(deps, "default_oplog_factory", deps.get_store)
-    asked = ThreadPoolExecutor(1).submit(deps.get_oplog)
-    assert asked.result(timeout=10) is deps.get_store()
+    got = []  # in a daemon thread: a deadlock must not hang the run
+    asked = threading.Thread(target=lambda: got.append(deps.get_oplog()), daemon=True)
+    asked.start()
+    asked.join(timeout=10)
+    assert got and got[0] is deps._active_store
 
 
 def test_first_requests_at_once_share_one_trash(monkeypatch):

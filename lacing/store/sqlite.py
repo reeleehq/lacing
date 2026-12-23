@@ -288,6 +288,7 @@ class SqliteStore:
         if path.exists() and path.stat().st_size:
             raise FileExistsError(path)
         with self._lock:
+            self._conn.execute("SELECT 1")  # closed, or another thread's: no file yet
             if self._conn.in_transaction:  # backup would wait for it without end
                 raise RuntimeError("cannot copy a store in the middle of a write")
             with closing(sqlite3.connect(path)) as copy:
