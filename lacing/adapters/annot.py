@@ -20,7 +20,6 @@ store you can mutate, use ``SqliteStore(path)`` directly:
 from __future__ import annotations
 
 import os
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -133,17 +132,11 @@ def dump(
 def _build_at(store: IntervalAnnotationStore, path) -> SqliteStore:
     """Materialize ``store`` as a fresh SqliteStore at ``path``.
 
-    If ``store`` is already a ``SqliteStore``, copy the underlying file
-    instead of re-inserting row by row — same content, faster and bit-exact.
+    If ``store`` is already a ``SqliteStore``, copy its database instead of
+    re-inserting row by row: same content, metadata included, and faster.
     """
     if isinstance(store, SqliteStore):
-        # Copy the file to the target location.
-        src = os.fspath(store.path)
-        if src == ":memory:":
-            # In-memory source — fall through to row-by-row.
-            return from_memory(_to_memory_like(store), path)
-        shutil.copyfile(src, os.fspath(path))
-        return SqliteStore(path)
+        return store.copy_to(path)
     return from_memory(_to_memory_like(store), path)
 
 

@@ -32,6 +32,11 @@ class StoreRefusedError(ValueError):
     """
 
 
+#: The metadata keys a store writes itself (its format, its creation, its tick rate).
+#: A surface may show them and never sets them for a client.
+STORE_WRITTEN_META_KEYS = frozenset({"schema_version", "created_at", "rate"})
+
+
 def require_acyclic_parent(tier: Tier, get_tier) -> None:
     """Raise :class:`StoreRefusedError` if registering ``tier`` would close a
     parent cycle (lacing#244): walking up from its parent, through the tiers

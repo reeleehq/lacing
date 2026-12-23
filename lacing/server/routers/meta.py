@@ -14,14 +14,11 @@ from lacing.schema import (
     registered_uris,
 )
 from lacing.server.deps import get_store
+from lacing.store.base import STORE_WRITTEN_META_KEYS
 from lacing.store.locking import writing
 
 
 router = APIRouter(tags=["meta"])
-
-#: The keys a store writes itself (its format, its creation, its tick rate):
-#: readable here, never set by a client.
-STORE_WRITTEN_KEYS = frozenset({"schema_version", "created_at", "rate"})
 
 
 @router.get("/health")
@@ -62,8 +59,13 @@ class MetaSet(BaseModel):
 @router.put("/meta/{key}")
 def set_meta(key: str, payload: MetaSet, store=Depends(get_store)) -> dict[str, str]:
     """Store a metadata value under ``key``; 403 for a key the store writes itself
-    (:data:`STORE_WRITTEN_KEYS`)."""
-    if key in STORE_WRITTEN_KEYS:
+    (:data:`~lacing.store.base.STORE_WRITTEN_META_KEYS`), 422 for one that is not
+    printable text without a colon (a shared store separates its scopes with one)."""
+    if ":" in key or not key.isprintable():
+        raise HTTPException(
+            422, detail="a metadata key is printable text without a colon"
+        )
+    if key in STORE_WRITTEN_META_KEYS:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail=f"{key!r} is written by the store"
         )

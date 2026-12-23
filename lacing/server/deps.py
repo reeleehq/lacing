@@ -26,6 +26,7 @@ This pattern lets the same server code run on top of ``MemoryStore``,
 
 from __future__ import annotations
 
+import threading
 from collections.abc import MutableMapping
 from typing import Any
 
@@ -42,6 +43,7 @@ from lacing.store.locking import write_lock, write_lock_for  # noqa: F401  (re-e
 # Production overrides this via FastAPI's ``app.dependency_overrides``.
 _active_store: Any = None
 _active_oplog: Any = None
+_BUILDING = threading.Lock()
 
 
 def default_store_factory() -> Any:
@@ -71,9 +73,10 @@ def get_store() -> Any:
     The default factory builds an in-memory ``SqliteStore`` once per app.
     """
     global _active_store
-    if _active_store is None:
-        _active_store = default_store_factory()
-    return _active_store
+    with _BUILDING:  # two first requests at once must get the same store
+        if _active_store is None:
+            _active_store = default_store_factory()
+        return _active_store
 
 
 def get_oplog() -> Any:
@@ -83,9 +86,10 @@ def get_oplog() -> Any:
     The default factory builds an :class:`InMemoryOpLog` once per app.
     """
     global _active_oplog
-    if _active_oplog is None:
-        _active_oplog = default_oplog_factory()
-    return _active_oplog
+    with _BUILDING:
+        if _active_oplog is None:
+            _active_oplog = default_oplog_factory()
+        return _active_oplog
 
 
 def get_trash(store: Any = Depends(get_store)) -> MutableMapping:

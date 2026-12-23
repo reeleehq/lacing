@@ -3,6 +3,7 @@ CLI accept the names in it, find what the relation says, and refuse every other 
 
 from __future__ import annotations
 
+import asyncio
 import json
 from uuid import uuid4
 
@@ -17,7 +18,7 @@ from lacing.server import create_app, mcp
 from lacing.server.deps import get_oplog, get_store
 from lacing.oplog import InMemoryOpLog
 from lacing.server.operations import query_annotations
-from lacing.store import MemoryStore, SqliteStore
+from lacing.store import MappingStore, MemoryStore, SqliteStore
 from lacing.store.base import related
 from lacing.tier import Tier
 from lacing.time import RationalTime, TimeInterval
@@ -90,10 +91,10 @@ def _fill(store):
     return store
 
 
-@pytest.fixture(params=["memory", "sqlite"])
+@pytest.fixture(params=["memory", "mapping", "sqlite"])
 def store(request):
-    if request.param == "memory":
-        yield _fill(MemoryStore())
+    if request.param != "sqlite":
+        yield _fill(MemoryStore() if request.param == "memory" else MappingStore({}))
         return
     with SqliteStore(":memory:", check_same_thread=False) as sqlite:
         yield _fill(sqlite)
@@ -154,6 +155,42 @@ def test_any_other_name_is_refused(name, store, client):
     assert _labels(store.all()) == set(SPANS)
 
 
+def test_only_the_table_is_looked_up(store, client):
+    """No other name a store answers to is a relation."""
+    ids = {a.id for a in store.all()}
+    for name in sorted(set(dir(store)) - set(RELATION_NAMES)):
+        for span in SPANS.values():
+            with pytest.raises(ValueError, match="unknown relation"):
+                related(store, _interval(*span), name)
+        assert client.get("/annotations", params=_params(name)).status_code == 400
+        assert {a.id for a in store.all()} == ids
+
+
+def test_the_mcp_tool_uses_the_table():
+    try:
+        mcp._require_mcp()
+    except ImportError as exc:
+        pytest.skip(str(exc))
+    store = _fill(MemoryStore())
+    server = mcp.build_mcp_server(store, InMemoryOpLog())
+
+    def query(relation):
+        arguments = {
+            "start_seconds": WINDOW[0],
+            "end_seconds": WINDOW[1],
+            "relation": relation,
+        }
+        return asyncio.run(server.call_tool("query_annotations", arguments))
+
+    for relation in RELATION_NAMES:
+        found = str(query(relation))
+        for label in SPANS:
+            assert (f"'text': '{label}'" in found) == (label in _expected(relation))
+    with pytest.raises(Exception, match="unknown relation"):
+        query("bogus")
+    assert len(list(store.all())) == len(SPANS)
+
+
 def test_the_mcp_text_names_the_table():
     for name in RELATION_NAMES:
         assert name in mcp._DEFAULT_INSTRUCTIONS
@@ -192,5 +229,7 @@ def test_keys_the_store_writes_are_not_settable(key, tmp_path):
         assert client.put(f"/meta/{key}", json={"value": "7"}).status_code == 403
         assert sqlite.get_meta(key) == before
         assert client.put("/meta/project", json={"value": "demo"}).status_code == 200
+        for other in ("other%3Aproject", "project%00"):
+            assert client.put(f"/meta/{other}", json={"value": "7"}).status_code == 422
     with SqliteStore(path) as again:
         assert again.get_meta("project") == "demo"

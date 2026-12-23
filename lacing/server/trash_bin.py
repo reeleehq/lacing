@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from collections.abc import Callable, Hashable, Iterator, MutableMapping
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -259,6 +260,7 @@ def persistent_trash(
 
 
 _BINS: dict[Hashable, BoundedTrash] = {}
+_BINDING = threading.Lock()
 
 
 def trash_for(store: Any) -> MutableMapping:
@@ -271,10 +273,11 @@ def trash_for(store: Any) -> MutableMapping:
     identity = _identity(store)
     if identity is not None:
         return _BINS.setdefault(identity, BoundedTrash({}))
-    trash = getattr(store, "_trash", None)
-    if trash is None:
-        trash = store._trash = BoundedTrash({})
-    return trash
+    if getattr(store, "_trash", None) is None:
+        with _BINDING:  # two first requests at once must get the same bin
+            if getattr(store, "_trash", None) is None:
+                store._trash = BoundedTrash({})
+    return store._trash
 
 
 def remove_keeping_copy(store: Any, trash: MutableMapping, annotation_id: UUID):

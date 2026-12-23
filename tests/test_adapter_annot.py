@@ -186,6 +186,49 @@ class TestSqliteSourceFastPath:
         assert len(list(loaded.all())) == 1
 
 
+    @pytest.mark.parametrize("target", [None, "dst.annot"])
+    def test_a_dump_leaves_the_live_file_alone(self, tmp_path, target):
+        """Later writes of the open store reach the file, and every reader of it."""
+        import subprocess
+        import sys
+
+        count = (
+            "import sys; from lacing.store import SqliteStore\n"
+            "with SqliteStore(sys.argv[1]) as s: print(len(list(s.all())))"
+        )
+
+        def rows_seen_by_another_process():
+            done = subprocess.run(
+                [sys.executable, "-c", count, str(tmp_path / "src.annot")],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            return int(done.stdout)
+
+        with SqliteStore(tmp_path / "src.annot") as src:
+            src.add_tier(Tier("words"))
+            src.add(_ann(_ti(0, 100)))
+            adapter_module.dump(src, target and tmp_path / target)
+            assert rows_seen_by_another_process() == 1
+            src.add(_ann(_ti(100, 200)))
+            assert rows_seen_by_another_process() == 2
+
+    @pytest.mark.parametrize("where", [":memory:", "src.annot"])
+    def test_a_dump_of_an_open_store_has_its_last_write_and_its_meta(
+        self, tmp_path, where
+    ):
+        path = where if where == ":memory:" else tmp_path / where
+        with SqliteStore(path) as src:
+            src.add_tier(Tier("words"))
+            src.set_meta("project", "demo")
+            src.add(_ann(_ti(0, 100)))
+            adapter_module.dump(src, tmp_path / "dst.annot")
+            with SqliteStore(tmp_path / "dst.annot") as copy:
+                assert list(copy.all()) == list(src.all())
+                assert copy.get_meta("project") == "demo"
+
+
 class TestV1FileHandling:
     """The adapter honors the store's migration contract (lacing#14 review)."""
 
