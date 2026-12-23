@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field, ValidationError
 
-from lacing.allen import AllenRelation
+from lacing.allen import RELATION_NAMES
 from lacing.model import (
     Annotation,
     AnnotationRef,
@@ -27,7 +27,7 @@ from lacing.model import (
     Reference,
 )
 from lacing.server.deps import get_oplog, get_store, get_trash
-from lacing.store.base import StoreRefusedError
+from lacing.store.base import StoreRefusedError, related
 from lacing.store.locking import writing
 from lacing.server.etag import annotation_etag, matches, parse_if_match
 from lacing.server.trash_bin import remove_keeping_copy
@@ -229,8 +229,7 @@ def list_annotations(
     ),
     relation: str = Query(
         "intersects",
-        description="Allen relation: intersects, during, contains, overlaps, "
-        "meets, starts, finishes, equals.",
+        description=f"Relation to the window, one of: {', '.join(RELATION_NAMES)}.",
     ),
     rate: int = Query(24000, description="Quantization rate for window seconds."),
     limit: int = Query(1000, ge=1, le=10000),
@@ -256,14 +255,10 @@ def list_annotations(
             )
         except Exception as exc:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        method = getattr(store, relation, None)
-        if method is None or not callable(method):
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                detail=f"unknown relation {relation!r}. Try one of: "
-                f"{', '.join(r.name.lower() for r in AllenRelation)}",
-            )
-        iter_anns = method(window)
+        try:
+            iter_anns = related(store, window, relation)
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     if tier is not None:
         iter_anns = (a for a in iter_anns if a.tier == tier)

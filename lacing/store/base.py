@@ -15,7 +15,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import AbstractContextManager
 from typing import Protocol, runtime_checkable
 
-from lacing.allen import AllenRelation
+from lacing.allen import RELATION_BY_NAME, RELATION_NAMES, AllenRelation
 from lacing.model import Annotation
 from lacing.tier import Tier
 from lacing.time import TimeInterval
@@ -61,6 +61,51 @@ def require_acyclic_parent(tier: Tier, get_tier) -> None:
             )
         known = get_tier(cursor)
         cursor = known.parent if known is not None else None
+
+
+#: The relations every store has its own method for, asked first: Postgres's ``during``
+#: finds points, its ``relate`` does not. ``relate`` answers the others.
+_RELATIONS_WITH_A_METHOD = frozenset(
+    {
+        "intersects",
+        "during",
+        "contains",
+        "overlaps",
+        "meets",
+        "starts",
+        "finishes",
+        "equals",
+    }
+)
+
+
+def related(
+    store: IntervalAnnotationStore, query: TimeInterval, relation: str = "intersects"
+) -> Iterator[Annotation]:
+    """The annotations of ``store`` whose interval has the *named* ``relation`` to
+    ``query``: how a surface that gets the name from its client asks a store.
+
+    ``relation`` is one of :data:`lacing.allen.RELATION_NAMES`, spelled exactly so;
+    any other name raises ``ValueError``.
+
+    >>> from lacing.store import MemoryStore
+    >>> from lacing.time import RationalTime, TimeInterval
+    >>> second = TimeInterval(RationalTime(0, 1), RationalTime(1, 1))
+    >>> list(related(MemoryStore(), second, "met_by"))
+    []
+    >>> related(MemoryStore(), second, "near")
+    Traceback (most recent call last):
+    ...
+    ValueError: unknown relation 'near'; expected one of: intersects, before, ...
+    """
+    if relation not in RELATION_NAMES:
+        raise ValueError(
+            f"unknown relation {relation!r}; expected one of: "
+            f"{', '.join(RELATION_NAMES)}"
+        )
+    if relation in _RELATIONS_WITH_A_METHOD:
+        return getattr(store, relation)(query)
+    return store.relate(query, {RELATION_BY_NAME[relation]})
 
 
 @runtime_checkable

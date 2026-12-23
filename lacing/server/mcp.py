@@ -44,6 +44,7 @@ from typing import Any
 from uuid import UUID
 
 from lacing.adapters import registered as registered_adapters
+from lacing.allen import RELATION_NAMES
 from lacing.oplog import replay
 from lacing.store.locking import writing
 from lacing.server.operations import (
@@ -325,13 +326,11 @@ def build_mcp_server(
     return server
 
 
-_DEFAULT_INSTRUCTIONS = """\
+_DEFAULT_INSTRUCTIONS = f"""\
 This MCP server exposes the lacing interval-annotation system.
 
 Times are seconds (use floats); pass `rate` to control quantization.
-Allen-relation queries: intersects, during, contains, overlaps, meets,
-starts, started_by, finishes, finished_by, before, after, equals,
-overlapped_by, met_by.
+Allen-relation queries: {", ".join(RELATION_NAMES)}.
 
 Tools mutate a shared store and append to a per-server op-log; use
 `latest_clock()` and `state_at(clock=N)` for time-travel debug.

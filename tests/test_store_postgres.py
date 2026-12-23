@@ -27,7 +27,7 @@ if not any(shutil.which(name) for name in ("pg_ctl", "postgres")):
     pytest.skip("Postgres binary not on PATH", allow_module_level=True)
 
 
-from lacing.allen import AllenRelation  # noqa: E402
+from lacing.allen import RELATION_NAMES, AllenRelation  # noqa: E402
 from lacing.model import Annotation, AnnotationRef, MediaRef, Provenance  # noqa: E402
 from lacing.store import (  # noqa: E402
     MemoryStore,
@@ -36,6 +36,7 @@ from lacing.store import (  # noqa: E402
     RateMismatchError,
     TierOverlapError,
 )
+from lacing.store.base import related  # noqa: E402
 from lacing.store.postgres import SCHEMA_VERSION, from_memory  # noqa: E402
 from lacing.tier import Tier, TierStereotype  # noqa: E402
 from lacing.time import RationalTime, TimeInterval  # noqa: E402
@@ -1203,3 +1204,26 @@ def test_by_id(postgres_store):
     postgres_store.add(ann)
     assert postgres_store.by_id(ann.id).id == ann.id
     assert postgres_store.by_id(uuid4()) is None
+
+
+class TestRelated:
+    """A relation asked by name (:func:`lacing.store.base.related`) finds what
+    ``MemoryStore`` finds."""
+
+    @pytest.mark.parametrize("relation", RELATION_NAMES)
+    def test_every_name(self, postgres_store, relation):
+        window = _ti(10, 20)
+        ends = (5, 10, 15, 20, 25)
+        spans = [(1, 2), (30, 31), (12, 18)]
+        spans += [(a, b) for a in ends for b in ends if a < b]
+        memory = MemoryStore()
+        for start, end in spans:
+            annotation = _ann(_ti(start, end), text=f"{start}-{end}")
+            memory.add(annotation)
+            postgres_store.add(annotation)
+        found = {a.id for a in related(postgres_store, window, relation)}
+        assert found == {a.id for a in related(memory, window, relation)} != set()
+
+    def test_during_finds_a_point(self, postgres_store):
+        postgres_store.add(_ann(_ti(12, 12)))
+        assert len(list(related(postgres_store, _ti(10, 20), "during"))) == 1

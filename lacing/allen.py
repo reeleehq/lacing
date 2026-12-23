@@ -186,6 +186,16 @@ PREDICATE_BY_RELATION: dict[
 """Lookup table — used by ``IntervalAnnotationStore`` to dispatch by relation."""
 
 
+RELATION_BY_NAME: dict[str, AllenRelation] = {r.name.lower(): r for r in AllenRelation}
+"""The thirteen relations by their wire name (``met_by``, ``during``, ...)."""
+
+
+RELATION_NAMES: tuple[str, ...] = ("intersects", *RELATION_BY_NAME)
+"""Every relation a query may name, on every surface (HTTP, MCP, CLI): Allen's
+thirteen, and ``intersects``, their union over any shared time. Look a name up with
+:func:`lacing.store.base.related`."""
+
+
 def relate(a: TimeInterval, b: TimeInterval) -> AllenRelation:
     """Return the unique Allen relation between two well-formed intervals.
 
