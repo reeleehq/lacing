@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=bb54a016"></script>
+    <script src="../_static/documentation_options.js?v=70dd30db"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -501,7 +501,8 @@ store you can mutate, use <code class="docutils literal notranslate"><span class
 <li><p><strong>store</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="lacing.store.base.html#lacing.store.base.IntervalAnnotationStore" title="lacing.store.base.IntervalAnnotationStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntervalAnnotationStore</span></code></a></span>) – Source store. Can be any IntervalAnnotationStore.</p></li>
 <li><p><strong>target</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/os.html#os.PathLike" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">PathLike</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Output path. None = return bytes.</p></li>
 <li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – If True (default), replace any existing file at <code class="docutils literal notranslate"><span class="pre">target</span></code>.
-If False and the file exists, raise <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code>.</p></li>
+If False and the file exists, raise <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code>. The file of
+<code class="docutils literal notranslate"><span class="pre">store</span></code> itself is never replaced: <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

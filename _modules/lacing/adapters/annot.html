@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=bb54a016"></script>
+    <script src="../../../_static/documentation_options.js?v=70dd30db"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -737,7 +737,6 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
@@ -830,7 +829,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        store: Source store. Can be any IntervalAnnotationStore.</span>
 <span class="sd">        target: Output path. None = return bytes.</span>
 <span class="sd">        overwrite: If True (default), replace any existing file at ``target``.</span>
-<span class="sd">            If False and the file exists, raise ``FileExistsError``.</span>
+<span class="sd">            If False and the file exists, raise ``FileExistsError``. The file of</span>
+<span class="sd">            ``store`` itself is never replaced: ``ValueError``.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s2">".annot"</span><span class="p">,</span> <span class="n">delete</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
@@ -846,27 +846,32 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">target_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">overwrite</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">FileExistsError</span><span class="p">(</span><span class="n">target_path</span><span class="p">)</span>
-        <span class="n">target_path</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
-    <span class="n">sqlite_store</span> <span class="o">=</span> <span class="n">_build_at</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">target_path</span><span class="p">)</span>
-    <span class="n">sqlite_store</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">SqliteStore</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_is_file_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">target_path</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target_path</span><span class="si">}</span><span class="s2"> is the open store itself"</span><span class="p">)</span>
+    <span class="c1"># Built beside the target and moved over it, so a dump that fails leaves the</span>
+    <span class="c1"># file that was there.</span>
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">(</span><span class="nb">dir</span><span class="o">=</span><span class="n">target_path</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">".lacing-"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+        <span class="n">built</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="n">target_path</span><span class="o">.</span><span class="n">name</span>
+        <span class="n">_build_at</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">built</span><span class="p">)</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">built</span><span class="p">,</span> <span class="n">target_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="kc">None</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_file_of</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">SqliteStore</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="c1"># the path SQLite opened: ``store.path`` may be relative to an earlier folder</span>
+    <span class="n">own</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"PRAGMA database_list"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="s2">"file"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">own</span><span class="p">)</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">own</span><span class="p">)</span> <span class="ow">and</span> <span class="n">path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span><span class="n">own</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_at</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">IntervalAnnotationStore</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SqliteStore</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Materialize ``store`` as a fresh SqliteStore at ``path``.</span>
 
-<span class="sd">    If ``store`` is already a ``SqliteStore``, copy the underlying file</span>
-<span class="sd">    instead of re-inserting row by row — same content, faster and bit-exact.</span>
+<span class="sd">    If ``store`` is already a ``SqliteStore``, copy its database instead of</span>
+<span class="sd">    re-inserting row by row: same content, metadata included, and faster.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">SqliteStore</span><span class="p">):</span>
-        <span class="c1"># Copy the file to the target location.</span>
-        <span class="n">src</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">src</span> <span class="o">==</span> <span class="s2">":memory:"</span><span class="p">:</span>
-            <span class="c1"># In-memory source — fall through to row-by-row.</span>
-            <span class="k">return</span> <span class="n">from_memory</span><span class="p">(</span><span class="n">_to_memory_like</span><span class="p">(</span><span class="n">store</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
-        <span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">SqliteStore</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">copy_to</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">from_memory</span><span class="p">(</span><span class="n">_to_memory_like</span><span class="p">(</span><span class="n">store</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
 
 

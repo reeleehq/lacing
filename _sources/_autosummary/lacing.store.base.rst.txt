@@ -4,10 +4,17 @@ lacing.store.base
 .. automodule:: lacing.store.base
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STORE_WRITTEN_META_KEYS
+   
    .. rubric:: Functions
 
    .. autosummary::
    
+      related
       require_acyclic_parent
    
    .. rubric:: Classes

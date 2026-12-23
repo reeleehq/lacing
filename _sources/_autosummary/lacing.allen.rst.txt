@@ -9,6 +9,8 @@ lacing.allen
    .. autosummary::
    
       PREDICATE_BY_RELATION
+      RELATION_BY_NAME
+      RELATION_NAMES
    
    .. rubric:: Functions
 

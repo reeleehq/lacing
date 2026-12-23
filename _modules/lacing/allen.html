@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=bb54a016"></script>
+    <script src="../../_static/documentation_options.js?v=70dd30db"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -946,6 +946,16 @@ window.runMermaid = runMermaid;</script>
     <span class="n">AllenRelation</span><span class="o">.</span><span class="n">EQUALS</span><span class="p">:</span> <span class="n">equals</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="sd">"""Lookup table — used by ``IntervalAnnotationStore`` to dispatch by relation."""</span>
+
+
+<span class="n">RELATION_BY_NAME</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">AllenRelation</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span> <span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">AllenRelation</span><span class="p">}</span>
+<span class="sd">"""The thirteen relations by their wire name (``met_by``, ``during``, ...)."""</span>
+
+
+<span class="n">RELATION_NAMES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"intersects"</span><span class="p">,</span> <span class="o">*</span><span class="n">RELATION_BY_NAME</span><span class="p">)</span>
+<span class="sd">"""Every relation a query may name, on every surface (HTTP, MCP, CLI): Allen's</span>
+<span class="sd">thirteen, and ``intersects``, their union over any shared time. Look a name up with</span>
+<span class="sd">:func:`lacing.store.base.related`."""</span>
 
 
 <div class="viewcode-block" id="relate">

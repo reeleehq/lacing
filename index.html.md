@@ -313,7 +313,7 @@ GET    /tiers                              list
 POST   /tiers                              create or update
 GET    /tiers/{name}                       get one
 POST   /annotations                        create (returns ETag)
-GET    /annotations                        list with optional ?tier&start&end&relation&rate
+GET    /annotations                        list with optional ?tier&start&end&relation&rate (relation: intersects or one of Allen's 13, e.g. met_by)
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
 PATCH  /annotations                        [{id, patch, if_match}], all or none
@@ -326,7 +326,7 @@ GET    /export?format=eaf                  dump store as a file
 GET    /formats                            list registered adapters
 GET    /schemas                            list registered body_schema_uris
 GET    /schemas/{uri}                      JSON Schema for a URI
-GET    /meta, PUT /meta/{key}              key/value metadata
+GET    /meta, PUT /meta/{key}              key/value metadata (schema_version, created_at and rate are read-only)
 GET    /oplog                              list mutations (filterable by clock)
 GET    /oplog/latest-clock                 current Lamport clock value
 GET    /state-at?clock=N                   replay log to clock N → snapshot

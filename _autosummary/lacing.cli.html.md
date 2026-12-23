@@ -117,8 +117,9 @@ Build the `lacing` parser — a plain [`argparse.ArgumentParser`](https://docs.p
 Print annotations from PATH matching a tier and/or time-interval query.
 
 Output is JSON-lines on stdout. `--start` and `--end` are seconds.
-`--relation` is one of: intersects, during, contains, overlaps, meets,
-starts, finishes, equals.
+`--relation` is one of: intersects, before, after, meets, met_by,
+overlaps, overlapped_by, starts, started_by, during, contains, finishes,
+finished_by, equals.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

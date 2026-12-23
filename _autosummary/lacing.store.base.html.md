@@ -11,10 +11,16 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 
 + `tstzrange` GiST. The mapping interface is the same in all three.
 
+### Module Attributes
+
+| [`STORE_WRITTEN_META_KEYS`](#lacing.store.base.STORE_WRITTEN_META_KEYS)   | The metadata keys a store writes itself (its format, its creation, its tick rate).   |
+|----------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+
 ### Functions
 
-| [`require_acyclic_parent`](#lacing.store.base.require_acyclic_parent)(tier, get_tier)   | Raise [`StoreRefusedError`](#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it.   |
-|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`related`](#lacing.store.base.related)(store, query[, relation])      | The annotations of `store` whose interval has the *named* `relation` to `query`: how a surface that gets the name from its client asks a store.                                                                                                        |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`require_acyclic_parent`](#lacing.store.base.require_acyclic_parent)(tier, get_tier) | Raise [`StoreRefusedError`](#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it. |
 
 ### Classes
 
@@ -205,6 +211,11 @@ for a new one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### lacing.store.base.STORE_WRITTEN_META_KEYS *= frozenset({'created_at', 'rate', 'schema_version'})*
+
+The metadata keys a store writes itself (its format, its creation, its tick rate).
+A surface may show them and never sets them for a client.
+
 ### *exception* lacing.store.base.StoreRefusedError
 
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
@@ -216,6 +227,29 @@ Every backend raises this one type for it, whatever its own error is
 (`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
 server maps it to 422) never imports a backend’s driver to tell a refused
 request from a failure.
+
+### lacing.store.base.related(store, query, relation='intersects')
+
+The annotations of `store` whose interval has the *named* `relation` to
+`query`: how a surface that gets the name from its client asks a store.
+
+`relation` is one of [`lacing.allen.RELATION_NAMES`](lacing.allen.html.md#lacing.allen.RELATION_NAMES), spelled exactly so;
+any other name raises `ValueError`.
+
+```pycon
+>>> from lacing.store import MemoryStore
+>>> from lacing.time import RationalTime, TimeInterval
+>>> second = TimeInterval(RationalTime(0, 1), RationalTime(1, 1))
+>>> list(related(MemoryStore(), second, "met_by"))
+[]
+>>> related(MemoryStore(), second, "near")
+Traceback (most recent call last):
+...
+ValueError: unknown relation 'near'; expected one of: intersects, before, ...
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
 ### lacing.store.base.require_acyclic_parent(tier, get_tier)
 

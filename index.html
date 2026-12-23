@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=bb54a016"></script>
+    <script src="_static/documentation_options.js?v=70dd30db"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -631,7 +631,7 @@ GET    /tiers                              list
 POST   /tiers                              create or update
 GET    /tiers/{name}                       get one
 POST   /annotations                        create (returns ETag)
-GET    /annotations                        list with optional ?tier&amp;start&amp;end&amp;relation&amp;rate
+GET    /annotations                        list with optional ?tier&amp;start&amp;end&amp;relation&amp;rate (relation: intersects or one of Allen's 13, e.g. met_by)
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
 PATCH  /annotations                        [{id, patch, if_match}], all or none
@@ -644,7 +644,7 @@ GET    /export?format=eaf                  dump store as a file
 GET    /formats                            list registered adapters
 GET    /schemas                            list registered body_schema_uris
 GET    /schemas/{uri}                      JSON Schema for a URI
-GET    /meta, PUT /meta/{key}              key/value metadata
+GET    /meta, PUT /meta/{key}              key/value metadata (schema_version, created_at and rate are read-only)
 GET    /oplog                              list mutations (filterable by clock)
 GET    /oplog/latest-clock                 current Lamport clock value
 GET    /state-at?clock=N                   replay log to clock N → snapshot
@@ -755,7 +755,7 @@ GET    /state-at?clock=N                   replay log to clock N → snapshot
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-21 02:12 UTC from <a href="https://github.com/reeleehq/lacing/commit/36bb286b14e7614a439485011efaaf3e6ee1aa1f">36bb286</a> (main) · lacing 0.0.153 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 02:02 UTC from <a href="https://github.com/reeleehq/lacing/commit/7760c68d6d84a68df2273d09d223a92ced47082b">7760c68</a> (main) · lacing 0.0.154 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

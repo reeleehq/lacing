@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=bb54a016"></script>
+    <script src="../_static/documentation_options.js?v=70dd30db"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -3221,6 +3221,24 @@ chains the ladder’s <code class="docutils literal notranslate"><span class="pr
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="lacing.SqliteStore.copy_to">
+<span class="sig-name descname"><span class="pre">copy_to</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.copy_to"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.SqliteStore.copy_to" title="Link to this definition">#</a></dt>
+<dd><p>Copy the whole database, metadata included, to a new file and open it.</p>
+<p>Goes through this store’s own connection, never the file: closing a second
+descriptor of a live SQLite file drops the locks the first one holds on it
+(<a class="reference external" href="https://www.sqlite.org/howtocorrupt.html">https://www.sqlite.org/howtocorrupt.html</a>, section 2.2), and a copy of the
+file alone lacks what is still in the write-ahead log. So the store must be
+open and used from a thread it accepts; it waits for the copy to end.</p>
+<p>Raises <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code> if <code class="docutils literal notranslate"><span class="pre">target</span></code> has content, and <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>
+inside an unfinished write of this store.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="lacing.store.sqlite.html#lacing.store.sqlite.SqliteStore" title="lacing.store.sqlite.SqliteStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">SqliteStore</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="lacing.SqliteStore.during">
 <span class="sig-name descname"><span class="pre">during</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/lacing/store/sqlite.html#SqliteStore.during"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#lacing.SqliteStore.during" title="Link to this definition">#</a></dt>
 <dd><p>Yield annotations lying strictly during the query interval (Allen <code class="docutils literal notranslate"><span class="pre">during</span></code>).</p>
@@ -5347,6 +5365,7 @@ when <code class="docutils literal notranslate"><span class="pre">value</span></
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.by_tier"><code class="docutils literal notranslate"><span class="pre">SqliteStore.by_tier()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.close"><code class="docutils literal notranslate"><span class="pre">SqliteStore.close()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.contains"><code class="docutils literal notranslate"><span class="pre">SqliteStore.contains()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.copy_to"><code class="docutils literal notranslate"><span class="pre">SqliteStore.copy_to()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.during"><code class="docutils literal notranslate"><span class="pre">SqliteStore.during()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.equals"><code class="docutils literal notranslate"><span class="pre">SqliteStore.equals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lacing.SqliteStore.extend"><code class="docutils literal notranslate"><span class="pre">SqliteStore.extend()</span></code></a></li>

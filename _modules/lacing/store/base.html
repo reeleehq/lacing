@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=bb54a016"></script>
+    <script src="../../../_static/documentation_options.js?v=70dd30db"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.153" />
+  <meta name="docsearch:version" content="0.0.154" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -729,7 +729,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AbstractContextManager</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">runtime_checkable</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">lacing.allen</span><span class="w"> </span><span class="kn">import</span> <span class="n">AllenRelation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lacing.allen</span><span class="w"> </span><span class="kn">import</span> <span class="n">RELATION_BY_NAME</span><span class="p">,</span> <span class="n">RELATION_NAMES</span><span class="p">,</span> <span class="n">AllenRelation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.tier</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tier</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.time</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeInterval</span>
@@ -747,6 +747,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    request from a failure.</span>
 <span class="sd">    """</span></div>
 
+
+
+<span class="c1">#: The metadata keys a store writes itself (its format, its creation, its tick rate).</span>
+<span class="c1">#: A surface may show them and never sets them for a client.</span>
+<span class="n">STORE_WRITTEN_META_KEYS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"schema_version"</span><span class="p">,</span> <span class="s2">"created_at"</span><span class="p">,</span> <span class="s2">"rate"</span><span class="p">})</span>
 
 
 <div class="viewcode-block" id="require_acyclic_parent">
@@ -780,6 +785,54 @@ window.runMermaid = runMermaid;</script>
             <span class="p">)</span>
         <span class="n">known</span> <span class="o">=</span> <span class="n">get_tier</span><span class="p">(</span><span class="n">cursor</span><span class="p">)</span>
         <span class="n">cursor</span> <span class="o">=</span> <span class="n">known</span><span class="o">.</span><span class="n">parent</span> <span class="k">if</span> <span class="n">known</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+
+<span class="c1">#: The relations every store has its own method for, asked first: Postgres's ``during``</span>
+<span class="c1">#: finds points, its ``relate`` does not. ``relate`` answers the others.</span>
+<span class="n">_RELATIONS_WITH_A_METHOD</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"intersects"</span><span class="p">,</span>
+        <span class="s2">"during"</span><span class="p">,</span>
+        <span class="s2">"contains"</span><span class="p">,</span>
+        <span class="s2">"overlaps"</span><span class="p">,</span>
+        <span class="s2">"meets"</span><span class="p">,</span>
+        <span class="s2">"starts"</span><span class="p">,</span>
+        <span class="s2">"finishes"</span><span class="p">,</span>
+        <span class="s2">"equals"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="related">
+<a class="viewcode-back" href="../../../_autosummary/lacing.store.base.html#lacing.related">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">related</span><span class="p">(</span>
+    <span class="n">store</span><span class="p">:</span> <span class="n">IntervalAnnotationStore</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="n">TimeInterval</span><span class="p">,</span> <span class="n">relation</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"intersects"</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The annotations of ``store`` whose interval has the *named* ``relation`` to</span>
+<span class="sd">    ``query``: how a surface that gets the name from its client asks a store.</span>
+
+<span class="sd">    ``relation`` is one of :data:`lacing.allen.RELATION_NAMES`, spelled exactly so;</span>
+<span class="sd">    any other name raises ``ValueError``.</span>
+
+<span class="sd">    &gt;&gt;&gt; from lacing.store import MemoryStore</span>
+<span class="sd">    &gt;&gt;&gt; from lacing.time import RationalTime, TimeInterval</span>
+<span class="sd">    &gt;&gt;&gt; second = TimeInterval(RationalTime(0, 1), RationalTime(1, 1))</span>
+<span class="sd">    &gt;&gt;&gt; list(related(MemoryStore(), second, "met_by"))</span>
+<span class="sd">    []</span>
+<span class="sd">    &gt;&gt;&gt; related(MemoryStore(), second, "near")</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">    ...</span>
+<span class="sd">    ValueError: unknown relation 'near'; expected one of: intersects, before, ...</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">relation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">RELATION_NAMES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"unknown relation </span><span class="si">{</span><span class="n">relation</span><span class="si">!r}</span><span class="s2">; expected one of: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">RELATION_NAMES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">relation</span> <span class="ow">in</span> <span class="n">_RELATIONS_WITH_A_METHOD</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">relation</span><span class="p">)(</span><span class="n">query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">relate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">{</span><span class="n">RELATION_BY_NAME</span><span class="p">[</span><span class="n">relation</span><span class="p">]})</span></div>
 
 
 

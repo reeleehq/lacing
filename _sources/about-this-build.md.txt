@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-21 02:12 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/36bb286b14e7614a439485011efaaf3e6ee1aa1f"><code>36bb286</code></a> on branch <code>main</code>, for **lacing 0.0.153** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 02:02 UTC** from commit <a href="https://github.com/reeleehq/lacing/commit/7760c68d6d84a68df2273d09d223a92ced47082b"><code>7760c68</code></a> on branch <code>main</code>, for **lacing 0.0.154** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/lacing/commit/36bb286b14e7614a439485011efaaf3e6ee1aa1f"><code>36bb286b14e7614a439485011efaaf3e6ee1aa1f</code></a> |
+| Commit | <a href="https://github.com/reeleehq/lacing/commit/7760c68d6d84a68df2273d09d223a92ced47082b"><code>7760c68d6d84a68df2273d09d223a92ced47082b</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>reeleehq/lacing</code> |
-| Run | <a href="https://github.com/reeleehq/lacing/actions/runs/50712255086">50712255086</a> |
+| Run | <a href="https://github.com/reeleehq/lacing/actions/runs/51223665729">51223665729</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>36bb286b14e7614a439485011efaaf3e6ee1aa1f</code> (in the history of the built commit) |
+| Event commit | <code>7760c68d6d84a68df2273d09d223a92ced47082b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/lacing/0.0.153/">0.0.153</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/lacing/0.0.154/">0.0.154</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 36bb286b14e7614a439485011efaaf3e6ee1aa1f
+git checkout 7760c68d6d84a68df2273d09d223a92ced47082b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

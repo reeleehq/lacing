@@ -1,4 +1,4 @@
-> built 2026-12-21 02:12 UTC from 36bb286 (main) · lacing 0.0.153. Details: build_info.json
+> built 2026-12-23 02:02 UTC from 7760c68 (main) · lacing 0.0.154. Details: build_info.json
 
 # index.html.md
 
@@ -317,7 +317,7 @@ GET    /tiers                              list
 POST   /tiers                              create or update
 GET    /tiers/{name}                       get one
 POST   /annotations                        create (returns ETag)
-GET    /annotations                        list with optional ?tier&start&end&relation&rate
+GET    /annotations                        list with optional ?tier&start&end&relation&rate (relation: intersects or one of Allen's 13, e.g. met_by)
 GET    /annotations/{id}                   get one (returns ETag)
 PATCH  /annotations/{id}                   partial update; If-Match required
 PATCH  /annotations                        [{id, patch, if_match}], all or none
@@ -330,7 +330,7 @@ GET    /export?format=eaf                  dump store as a file
 GET    /formats                            list registered adapters
 GET    /schemas                            list registered body_schema_uris
 GET    /schemas/{uri}                      JSON Schema for a URI
-GET    /meta, PUT /meta/{key}              key/value metadata
+GET    /meta, PUT /meta/{key}              key/value metadata (schema_version, created_at and rate are read-only)
 GET    /oplog                              list mutations (filterable by clock)
 GET    /oplog/latest-clock                 current Lamport clock value
 GET    /state-at?clock=N                   replay log to clock N → snapshot
@@ -2501,6 +2501,22 @@ Yield annotations that contain the query interval (Allen `contains`).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
+#### copy_to(target)
+
+Copy the whole database, metadata included, to a new file and open it.
+
+Goes through this store’s own connection, never the file: closing a second
+descriptor of a live SQLite file drops the locks the first one holds on it
+([https://www.sqlite.org/howtocorrupt.html](https://www.sqlite.org/howtocorrupt.html), section 2.2), and a copy of the
+file alone lacks what is still in the write-ahead log. So the store must be
+open and used from a thread it accepts; it waits for the copy to end.
+
+Raises `FileExistsError` if `target` has content, and `RuntimeError`
+inside an unfinished write of this store.
+
+* **Return type:**
+  [`SqliteStore`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SqliteStore)
+
 #### during(query)
 
 Yield annotations lying strictly during the query interval (Allen `during`).
@@ -4186,7 +4202,8 @@ Write `store` as an `.annot` SQLite file.
   * **store** ([`IntervalAnnotationStore`](_autosummary/lacing.store.base.html.md#lacing.store.base.IntervalAnnotationStore)) – Source store. Can be any IntervalAnnotationStore.
   * **target** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Output path. None = return bytes.
   * **overwrite** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True (default), replace any existing file at `target`.
-    If False and the file exists, raise `FileExistsError`.
+    If False and the file exists, raise `FileExistsError`. The file of
+    `store` itself is never replaced: `ValueError`.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
@@ -5801,6 +5818,8 @@ Relation table (a R b means: a’s relation to b is R):
 
 | [`PREDICATE_BY_RELATION`](_autosummary/lacing.allen.html.md#lacing.allen.PREDICATE_BY_RELATION)   | Lookup table — used by `IntervalAnnotationStore` to dispatch by relation.   |
 |--------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`RELATION_BY_NAME`](_autosummary/lacing.allen.html.md#lacing.allen.RELATION_BY_NAME)        | The thirteen relations by their wire name (`met_by`, `during`, ...).        |
+| [`RELATION_NAMES`](_autosummary/lacing.allen.html.md#lacing.allen.RELATION_NAMES)          | Allen's thirteen, and `intersects`, their union over any shared time.       |
 
 ### Functions
 
@@ -5845,6 +5864,19 @@ The inverse relation.
 ### lacing.allen.PREDICATE_BY_RELATION *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[AllenRelation](_autosummary/lacing.allen.html.md#lacing.allen.AllenRelation), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[TimeInterval](_autosummary/lacing.time.html.md#lacing.time.TimeInterval), [TimeInterval](_autosummary/lacing.time.html.md#lacing.time.TimeInterval)], [bool](https://docs.python.org/3/builtins/functions.html#bool)]]* *= {AllenRelation.BEFORE: <function before>, AllenRelation.EQUALS: <function equals>, AllenRelation.AFTER: <function after>, AllenRelation.DURING: <function during>, AllenRelation.CONTAINS: <function contains>, AllenRelation.FINISHES: <function finishes>, AllenRelation.FINISHED_BY: <function finished_by>, AllenRelation.MEETS: <function meets>, AllenRelation.MET_BY: <function met_by>, AllenRelation.OVERLAPS: <function overlaps>, AllenRelation.OVERLAPPED_BY: <function overlapped_by>, AllenRelation.STARTS: <function starts>, AllenRelation.STARTED_BY: <function started_by>}*
 
 Lookup table — used by `IntervalAnnotationStore` to dispatch by relation.
+
+### lacing.allen.RELATION_BY_NAME *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [AllenRelation](_autosummary/lacing.allen.html.md#lacing.allen.AllenRelation)]* *= {'after': AllenRelation.AFTER, 'before': AllenRelation.BEFORE, 'contains': AllenRelation.CONTAINS, 'during': AllenRelation.DURING, 'equals': AllenRelation.EQUALS, 'finished_by': AllenRelation.FINISHED_BY, 'finishes': AllenRelation.FINISHES, 'meets': AllenRelation.MEETS, 'met_by': AllenRelation.MET_BY, 'overlapped_by': AllenRelation.OVERLAPPED_BY, 'overlaps': AllenRelation.OVERLAPS, 'started_by': AllenRelation.STARTED_BY, 'starts': AllenRelation.STARTS}*
+
+The thirteen relations by their wire name (`met_by`, `during`, …).
+
+### lacing.allen.RELATION_NAMES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ('intersects', 'before', 'after', 'meets', 'met_by', 'overlaps', 'overlapped_by', 'starts', 'started_by', 'during', 'contains', 'finishes', 'finished_by', 'equals')*
+
+Allen’s
+thirteen, and `intersects`, their union over any shared time. Look a name up with
+[`lacing.store.base.related()`](_autosummary/lacing.store.base.html.md#lacing.store.base.related).
+
+* **Type:**
+  Every relation a query may name, on every surface (HTTP, MCP, CLI)
 
 ### lacing.allen.after(a, b)
 
@@ -8136,8 +8168,9 @@ Build the `lacing` parser — a plain [`argparse.ArgumentParser`](https://docs.p
 Print annotations from PATH matching a tier and/or time-interval query.
 
 Output is JSON-lines on stdout. `--start` and `--end` are seconds.
-`--relation` is one of: intersects, during, contains, overlaps, meets,
-starts, finishes, equals.
+`--relation` is one of: intersects, before, after, meets, met_by,
+overlaps, overlapped_by, starts, started_by, during, contains, finishes,
+finished_by, equals.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11809,6 +11842,22 @@ Yield annotations that contain the query interval (Allen `contains`).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
+#### copy_to(target)
+
+Copy the whole database, metadata included, to a new file and open it.
+
+Goes through this store’s own connection, never the file: closing a second
+descriptor of a live SQLite file drops the locks the first one holds on it
+([https://www.sqlite.org/howtocorrupt.html](https://www.sqlite.org/howtocorrupt.html), section 2.2), and a copy of the
+file alone lacks what is still in the write-ahead log. So the store must be
+open and used from a thread it accepts; it waits for the copy to end.
+
+Raises `FileExistsError` if `target` has content, and `RuntimeError`
+inside an unfinished write of this store.
+
+* **Return type:**
+  [`SqliteStore`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SqliteStore)
+
 #### during(query)
 
 Yield annotations lying strictly during the query interval (Allen `during`).
@@ -12096,10 +12145,16 @@ The facade hides the index. Phase 0 ships `MemoryStore` over
 
 + `tstzrange` GiST. The mapping interface is the same in all three.
 
+### Module Attributes
+
+| [`STORE_WRITTEN_META_KEYS`](_autosummary/lacing.store.base.html.md#lacing.store.base.STORE_WRITTEN_META_KEYS)   | The metadata keys a store writes itself (its format, its creation, its tick rate).   |
+|----------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+
 ### Functions
 
-| [`require_acyclic_parent`](_autosummary/lacing.store.base.html.md#lacing.store.base.require_acyclic_parent)(tier, get_tier)   | Raise [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it.   |
-|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`related`](_autosummary/lacing.store.base.html.md#lacing.store.base.related)(store, query[, relation])      | The annotations of `store` whose interval has the *named* `relation` to `query`: how a surface that gets the name from its client asks a store.                                                                                                        |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`require_acyclic_parent`](_autosummary/lacing.store.base.html.md#lacing.store.base.require_acyclic_parent)(tier, get_tier) | Raise [`StoreRefusedError`](_autosummary/lacing.store.base.html.md#lacing.store.base.StoreRefusedError) if registering `tier` would close a parent cycle (lacing#244): walking up from its parent, through the tiers `get_tier` (name -> `Tier` or `None`) knows, must never meet it. |
 
 ### Classes
 
@@ -12290,6 +12345,11 @@ for a new one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### lacing.store.base.STORE_WRITTEN_META_KEYS *= frozenset({'created_at', 'rate', 'schema_version'})*
+
+The metadata keys a store writes itself (its format, its creation, its tick rate).
+A surface may show them and never sets them for a client.
+
 ### *exception* lacing.store.base.StoreRefusedError
 
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
@@ -12301,6 +12361,29 @@ Every backend raises this one type for it, whatever its own error is
 (`sqlite3.IntegrityError`, psycopg’s `IntegrityError`), so a caller (the
 server maps it to 422) never imports a backend’s driver to tell a refused
 request from a failure.
+
+### lacing.store.base.related(store, query, relation='intersects')
+
+The annotations of `store` whose interval has the *named* `relation` to
+`query`: how a surface that gets the name from its client asks a store.
+
+`relation` is one of [`lacing.allen.RELATION_NAMES`](_autosummary/lacing.allen.html.md#lacing.allen.RELATION_NAMES), spelled exactly so;
+any other name raises `ValueError`.
+
+```pycon
+>>> from lacing.store import MemoryStore
+>>> from lacing.time import RationalTime, TimeInterval
+>>> second = TimeInterval(RationalTime(0, 1), RationalTime(1, 1))
+>>> list(related(MemoryStore(), second, "met_by"))
+[]
+>>> related(MemoryStore(), second, "near")
+Traceback (most recent call last):
+...
+ValueError: unknown relation 'near'; expected one of: intersects, before, ...
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
 ### lacing.store.base.require_acyclic_parent(tier, get_tier)
 
@@ -13760,6 +13843,22 @@ Yield annotations that contain the query interval (Allen `contains`).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](_autosummary/lacing.model.html.md#lacing.model.Annotation)]
 
+#### copy_to(target)
+
+Copy the whole database, metadata included, to a new file and open it.
+
+Goes through this store’s own connection, never the file: closing a second
+descriptor of a live SQLite file drops the locks the first one holds on it
+([https://www.sqlite.org/howtocorrupt.html](https://www.sqlite.org/howtocorrupt.html), section 2.2), and a copy of the
+file alone lacks what is still in the write-ahead log. So the store must be
+open and used from a thread it accepts; it waits for the copy to end.
+
+Raises `FileExistsError` if `target` has content, and `RuntimeError`
+inside an unfinished write of this store.
+
+* **Return type:**
+  [`SqliteStore`](_autosummary/lacing.store.sqlite.html.md#lacing.store.sqlite.SqliteStore)
+
 #### during(query)
 
 Yield annotations lying strictly during the query interval (Allen `during`).
@@ -15210,7 +15309,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 02:12 UTC** from commit 36bb286 on branch main, for **lacing 0.0.153** (from pyproject.toml).
+This documentation was built on **2026-12-23 02:02 UTC** from commit 7760c68 on branch main, for **lacing 0.0.154** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15219,7 +15318,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 36bb286b14e7614a439485011efaaf3e6ee1aa1f |
+| Commit              | 7760c68d6d84a68df2273d09d223a92ced47082b |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -15230,9 +15329,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/lacing                                                               |
-| Run          | 50712255086                                                                   |
+| Run          | 51223665729                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 36bb286b14e7614a439485011efaaf3e6ee1aa1f (in the history of the built commit) |
+| Event commit | 7760c68d6d84a68df2273d09d223a92ced47082b (in the history of the built commit) |
 
 ## Tools
 
@@ -15257,13 +15356,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.153, the same as the documented version.
+Latest release: 0.0.154, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/lacing && cd lacing
-git checkout 36bb286b14e7614a439485011efaaf3e6ee1aa1f
+git checkout 7760c68d6d84a68df2273d09d223a92ced47082b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

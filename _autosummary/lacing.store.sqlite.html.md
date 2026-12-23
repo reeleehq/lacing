@@ -165,6 +165,22 @@ Yield annotations that contain the query interval (Allen `contains`).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Annotation`](lacing.model.html.md#lacing.model.Annotation)]
 
+#### copy_to(target)
+
+Copy the whole database, metadata included, to a new file and open it.
+
+Goes through this store’s own connection, never the file: closing a second
+descriptor of a live SQLite file drops the locks the first one holds on it
+([https://www.sqlite.org/howtocorrupt.html](https://www.sqlite.org/howtocorrupt.html), section 2.2), and a copy of the
+file alone lacks what is still in the write-ahead log. So the store must be
+open and used from a thread it accepts; it waits for the copy to end.
+
+Raises `FileExistsError` if `target` has content, and `RuntimeError`
+inside an unfinished write of this store.
+
+* **Return type:**
+  [`SqliteStore`](#lacing.store.sqlite.SqliteStore)
+
 #### during(query)
 
 Yield annotations lying strictly during the query interval (Allen `during`).
